@@ -122,3 +122,17 @@ def test_ordinals_match_whatever_the_ending():
     assert not same_name("1-ша Нова вулиця", "вул. Нова 2-а")
     assert _bare("1-ша Нова вулиця") == "Нова"
     assert _bare("вулиця Кам’янецька") == "Кам’янецька"
+
+
+def test_word_ordinals_kind_fallback_and_feeds():
+    from types import SimpleNamespace as C
+
+    from houses.crawl import best, same_name
+
+    assert same_name("1-й Протипохилий провулок", "пров. Протипохилий перший")
+    # A different kind is accepted only when one street of any kind has the name, never a corner.
+    assert best([C(label="вул. Європейська"), C(label="ріг вул. Глинки/вул. Європейська")], "Європейська площа").label == "вул. Європейська"
+    assert best([C(label="вул. Шевченка"), C(label="пров. Шевченка")], "Шевченка площа") is None
+    # A building with two feeds: the first one; an exact number still wins.
+    assert best([C(label="11 ввод 2"), C(label="11 ввод 1")], "11", house=True).label == "11 ввод 1"
+    assert best([C(label="11"), C(label="11 ввод 2")], "11", house=True).label == "11"
