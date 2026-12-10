@@ -30,6 +30,7 @@ const TEXT = {
     dayToday: 'Сьогодні', dayTomorrow: 'Завтра',
     offTitle: 'Офлайн', offHint: 'Збережіть місто, щоб карта, будинки і графіки працювали без інтернету. Наблизьте карту до потрібного міста і натисніть кнопку.', offSave: 'Зберегти те, що на екрані', offSaving: 'Зберігаю: {n} з {t}', offSaved: 'Збережено: {name}', offTooBig: 'Забагато для збереження: наблизьте карту до одного міста.', offDelete: 'Видалити', offFailed: 'Не все вдалося зберегти, спробуйте ще раз.', offNone: 'Недоступно на цьому пристрої.', offArea: 'Область на екрані',
     routeDone: 'Позначити відвіданим', routeUndo: 'Повернути в маршрут', routeDoneWord: 'відвідано',
+    repStreet: 'Уся вулиця в цій черзі',
     repOpen: 'Черга неправильна?', repTitle: 'Повідомити про неправильну чергу', repRight: 'Правильна черга', repUnknown: 'не знаю', repComment: 'Коментар (необов’язково)', repSend: 'Надіслати', repSending: 'Надсилаю…', repDone: 'Дякуємо! Заявку №{n} отримано, перевіримо.', repFail: 'Не вдалося надіслати. Спробуйте пізніше.', repNeed: 'Оберіть правильну чергу або напишіть коментар.',
     covTown: '{c}: черга відома для {p}% будинків', covRegion: 'Будинки з відомою чергою: {p}%', covTowns: 'По містах',
     soonOff: 'скоро вимкнуть', soonOn: 'скоро увімкнуть', lookTitle: 'Вигляд карти', lookPalette: 'Кольори будинків',
@@ -69,6 +70,7 @@ const TEXT = {
     dayToday: 'Today', dayTomorrow: 'Tomorrow',
     offTitle: 'Offline', offHint: 'Save a town so the map, buildings and schedules work without internet. Zoom the map to the town and press the button.', offSave: 'Save what is on screen', offSaving: 'Saving: {n} of {t}', offSaved: 'Saved: {name}', offTooBig: 'Too much to save: zoom in to one town.', offDelete: 'Delete', offFailed: 'Not everything could be saved, try again.', offNone: 'Not available on this device.', offArea: 'Area on screen',
     routeDone: 'Mark as visited', routeUndo: 'Back into the route', routeDoneWord: 'visited',
+    repStreet: 'The whole street is in this group',
     repOpen: 'Wrong group?', repTitle: 'Report a wrong group', repRight: 'The right group', repUnknown: 'not sure', repComment: 'Comment (optional)', repSend: 'Send', repSending: 'Sending…', repDone: 'Thank you! Report #{n} received, we will check it.', repFail: 'Could not send. Please try later.', repNeed: 'Pick the right group or write a comment.',
     covTown: '{c}: group known for {p}% of buildings', covRegion: 'Buildings with a known group: {p}%', covTowns: 'By town',
     soonOff: 'off soon', soonOn: 'on soon', lookTitle: 'Map look', lookPalette: 'Building colours',
@@ -108,6 +110,7 @@ const TEXT = {
     dayToday: 'Сегодня', dayTomorrow: 'Завтра',
     offTitle: 'Офлайн', offHint: 'Сохраните город, чтобы карта, дома и графики работали без интернета. Приблизьте карту к нужному городу и нажмите кнопку.', offSave: 'Сохранить то, что на экране', offSaving: 'Сохраняю: {n} из {t}', offSaved: 'Сохранено: {name}', offTooBig: 'Слишком много для сохранения: приблизьте карту к одному городу.', offDelete: 'Удалить', offFailed: 'Не всё удалось сохранить, попробуйте ещё раз.', offNone: 'Недоступно на этом устройстве.', offArea: 'Область на экране',
     routeDone: 'Отметить посещённым', routeUndo: 'Вернуть в маршрут', routeDoneWord: 'посещено',
+    repStreet: 'Вся улица в этой очереди',
     repOpen: 'Очередь неверная?', repTitle: 'Сообщить о неверной очереди', repRight: 'Правильная очередь', repUnknown: 'не знаю', repComment: 'Комментарий (необязательно)', repSend: 'Отправить', repSending: 'Отправляю…', repDone: 'Спасибо! Заявка №{n} получена, проверим.', repFail: 'Не удалось отправить. Попробуйте позже.', repNeed: 'Выберите правильную очередь или напишите комментарий.',
     covTown: '{c}: очередь известна для {p}% домов', covRegion: 'Дома с известной очередью: {p}%', covTowns: 'По городам',
     soonOff: 'скоро выключат', soonOn: 'скоро включат', lookTitle: 'Вид карты', lookPalette: 'Цвета домов',
@@ -1781,6 +1784,8 @@ export function createPowerMap(opts) {
         sel.append(og);
       }
       const selRow = h('label', 'pm-route-opts'); selRow.append(h('span', null, T.repRight), sel);
+      const whole = h('input'); whole.type = 'checkbox';
+      const wholeRow = h('label', 'pm-route-opts'); wholeRow.append(whole, h('span', null, T.repStreet));
       const ta = h('textarea'); ta.rows = 2; ta.maxLength = 500; ta.placeholder = T.repComment; ta.setAttribute('aria-label', T.repComment);
       const send = h('button', 'pm-add', T.repSend); send.type = 'button';
       const msg = h('p', 'pm-sum');
@@ -1793,7 +1798,7 @@ export function createPowerMap(opts) {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               address: [hs.street, hs.number, hs.city].filter(Boolean).join(', '), region: rid || base || 'unknown',
-              shown: hs.groups.join(', '), actual: grp, comment: ta.value.trim(), lon: hs.lon, lat: hs.lat,
+              shown: hs.groups.join(', '), actual: grp, comment: ((whole.checked ? '[whole street] ' : '') + ta.value.trim()).trim(), lon: hs.lon, lat: hs.lat,
               app: opts.appName || (typeof location !== 'undefined' ? location.host : 'map'),
             }),
           });
@@ -1804,7 +1809,7 @@ export function createPowerMap(opts) {
           send.disabled = false; send.textContent = T.repSend; msg.textContent = T.repFail;
         }
       });
-      box.append(selRow, ta, send, msg);
+      box.append(selRow, wholeRow, ta, send, msg);
     });
     return box;
   }
