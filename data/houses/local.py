@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import gzip
 import json
 import logging
 import math
@@ -48,8 +49,26 @@ def _get_json(http: httpx.Client, url: str, tries: int = 6) -> dict:
     return resp.raise_for_status().json()
 
 
-def addresses(region: str) -> list[Address]:
-    """Every published building of `region`, as the address the directories are asked about."""
+def addresses(region: str, keep: Path | None = None) -> list[Address]:
+    """Every published building of `region`, as the address the directories are asked about.
+
+    With `keep`, the list is saved there and reused while the published map has not changed,
+    so a restart does not download every tile again."""
+    if keep is not None:
+        with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30) as http:
+            stamp = _get_json(http, SITE + "index.json").get("generatedAt")
+        saved = keep / f"addresses-{region}.json.gz"
+        if stamp and saved.exists():
+            data = json.loads(gzip.decompress(saved.read_bytes()))
+            if data.get("generatedAt") == stamp:
+                logging.info("map unchanged since %s: using the saved list of addresses", stamp)
+                return [Address(*row) for row in data["rows"]]
+        out = addresses(region)
+        if stamp:
+            keep.mkdir(parents=True, exist_ok=True)
+            rows = [[a.region, a.city, a.street, a.old_street, a.number] for a in out]
+            saved.write_bytes(gzip.compress(json.dumps({"generatedAt": stamp, "rows": rows}, ensure_ascii=False).encode()))
+        return out
     geo = json.loads(REGIONS_FILE.read_text(encoding="utf-8"))
     area = shape(next(f["geometry"] for f in geo["features"] if f["properties"]["id"] == region))
     inside = prep(area)
@@ -110,7 +129,8 @@ def main(argv: list[str] | None = None) -> int:
         save_cache(ours, merged)
         print(json.dumps({"merged": len(merged)}))
         return 0
-    found = addresses(crawler.region)
+    # Next to the cache clone, not in it: the list is ours, not something to save to GitHub.
+    found = addresses(crawler.region, keep=args.cache.resolve().parent.parent / "koly-addresses")
     logging.info("%d published addresses in %s", len(found), crawler.region)
     first = [ALIASES.get(c.strip().casefold(), c.strip()) for c in args.first.split(",") if c.strip()]
     summary = asyncio.run(crawl(crawler, found, args.cache, args.hours * 3600, 75, first))
