@@ -1289,6 +1289,190 @@ export function createPowerMap(opts) {
       return out;
     });
   }
+  // ---- along the streets: a small router over the streets that come with the house tiles ----
+  const graph = { nodes: new Map(), tiles: new Set() };
+  const legs = new Map(); // "lon,lat>lon,lat" -> { km, coords } | 'pending' | 'none'
+  const QRD = () => (hIndex && hIndex.qRoads) || 256;
+  function meters(a, b) {
+    const lat = LAT0 - (a.y + b.y) / 2 / K;
+    const mx = 111320 * Math.cos(lat * Math.PI / 180) / (COS * K), my = 111320 / K;
+    return Math.hypot((a.x - b.x) * mx, (a.y - b.y) * my);
+  }
+  let lineSeq = 0;
+  const segs = []; // [a, b, line] of every street piece, for joining streets that cross
+  function addRoads(t) {
+    if (graph.tiles.has(t.key) || !t.roads) return;
+    graph.tiles.add(t.key);
+    const q = QRD(), ox = t.tile[0] * hIndex.tileSize * q, oy = t.tile[1] * hIndex.tileSize * q;
+    const node = (qx, qy) => {
+      const k = (ox + qx) + ',' + (oy + qy);
+      let n = graph.nodes.get(k);
+      if (!n) { n = { k, x: (ox + qx) / q, y: (oy + qy) / q, adj: [] }; graph.nodes.set(k, n); }
+      return n;
+    };
+    const seen = graph.lines || (graph.lines = new Set());
+    for (const r of t.roads) {
+      // The same street comes with every tile it crosses: add it once.
+      const sig = (ox + r[1]) + ',' + (oy + r[2]) + ':' + r.length;
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      const line = ++lineSeq;
+      let qx = r[1], qy = r[2], prev = node(qx, qy);
+      for (let i = 3; i + 1 < r.length; i += 2) {
+        qx += r[i]; qy += r[i + 1];
+        const n = node(qx, qy);
+        if (n !== prev && !prev.adj.some((e) => e.n === n)) {
+          const d = meters(prev, n);
+          prev.adj.push({ n, d }); n.adj.push({ n: prev, d });
+          segs.push([prev, n, line]);
+        }
+        prev = n;
+      }
+    }
+  }
+  const link = (a, b) => { if (a !== b && !a.adj.some((e) => e.n === b)) { const d = meters(a, b); a.adj.push({ n: b, d }); b.adj.push({ n: a, d }); } };
+  // Streets are stored one by one and simplified, so a crossing is often not a shared point:
+  // find where pieces of different streets cross or nearly touch and join them there.
+  function joinStreets() {
+    const cell = 40 / 1357, grid = new Map();
+    segs.forEach((sg, i) => {
+      const [a, b] = sg;
+      for (let cx = Math.floor(Math.min(a.x, b.x) / cell); cx <= Math.floor(Math.max(a.x, b.x) / cell); cx++) {
+        for (let cy = Math.floor(Math.min(a.y, b.y) / cell); cy <= Math.floor(Math.max(a.y, b.y) / cell); cy++) {
+          const k = cx + ',' + cy; (grid.get(k) || grid.set(k, []).get(k)).push(i);
+        }
+      }
+    });
+    const tol = 12 / 1357; // ~12 m in map units
+    const close = (p, a, b) => { // nearest point of segment ab to p, and the distance
+      const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+      const u = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0;
+      const x = a.x + u * dx, y = a.y + u * dy;
+      return { x, y, d: Math.hypot(p.x - x, p.y - y) };
+    };
+    const done = new Set();
+    for (const list of grid.values()) {
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const s1 = segs[list[i]], s2 = segs[list[j]];
+          if (s1[2] === s2[2]) continue;
+          const key = list[i] < list[j] ? list[i] + ':' + list[j] : list[j] + ':' + list[i];
+          if (done.has(key)) continue;
+          done.add(key);
+          const [a, b] = s1, [c, d] = s2;
+          // Proper crossing: a junction point joined to all four ends.
+          const den = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x);
+          if (den) {
+            const t = ((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / den;
+            const u = ((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / den;
+            if (t > 0 && t < 1 && u > 0 && u < 1) {
+              const jn = { k: 'j' + key, x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), adj: [] };
+              graph.nodes.set(jn.k, jn);
+              for (const e of [a, b, c, d]) link(jn, e);
+              continue;
+            }
+          }
+          // An end that stops just short of (or on) the other street: join it there.
+          for (const [p, x, y] of [[a, c, d], [b, c, d], [c, a, b], [d, a, b]]) {
+            const cp = close(p, x, y);
+            if (cp.d < tol) {
+              if (Math.hypot(cp.x - x.x, cp.y - x.y) < tol / 2) link(p, x);
+              else if (Math.hypot(cp.x - y.x, cp.y - y.y) < tol / 2) link(p, y);
+              else { link(p, x); link(p, y); }
+            }
+          }
+        }
+      }
+    }
+  }
+  function nearest(p) {
+    let best = null, bd = 250;
+    for (const n of graph.nodes.values()) {
+      if (Math.abs(n.x - p.x) > 0.2 || Math.abs(n.y - p.y) > 0.2) continue;
+      const d = meters(n, p);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best ? { n: best, d: bd } : null;
+  }
+  function astar(a, b) {
+    const open = [[0, a]], g = new Map([[a, 0]]), from = new Map(), done = new Set();
+    let steps = 0;
+    while (open.length && steps++ < 400000) {
+      // Small binary heap on [f, node].
+      const top = open[0], last = open.pop();
+      if (open.length) {
+        open[0] = last;
+        for (let i = 0; ;) {
+          const l = 2 * i + 1, r = l + 1;
+          let m = i;
+          if (l < open.length && open[l][0] < open[m][0]) m = l;
+          if (r < open.length && open[r][0] < open[m][0]) m = r;
+          if (m === i) break;
+          [open[i], open[m]] = [open[m], open[i]]; i = m;
+        }
+      }
+      const cur = top[1];
+      if (cur === b) break;
+      if (done.has(cur)) continue;
+      done.add(cur);
+      const gc = g.get(cur);
+      for (const e of cur.adj) {
+        const ng = gc + e.d;
+        if (ng < (g.get(e.n) ?? Infinity)) {
+          g.set(e.n, ng); from.set(e.n, cur);
+          open.push([ng + meters(e.n, b), e.n]);
+          for (let i = open.length - 1; i > 0;) { const p = (i - 1) >> 1; if (open[p][0] <= open[i][0]) break; [open[p], open[i]] = [open[i], open[p]]; i = p; }
+        }
+      }
+    }
+    if (!g.has(b) || (a !== b && !from.has(b))) return null;
+    const path = [b];
+    for (let n = b; from.has(n); ) { n = from.get(n); path.push(n); }
+    return { m: g.get(b), path: path.reverse() };
+  }
+  const legKey = (a, b) => `${a.lon.toFixed(5)},${a.lat.toFixed(5)}>${b.lon.toFixed(5)},${b.lat.toFixed(5)}`;
+  async function routeLeg(a, b) {
+    const k = legKey(a, b);
+    legs.set(k, 'pending');
+    try {
+      await loadIndex();
+      if (!hIndex) throw new Error('no index');
+      const size = hIndex.tileSize, m = 0.08;
+      const keys = [];
+      for (let tx = Math.floor((Math.min(a.x, b.x) - m) / size); tx <= Math.floor((Math.max(a.x, b.x) + m) / size); tx++) {
+        for (let ty = Math.floor((Math.min(a.y, b.y) - m) / size); ty <= Math.floor((Math.max(a.y, b.y) + m) / size); ty++) if (hIndex.tiles[tx + '_' + ty]) keys.push(tx + '_' + ty);
+      }
+      if (!keys.length || keys.length > 9) throw new Error('out of range');
+      const fresh = keys.filter((key) => !graph.tiles.has(key));
+      for (const t of await Promise.all(keys.map(loadTile))) addRoads(t);
+      if (fresh.length) joinStreets();
+      const na = nearest(a), nb = nearest(b);
+      if (!na || !nb) throw new Error('no street nearby');
+      const r = astar(na.n, nb.n);
+      if (!r) throw new Error('no way');
+      legs.set(k, { km: (r.m + na.d + nb.d) / 1000, coords: [[a.lon, a.lat], ...r.path.map((n) => toLonLat(n.x, n.y)), [b.lon, b.lat]] });
+    } catch {
+      legs.set(k, 'none');
+    }
+    renderRoute();
+  }
+  legKm = (a, b) => {
+    const v = legs.get(legKey(a, b));
+    if (v && typeof v === 'object') return v.km;
+    if (v === undefined && housesBase && a.x != null && b.x != null) routeLeg(a, b);
+    return km(a, b);
+  };
+  routeLine = (ahead) => {
+    const out = [];
+    for (let i = 0; i < ahead.length; i++) {
+      const a = ahead[i].stop, b = ahead[i + 1] && ahead[i + 1].stop;
+      if (!b) { out.push([a.lon, a.lat]); break; }
+      const v = legs.get(legKey(a, b));
+      if (v && typeof v === 'object') out.push(...v.coords.slice(0, -1)); else out.push([a.lon, a.lat]);
+    }
+    return out;
+  };
+
   function addStop(hs) {
     if (inRoute(hs)) return;
     route.stops.push({ lon: hs.lon, lat: hs.lat, x: hs.x, y: hs.y, city: hs.city, street: hs.street, number: hs.number, region: hs.region, groups: hs.groups });

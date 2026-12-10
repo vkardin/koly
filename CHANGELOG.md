@@ -1,5 +1,13 @@
 # Changelog
 
+## android 1.8.9 — 2026-12-10
+
+- Route along the streets: the way between stops follows the town's streets on the map, and distances and arrival times are counted along it (straight lines only where no streets are known). Works offline in saved towns too.
+
+## desktop 1.8.9 — 2026-12-10
+
+- Route along the streets in the widget's map, with distances and arrival times along it.
+
 ## android 1.8.8 — 2026-12-10
 
 - Offline towns: in Map look (palette button), save the town on screen. The map, its buildings with their groups and the schedules then work without internet, and saved files are kept fresh whenever there is a connection.
