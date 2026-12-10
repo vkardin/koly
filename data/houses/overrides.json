@@ -25,6 +25,16 @@
   },
   {
    "city": "Кривий Ріг",
+   "street": "вулиця Івана Авраменка",
+   "region": "dnipropetrovsk",
+   "groups": [
+    "4.1"
+   ],
+   "issue": 103,
+   "at": "2026-12-10"
+  },
+  {
+   "city": "Кривий Ріг",
    "street": "проспект 200-річчя Кривого Рогу",
    "region": "dnipropetrovsk",
    "groups": [
