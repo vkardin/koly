@@ -195,6 +195,9 @@
         <item quantity="other">Завтра запланировано %1$d отключения.</item>
     </plurals>
     <string name="n_tomorrow_detail">Без света %1$s ч: %2$s</string>
+    <string name="n_route_title">Маршрут: %1$s</string>
+    <string name="n_route_body">Вы будете там ~%1$s, а свет отключат в %2$s (до %3$s).</string>
+    <string name="n_route_body_open">Вы будете там ~%1$s, а свет отключат в %2$s.</string>
     <string name="n_tomorrow_body_none">Завтра отключений не запланировано.</string>
     <string name="n_test_body">Уведомления работают.</string>
 

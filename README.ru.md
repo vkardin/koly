@@ -20,8 +20,8 @@
 
 ## Скачать
 
-- **Виджет для Windows:** [koly-widget-1.8.5-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v1.8.5/koly-widget-1.8.5-setup.exe), Windows 10 и 11. Устанавливается для текущего пользователя, без прав администратора.
-- **Приложение для Android:** [koly-1.8.5.apk](https://github.com/vkardin/koly/releases/download/android-v1.8.5/koly-1.8.5.apk), Android 8.0 и новее. При первой установке Android попросит разрешить установку из браузера или файлового менеджера.
+- **Виджет для Windows:** [koly-widget-1.8.6-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v1.8.6/koly-widget-1.8.6-setup.exe), Windows 10 и 11. Устанавливается для текущего пользователя, без прав администратора.
+- **Приложение для Android:** [koly-1.8.6.apk](https://github.com/vkardin/koly/releases/download/android-v1.8.6/koly-1.8.6.apk), Android 8.0 и новее. При первой установке Android попросит разрешить установку из браузера или файлового менеджера.
 
 Прошлые версии лежат в [Releases](https://github.com/vkardin/koly/releases).
 
