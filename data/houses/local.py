@@ -24,7 +24,7 @@ from shapely.prepared import prep
 
 from common.http import USER_AGENT
 
-from .crawl import CRAWLERS, Address, crawl
+from .crawl import CRAWLERS, Address, crawl, load_cache, save_cache
 from .osm import REGIONS_FILE
 
 SITE = "https://vkardin.github.io/koly/v1/houses/"
@@ -60,14 +60,34 @@ def addresses(region: str) -> list[Address]:
     return out
 
 
+def merge_caches(ours: dict[str, dict], theirs: dict[str, dict]) -> dict[str, dict]:
+    """Both copies of one cache: per address the newer answer, a found group over a miss of the same day."""
+    out = dict(theirs)
+    for key, entry in ours.items():
+        other = out.get(key)
+        if other is None or (entry["t"], bool(entry.get("g"))) >= (other["t"], bool(other.get("g"))):
+            out[key] = entry
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache", type=Path, required=True)
-    parser.add_argument("--crawler", default="poltava", choices=sorted(c.id for c in CRAWLERS.values() if c.local))
+    # Any crawler: besides the Ukraine-only directories, this also helps when a directory starts
+    # refusing GitHub's runners (YASNO for Dnipropetrovsk, Dec 2026).
+    parser.add_argument("--crawler", default="poltava", choices=sorted(CRAWLERS))
+    parser.add_argument("--merge", type=Path, metavar="OTHER",
+                        help="merge another copy of this crawler's cache file into ours (newest answer wins) and exit")
     parser.add_argument("--hours", type=float, default=2)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     crawler = CRAWLERS[args.crawler]
+    if args.merge:
+        ours = args.cache / f"{crawler.id}.json.gz"
+        merged = merge_caches(load_cache(ours), load_cache(args.merge))
+        save_cache(ours, merged)
+        print(json.dumps({"merged": len(merged)}))
+        return 0
     found = addresses(crawler.region)
     logging.info("%d published addresses in %s", len(found), crawler.region)
     summary = asyncio.run(crawl(crawler, found, args.cache, args.hours * 3600, 75))
