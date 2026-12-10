@@ -28,6 +28,7 @@ const TEXT = {
     onUntil: 'Світло є до {t}', offUntil: 'Світла немає, з’явиться о {t}', maybeUntil: 'Можливе відключення до {t}',
     onAllDay: 'Світло є, відключень за графіком далі немає', offNoEnd: 'Світла немає, кінець ще не опубліковано',
     dayToday: 'Сьогодні', dayTomorrow: 'Завтра',
+    covTown: '{c}: черга відома для {p}% будинків', covRegion: 'Будинки з відомою чергою: {p}%', covTowns: 'По містах',
     soonOff: 'скоро вимкнуть', soonOn: 'скоро увімкнуть', lookTitle: 'Вигляд карти', lookPalette: 'Кольори будинків',
     palStandard: 'Стандартні', palContrast: 'Контрастні (зелений/червоний)', palColorblind: 'Для людей з порушенням кольоросприйняття', palCustom: 'Свої кольори',
     lookSoon: 'Позначати «скоро» за', lookSoonOff: 'не позначати', lookReset: 'Скинути', lookOpen: 'Вигляд карти', minShort: '{m} хв',
@@ -63,6 +64,7 @@ const TEXT = {
     onUntil: 'Power on until {t}', offUntil: 'No power, back at {t}', maybeUntil: 'Possible outage until {t}',
     onAllDay: 'Power on, no more scheduled outages', offNoEnd: 'No power, the end is not published yet',
     dayToday: 'Today', dayTomorrow: 'Tomorrow',
+    covTown: '{c}: group known for {p}% of buildings', covRegion: 'Buildings with a known group: {p}%', covTowns: 'By town',
     soonOff: 'off soon', soonOn: 'on soon', lookTitle: 'Map look', lookPalette: 'Building colours',
     palStandard: 'Standard', palContrast: 'High contrast (green/red)', palColorblind: 'Colour-blind friendly', palCustom: 'My own colours',
     lookSoon: 'Mark “soon” this far ahead', lookSoonOff: 'do not mark', lookReset: 'Reset', lookOpen: 'Map look', minShort: '{m} min',
@@ -98,6 +100,7 @@ const TEXT = {
     onUntil: 'Свет есть до {t}', offUntil: 'Света нет, появится в {t}', maybeUntil: 'Возможно отключение до {t}',
     onAllDay: 'Свет есть, отключений по графику дальше нет', offNoEnd: 'Света нет, конец ещё не опубликован',
     dayToday: 'Сегодня', dayTomorrow: 'Завтра',
+    covTown: '{c}: очередь известна для {p}% домов', covRegion: 'Дома с известной очередью: {p}%', covTowns: 'По городам',
     soonOff: 'скоро выключат', soonOn: 'скоро включат', lookTitle: 'Вид карты', lookPalette: 'Цвета домов',
     palStandard: 'Стандартные', palContrast: 'Контрастные (зелёный/красный)', palColorblind: 'Для людей с нарушением цветовосприятия', palCustom: 'Свои цвета',
     lookSoon: 'Отмечать «скоро» за', lookSoonOff: 'не отмечать', lookReset: 'Сбросить', lookOpen: 'Вид карты', minShort: '{m} мин',
@@ -274,9 +277,11 @@ export function createPowerMap(opts) {
   const mapEl = h('div', 'pm-map');
   const note = h('div', 'pm-note');
   note.hidden = true;
+  const cov = h('div', 'pm-cov');
+  cov.hidden = true;
   const tip = h('div', 'pm-tip');
   tip.hidden = true;
-  stage.append(mapEl, note, tip);
+  stage.append(mapEl, note, cov, tip);
 
   const legend = h('div', 'pm-legend');
   const lgRegions = h('span', 'pm-lg-regions');
@@ -350,7 +355,7 @@ export function createPowerMap(opts) {
       root.replaceChildren(stage);
     } else {
       root.replaceChildren(search, stage, timebar, legend, lookBox, panel, routeBox, foot);
-      stage.replaceChildren(mapEl, note, tip);
+      stage.replaceChildren(mapEl, note, cov, tip);
       timebar.replaceChildren(range, timeText, nowBtn);
     }
     syncSheet();
@@ -457,7 +462,7 @@ export function createPowerMap(opts) {
     map.on('movestart', (e) => { if (e.originalEvent) moved = true; });
     map.on('resize', () => { if (!moved) map.fitBounds(UA_BOUNDS, { padding: 8, duration: 0 }); });
     map.on('load', () => { setupLayers(); ready = true; paint(); refreshHouses(); });
-    map.on('moveend', () => { refreshHouses(); updateLegend(); });
+    map.on('moveend', () => { refreshHouses(); updateLegend(); if (!houses.active()) cov.hidden = true; });
     map.on('zoom', updateLegend);
     map.on('click', onClick);
     map.on('mousemove', onHover);
@@ -779,6 +784,7 @@ export function createPowerMap(opts) {
     prune();
     shown = loaded;
     recolorHouses();
+    showCoverage();
     // Say so when most buildings in view have no group yet, instead of leaving a grey map unexplained.
     let total = 0, known = 0;
     for (const t of shown) { total += t.g.length; for (const g of t.g) if (g >= 0) known++; }
@@ -787,6 +793,36 @@ export function createPowerMap(opts) {
       for (const t of shown) warned.add(t.key);
       flash(fill(T.collecting, { p: Math.round((known / total) * 100) }), 7000);
     }
+  }
+  // How much of the town in the middle of the view has a known group (from the published index).
+  function showCoverage() {
+    if (!houses.active() || !shown.length) { cov.hidden = true; return; }
+    const c = map.getCenter(), u = toUnits(c.lng, c.lat);
+    let best = null, bestD = Infinity;
+    for (const t of shown) {
+      for (let i = 0; i < t.xs.length; i += 7) {
+        const d = (t.xs[i] - u.x) ** 2 + (t.ys[i] - u.y) ** 2;
+        if (d < bestD) { bestD = d; best = [t, i]; }
+      }
+    }
+    if (!best) { cov.hidden = true; return; }
+    const [t, i] = best;
+    const city = t.cities[t.c[i]] || '';
+    const gi = t.g[i];
+    let region = gi >= 0 ? t.regions[t.groups[gi][0]] : null;
+    const all = (hIndex && hIndex.cities) || {};
+    if (!region || !(all[region] && all[region][city])) region = Object.keys(all).find((r) => all[r][city]) || region;
+    let v = region && all[region] && all[region][city];
+    if (!v) {
+      // An older index without towns: count what is loaded in view.
+      v = [0, 0];
+      for (const tt of shown) for (let j = 0; j < tt.xs.length; j++) if ((tt.cities[tt.c[j]] || '') === city) { v[0]++; if (tt.g[j] >= 0) v[1]++; }
+      if (v[0] < 50) { cov.hidden = true; return; }
+    }
+    if (!v[0]) { cov.hidden = true; return; }
+    const name = city ? city.charAt(0).toUpperCase() + city.slice(1) : nameOf(region);
+    cov.textContent = fill(T.covTown, { c: name, p: Math.round(v[1] / v[0] * 100) });
+    cov.hidden = false;
   }
   function pick(hit) {
     if (!ready) return;
@@ -1426,6 +1462,22 @@ export function createPowerMap(opts) {
     head.append(x);
     panel.append(head);
     panel.append(h('p', 'pm-sum', statusLine(selected)));
+    const rc = hIndex && hIndex.coverage && hIndex.coverage[selected];
+    if (rc && rc.houses) {
+      panel.append(h('p', 'pm-sum', fill(T.covRegion, { p: Math.round(rc.withGroup / rc.houses * 100) })));
+      const towns = Object.entries((hIndex.cities && hIndex.cities[selected]) || {}).sort((a, b) => b[1][0] - a[1][0]).slice(0, 6);
+      if (towns.length) {
+        const ul = h('ul', 'pm-cov-list');
+        for (const [c, v] of towns) {
+          const li = h('li');
+          const bar = h('i'); bar.style.width = Math.round(v[1] / v[0] * 100) + '%';
+          const track = h('span', 'pm-cov-bar'); track.append(bar);
+          li.append(h('span', null, c ? c.charAt(0).toUpperCase() + c.slice(1) : nameOf(selected)), track, h('b', null, Math.round(v[1] / v[0] * 100) + '%'));
+          ul.append(li);
+        }
+        panel.append(h('p', 'pm-sum', T.covTowns), ul);
+      }
+    }
     const s = summaries[selected];
     if (!s || s.kind !== 'live') return;
     if (s.emergency) panel.append(h('p', 'pm-warn', T.emergency));
@@ -1464,6 +1516,7 @@ export function createPowerMap(opts) {
   }
 
   function select(id, focus) {
+    if (id && housesBase && !hIndex) loadIndex().then(() => { if (selected === id) renderPanel(); });
     house = null;
     pick(null);
     if (ready && selected) map.setFeatureState({ source: 'regions', id: selected }, { selected: false });
