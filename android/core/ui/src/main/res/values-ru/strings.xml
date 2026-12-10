@@ -206,6 +206,13 @@
     <string name="widget_cards_large">Несколько мест</string>
     <string name="widget_ring">Кольцо суток</string>
     <string name="widget_pill">Таблетка</string>
+    <string name="widget_route">Маршрут</string>
+    <string name="widget_route_description">Следующие точки маршрута: когда будете там и будет ли свет</string>
+    <string name="widget_route_empty">Постройте маршрут на карте: нажмите дом → «Добавить в маршрут».</string>
+    <string name="widget_route_on">~%1$s · свет будет</string>
+    <string name="widget_route_off">~%1$s · света не будет</string>
+    <string name="widget_route_maybe">~%1$s · возможно отключение</string>
+    <string name="widget_route_unknown">~%1$s</string>
     <string name="widget_text">Текст на обоях</string>
     <string name="widget_cards_description">Статус и отсчёт до изменения</string>
     <string name="widget_minimal_description">Минимальный вид в цветах обоев</string>

@@ -46,6 +46,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.vkardin.koly.core.data.PlaceView
+import io.github.vkardin.koly.core.model.KyivNow
 import io.github.vkardin.koly.core.model.PowerState
 import io.github.vkardin.koly.core.model.Segment
 import io.github.vkardin.koly.core.model.formatCountdown
@@ -57,7 +58,7 @@ import io.github.vkardin.koly.core.ui.R as UiR
 /** Refreshes every widget of the app and keeps the minute tick going while widgets exist. */
 object KolyWidgets {
     suspend fun updateAll(context: Context) {
-        for (w in listOf(CardsSmallWidget(), CardsMediumWidget(), CardsLargeWidget(), RingWidget(), PillWidget(), TextWidget())) {
+        for (w in listOf(CardsSmallWidget(), CardsMediumWidget(), CardsLargeWidget(), RingWidget(), PillWidget(), TextWidget(), RouteWidget())) {
             runCatching { w.updateAll(context) }
         }
         WidgetTicker.schedule(context)
@@ -666,6 +667,59 @@ class TextWidget : KolyWidget() {
     }
 }
 
+// ---------------------------------------------------------------- «Маршрут», the courier's next stops
+
+class RouteWidget : KolyWidget() {
+    @Composable
+    override fun Content(model: WidgetModel) {
+        val ctx = LocalContext.current
+        val size = LocalSize.current
+        val s = CardStyle.of(ctx, model.theme)
+        val sc = scaleFor(size.width.value, size.height.value, 220f, 160f)
+        val pad = sc.px(12f)
+        Column(GlanceModifier.fillMaxSize().background(ImageProvider(s.background)).padding(pad.dp).openOnClick(ctx)) {
+            Text(ctx.getString(UiR.string.widget_route), style = style(s.secondary, sc.sp(12f), true), maxLines = 1)
+            val rows = model.route
+            if (rows.isEmpty()) {
+                Spacer(GlanceModifier.defaultWeight())
+                Text(ctx.getString(UiR.string.widget_route_empty), style = style(s.text, sc.sp(13f)), maxLines = 3)
+                Spacer(GlanceModifier.defaultWeight())
+                return@Column
+            }
+            val next = rows.first()
+            Text(next.label, style = style(s.text, sc.sp(17f), true), maxLines = 1, modifier = GlanceModifier.padding(top = sc.dp(4f)))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.padding(top = sc.dp(2f))) {
+                next.state?.let {
+                    Dot(it, sc.dp(10f))
+                    Spacer(GlanceModifier.width(sc.dp(6f)))
+                }
+                Text(routeLine(ctx, next), style = style(next.state?.let { s.state(it) } ?: s.secondary, sc.sp(13f), true), maxLines = 1)
+            }
+            val more = ((size.height.value - sc.px(84f)) / sc.px(20f)).toInt().coerceIn(0, rows.size - 1)
+            for (r in rows.drop(1).take(more)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth().padding(top = sc.dp(5f))) {
+                    r.state?.let {
+                        Dot(it, sc.dp(8f))
+                        Spacer(GlanceModifier.width(sc.dp(6f)))
+                    }
+                    Text(r.label, style = style(s.text, sc.sp(12f)), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                    Text(formatHm(KyivNow.at(r.eta).minutes.toInt()), style = style(s.secondary, sc.sp(12f)), maxLines = 1)
+                }
+            }
+        }
+    }
+
+    private fun routeLine(ctx: Context, r: RouteRow): String {
+        val at = formatHm(KyivNow.at(r.eta).minutes.toInt())
+        return when (r.state) {
+            PowerState.ON -> ctx.getString(UiR.string.widget_route_on, at)
+            PowerState.OFF -> ctx.getString(UiR.string.widget_route_off, at)
+            PowerState.MAYBE -> ctx.getString(UiR.string.widget_route_maybe, at)
+            null -> ctx.getString(UiR.string.widget_route_unknown, at)
+        }
+    }
+}
+
 // ---------------------------------------------------------------- receivers
 
 abstract class KolyWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -707,5 +761,9 @@ class PillReceiver : KolyWidgetReceiver() {
 
 class TextReceiver : KolyWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = TextWidget()
+}
+
+class RouteReceiver : KolyWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = RouteWidget()
 }
 

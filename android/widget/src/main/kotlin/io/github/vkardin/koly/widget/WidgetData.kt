@@ -11,6 +11,7 @@ import io.github.vkardin.koly.core.data.ScheduleRepository
 import io.github.vkardin.koly.core.data.SettingsRepository
 import io.github.vkardin.koly.core.data.buildPlaceView
 import io.github.vkardin.koly.core.model.KyivNow
+import io.github.vkardin.koly.core.model.timeline
 import io.github.vkardin.koly.core.ui.appLanguage
 
 @EntryPoint
@@ -58,7 +59,29 @@ data class WidgetModel(
     val checkedAt: java.time.Instant? = null,
     val offline: Boolean = false,
     val theme: WidgetTheme = WidgetTheme.DARK,
+    /** Stops of the courier route still ahead, with their state on arrival (route widget). */
+    val route: List<RouteRow> = emptyList(),
 )
+
+/** One stop of the route as the widget shows it. */
+data class RouteRow(val label: String, val eta: java.time.Instant, val state: io.github.vkardin.koly.core.model.PowerState?)
+
+private fun routeRows(context: Context, snapshot: io.github.vkardin.koly.core.data.DataSnapshot, now: KyivNow, lang: String): List<RouteRow> {
+    val route = io.github.vkardin.koly.core.data.RouteStore.load(context) ?: return emptyList()
+    if (!route.isActive(now.instant)) return emptyList()
+    return route.stops.take(6).mapIndexed { i, stop ->
+        val planned = route.savedAt.plusSeconds(stop.offsetMinutes * 60L)
+        val eta = if (planned.isBefore(now.instant)) now.instant else planned
+        val group = stop.groups.firstOrNull()
+        val state = group?.let {
+            val view = buildPlaceView(io.github.vkardin.koly.core.model.Place("route-$i", stop.label, stop.regionId, it), snapshot, now, lang)
+            if (!view.hasData) return@let null
+            val minute = (now.minutes + java.time.Duration.between(now.instant, eta).toMinutes()).toInt()
+            view.status.timeline().firstOrNull { minute >= it.start && minute < it.end }?.state
+        }
+        RouteRow(stop.label, eta, state)
+    }
+}
 
 private fun buildModel(
     context: Context,
@@ -77,7 +100,7 @@ private fun buildModel(
         io.github.vkardin.koly.core.model.ThemeMode.LIGHT -> WidgetTheme.LIGHT
         io.github.vkardin.koly.core.model.ThemeMode.SYSTEM -> WidgetTheme.SYSTEM
     }
-    return WidgetModel(now, views, chosen, snapshot.checkedAt, snapshot.offline, theme)
+    return WidgetModel(now, views, chosen, snapshot.checkedAt, snapshot.offline, theme, routeRows(context, snapshot, now, lang))
 }
 
 suspend fun loadWidgetModel(context: Context, appWidgetId: Int?): WidgetModel {
