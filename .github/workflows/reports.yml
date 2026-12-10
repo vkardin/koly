@@ -1,0 +1,69 @@
+name: reports
+
+# "Wrong group" reports arrive as issues labelled wrong-group (tools/reports-worker).
+# To accept one: add the label "approved", or answer "ok" (with the group when the reporter
+# was not sure: "ok 4.1"). The group goes into data/houses/overrides.json, the map is rebuilt
+# and the issue is closed. Only the repository owner's answers count.
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: reports
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'wrong-group') && github.event.issue.state == 'open' &&
+      ((github.event_name == 'issues' && github.event.label.name == 'approved') ||
+       (github.event_name == 'issue_comment' && github.event.comment.user.login == github.repository_owner))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Add the group to the overrides
+        id: apply
+        working-directory: data
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT: ${{ github.event_name == 'issue_comment' && github.event.comment.body || '' }}
+        run: |
+          set +e
+          msg=$(python -m houses.apply_report)
+          code=$?
+          echo "msg=$msg" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Save, rebuild the map, close the report
+        if: steps.apply.outputs.code == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MSG: ${{ steps.apply.outputs.msg }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/houses/overrides.json
+          git commit -q -m "houses: group from report #$NUMBER"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+          gh workflow run houses.yml --repo "$GITHUB_REPOSITORY" -f tiles_only=true
+          gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "$MSG"
+          gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY" --reason completed
+      - name: Say what is missing
+        if: steps.apply.outputs.code != '0' && steps.apply.outputs.msg != 'not an approval'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MSG: ${{ steps.apply.outputs.msg }}
+        run: gh issue comment "${{ github.event.issue.number }}" --repo "$GITHUB_REPOSITORY" --body "$MSG"

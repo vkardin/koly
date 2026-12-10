@@ -83,8 +83,34 @@ def _write(path: Path, data: dict) -> bool:
     return True
 
 
+OVERRIDES = Path(__file__).resolve().parent / "overrides.json"
+OVERRIDE_TOLERANCE = 4 / 1357  # map units: a report carries the building's own point, so a few metres
+
+
+def load_overrides(path: Path = OVERRIDES) -> dict[tuple[int, int], list[tuple[float, float, str, tuple[str, ...]]]]:
+    """Groups confirmed from approved reports, keyed by a coarse grid of their points."""
+    if not path.exists():
+        return {}
+    grid: dict[tuple[int, int], list] = defaultdict(list)
+    for o in json.loads(path.read_text(encoding="utf-8")).get("items", []):
+        x, y = project(o["lon"], o["lat"])
+        grid[(round(x * 100), round(y * 100))].append((x, y, o["region"], tuple(o["groups"])))
+    return grid
+
+
+def _override_for(grid, x: float, y: float):
+    gx, gy = round(x * 100), round(y * 100)
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for ox, oy, region, groups in grid.get((gx + dx, gy + dy), ()):
+                if abs(ox - x) < OVERRIDE_TOLERANCE and abs(oy - y) < OVERRIDE_TOLERANCE:
+                    return region, groups
+    return None
+
+
 def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
     caches = {cid: load_cache(cache_dir / f"{cid}.json.gz") for cid in CRAWLERS}
+    overrides = load_overrides()
     # Only regions with an open address directory: elsewhere every building would be "group unknown",
     # and the map keeps showing the region instead.
     covered = {c.region for c in CRAWLERS.values()}
@@ -96,7 +122,8 @@ def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
             continue
         x, y = project(lon, lat)
         key = (math.floor(x / TILE), math.floor(y / TILE))
-        found = _groups_for(addr, caches)
+        # An approved report wins over the directory: someone who lives there said so.
+        found = _override_for(overrides, x, y) or _groups_for(addr, caches)
         tiles[key].append((x, y, addr, found, shape))
         coverage[addr.region]["houses"] += 1
         by_city[(addr.region, addr.city)][0] += 1
