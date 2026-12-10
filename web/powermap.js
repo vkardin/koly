@@ -31,7 +31,7 @@ const TEXT = {
     routeAdd: 'Додати до маршруту', routeAdded: 'У маршруті', routeTitle: 'Маршрут', routeEmpty: 'Додавайте будинки з карти: натисніть будинок → «Додати до маршруту».',
     routeSort: 'Найкоротший порядок', routeClear: 'Очистити', routeRemove: 'Прибрати', routeUp: 'Вище',
     routeBy: 'Як їду', routeWalk: 'пішки', routeBike: 'велосипед', routeCar: 'авто', routeStop: 'хв на точці',
-    routeEta: 'прибуття ~{t}', routeTotal: '{n} точок · ~{km} км · до ~{t}', routeAt: 'на момент прибуття: {s}',
+    routeEta: 'прибуття ~{t}', routeTotal: 'Точок: {n} · ~{km} км · завершення ~{t}', routeAt: 'на момент прибуття: {s}',
     routeWarn: 'Без світла на момент прибуття: {n}', stOn: 'світло є', stOff: 'світла немає', stMaybe: 'можливе відключення', stUnknown: 'черга невідома',
   },
   en: {
@@ -62,7 +62,7 @@ const TEXT = {
     routeAdd: 'Add to route', routeAdded: 'In the route', routeTitle: 'Route', routeEmpty: 'Add buildings from the map: tap a building → “Add to route”.',
     routeSort: 'Shortest order', routeClear: 'Clear', routeRemove: 'Remove', routeUp: 'Up',
     routeBy: 'Going by', routeWalk: 'on foot', routeBike: 'bike', routeCar: 'car', routeStop: 'min per stop',
-    routeEta: 'arrive ~{t}', routeTotal: '{n} stops · ~{km} km · until ~{t}', routeAt: 'on arrival: {s}',
+    routeEta: 'arrive ~{t}', routeTotal: 'Stops: {n} · ~{km} km · done ~{t}', routeAt: 'on arrival: {s}',
     routeWarn: 'No power on arrival: {n}', stOn: 'power on', stOff: 'no power', stMaybe: 'possible outage', stUnknown: 'group unknown',
   },
   ru: {
@@ -93,7 +93,7 @@ const TEXT = {
     routeAdd: 'Добавить в маршрут', routeAdded: 'В маршруте', routeTitle: 'Маршрут', routeEmpty: 'Добавляйте дома с карты: нажмите дом → «Добавить в маршрут».',
     routeSort: 'Кратчайший порядок', routeClear: 'Очистить', routeRemove: 'Убрать', routeUp: 'Выше',
     routeBy: 'Как еду', routeWalk: 'пешком', routeBike: 'велосипед', routeCar: 'авто', routeStop: 'мин на точке',
-    routeEta: 'прибытие ~{t}', routeTotal: '{n} точек · ~{km} км · до ~{t}', routeAt: 'на момент прибытия: {s}',
+    routeEta: 'прибытие ~{t}', routeTotal: 'Точек: {n} · ~{km} км · окончание ~{t}', routeAt: 'на момент прибытия: {s}',
     routeWarn: 'Без света на момент прибытия: {n}', stOn: 'свет есть', stOff: 'света нет', stMaybe: 'возможно отключение', stUnknown: 'очередь неизвестна',
   },
 };
