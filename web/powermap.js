@@ -28,6 +28,9 @@ const TEXT = {
     onUntil: 'Світло є до {t}', offUntil: 'Світла немає, з’явиться о {t}', maybeUntil: 'Можливе відключення до {t}',
     onAllDay: 'Світло є, відключень за графіком далі немає', offNoEnd: 'Світла немає, кінець ще не опубліковано',
     dayToday: 'Сьогодні', dayTomorrow: 'Завтра',
+    soonOff: 'скоро вимкнуть', soonOn: 'скоро увімкнуть', lookTitle: 'Вигляд карти', lookPalette: 'Кольори будинків',
+    palStandard: 'Стандартні', palContrast: 'Контрастні (зелений/червоний)', palColorblind: 'Для людей з порушенням кольоросприйняття', palCustom: 'Свої кольори',
+    lookSoon: 'Позначати «скоро» за', lookSoonOff: 'не позначати', lookReset: 'Скинути', lookOpen: 'Вигляд карти', minShort: '{m} хв',
     fullOn: 'На весь екран', fullOff: 'Згорнути', sheetExpand: '⌃',
     routeAdd: 'Додати до маршруту', routeAdded: 'У маршруті', routeTitle: 'Маршрут', routeEmpty: 'Додавайте будинки з карти: натисніть будинок → «Додати до маршруту».',
     routeSort: 'Найкоротший порядок', routeClear: 'Очистити', routeRemove: 'Прибрати', routeUp: 'Вище',
@@ -60,6 +63,9 @@ const TEXT = {
     onUntil: 'Power on until {t}', offUntil: 'No power, back at {t}', maybeUntil: 'Possible outage until {t}',
     onAllDay: 'Power on, no more scheduled outages', offNoEnd: 'No power, the end is not published yet',
     dayToday: 'Today', dayTomorrow: 'Tomorrow',
+    soonOff: 'off soon', soonOn: 'on soon', lookTitle: 'Map look', lookPalette: 'Building colours',
+    palStandard: 'Standard', palContrast: 'High contrast (green/red)', palColorblind: 'Colour-blind friendly', palCustom: 'My own colours',
+    lookSoon: 'Mark “soon” this far ahead', lookSoonOff: 'do not mark', lookReset: 'Reset', lookOpen: 'Map look', minShort: '{m} min',
     fullOn: 'Full screen', fullOff: 'Exit full screen', sheetExpand: '⌃',
     routeAdd: 'Add to route', routeAdded: 'In the route', routeTitle: 'Route', routeEmpty: 'Add buildings from the map: tap a building → “Add to route”.',
     routeSort: 'Shortest order', routeClear: 'Clear', routeRemove: 'Remove', routeUp: 'Up',
@@ -92,6 +98,9 @@ const TEXT = {
     onUntil: 'Свет есть до {t}', offUntil: 'Света нет, появится в {t}', maybeUntil: 'Возможно отключение до {t}',
     onAllDay: 'Свет есть, отключений по графику дальше нет', offNoEnd: 'Света нет, конец ещё не опубликован',
     dayToday: 'Сегодня', dayTomorrow: 'Завтра',
+    soonOff: 'скоро выключат', soonOn: 'скоро включат', lookTitle: 'Вид карты', lookPalette: 'Цвета домов',
+    palStandard: 'Стандартные', palContrast: 'Контрастные (зелёный/красный)', palColorblind: 'Для людей с нарушением цветовосприятия', palCustom: 'Свои цвета',
+    lookSoon: 'Отмечать «скоро» за', lookSoonOff: 'не отмечать', lookReset: 'Сбросить', lookOpen: 'Вид карты', minShort: '{m} мин',
     fullOn: 'На весь экран', fullOff: 'Свернуть', sheetExpand: '⌃',
     routeAdd: 'Добавить в маршрут', routeAdded: 'В маршруте', routeTitle: 'Маршрут', routeEmpty: 'Добавляйте дома с карты: нажмите дом → «Добавить в маршрут».',
     routeSort: 'Кратчайший порядок', routeClear: 'Очистить', routeRemove: 'Убрать', routeUp: 'Выше',
@@ -205,6 +214,18 @@ const HOUSE_COLORS = {
   light: { on: '#f2ad1d', maybe: '#e0701a', off: '#8d95a5', unknown: '#e4e7ee', unknownEdge: '#8a91a1', nodata: '#c3c9d8', line: '#ffffff', label: '#141a2b', halo: '#ffffff', edge: '#5b6272',
     road: '#ffffff', roadMajor: '#f3d9a4', roadLabel: '#3a4152', number: '#141a2b', numberDark: '#141a2b' },
 };
+// Building colour sets. "soonOff"/"soonOn": the state changes within the chosen minutes.
+const PALETTES = {
+  standard: { dark: { on: '#ffc94d', soonOff: '#ff7a59', off: '#a9b0bf', soonOn: '#7fb0ff', maybe: '#ff8a3d', unknown: '#2c3347' },
+              light: { on: '#f2ad1d', soonOff: '#e2573a', off: '#8d95a5', soonOn: '#4a86e8', maybe: '#e0701a', unknown: '#e4e7ee' } },
+  contrast: { dark: { on: '#2ecc71', soonOff: '#f1c40f', off: '#e74c3c', soonOn: '#3aa0ff', maybe: '#e67e22', unknown: '#2c3347' },
+              light: { on: '#1e9e55', soonOff: '#d4a800', off: '#d63a2b', soonOn: '#1f78d1', maybe: '#d0661a', unknown: '#e4e7ee' } },
+  // Okabe–Ito colours: told apart with the common kinds of colour blindness.
+  colorblind: { dark: { on: '#f0e442', soonOff: '#e69f00', off: '#0072b2', soonOn: '#56b4e9', maybe: '#cc79a7', unknown: '#2c3347' },
+                light: { on: '#d9c900', soonOff: '#e69f00', off: '#0072b2', soonOn: '#56b4e9', maybe: '#cc79a7', unknown: '#e4e7ee' } },
+};
+const STATES = ['on', 'soonOff', 'off', 'soonOn', 'maybe', 'unknown'];
+const LOOK_KEY = 'koly-map-look';
 const SHAPES_FROM = 14; // zoom from which buildings are filled as their outlines
 const UA_BOUNDS = [[22.0, 44.3], [40.3, 52.4]];
 const HOUSES_FROM = 11.5; // zoom from which buildings are drawn
@@ -224,6 +245,14 @@ export function createPowerMap(opts) {
   const housesBase = opts.housesBase || null;
   const theme = opts.theme === 'light' ? 'light' : 'dark';
   const C = HOUSE_COLORS[theme];
+  let look = { palette: 'standard', soon: 30, custom: {} };
+  try { const saved = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null'); if (saved) look = { ...look, ...saved }; } catch { /* no storage here */ }
+  const saveLook = () => { try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch { /* no storage here */ } };
+  const colors = () => {
+    const base = (PALETTES[look.palette] || PALETTES.standard)[theme];
+    return look.palette === 'custom' ? { ...PALETTES.standard[theme], ...look.custom } : base;
+  };
+  const houseColorExpr = (P) => ['match', ['get', 's'], 'on', P.on, 'soonOff', P.soonOff, 'off', P.off, 'soonOn', P.soonOn, 'maybe', P.maybe, P.unknown];
   let at = null;
   const viewNow = () => kyivNow(at || new Date());
   const lang = TEXT[opts.lang] ? opts.lang : 'uk';
@@ -256,9 +285,18 @@ export function createPowerMap(opts) {
   lgRegions.append(h('span', 'pm-lg', T.legendOn), ramp, h('span', 'pm-lg', T.legendOff), h('span', 'pm-lg pm-lg-nodata', T.legendNoData), h('span', 'pm-lg pm-lg-occ', T.legendOccupied));
   const lgHouses = h('span', 'pm-lg-houses');
   lgHouses.hidden = true;
-  for (const [cls, text] of [['', T.legendHouses], ['on', T.legendOn], ['maybe', T.maybe], ['off', T.legendOff], ['unknown', T.legendUnknown]]) {
-    lgHouses.append(h('span', cls ? 'pm-hl pm-hl-' + cls : 'pm-hl', text));
+  function paintLegend() {
+    const P = colors();
+    lgHouses.replaceChildren(h('span', 'pm-hl', T.legendHouses));
+    const items = [['on', T.legendOn], ...(look.soon ? [['soonOff', T.soonOff]] : []), ['off', T.legendOff], ...(look.soon ? [['soonOn', T.soonOn]] : []), ['maybe', T.maybe], ['unknown', T.legendUnknown]];
+    for (const [k, text] of items) {
+      const it = h('span', 'pm-hl pm-hl-x', text);
+      it.style.setProperty('--sw', P[k]);
+      if (k === 'unknown') it.classList.add('pm-hl-unknown');
+      lgHouses.append(it);
+    }
   }
+  paintLegend();
   legend.append(lgRegions, lgHouses);
   const panel = h('div', 'pm-panel');
   panel.setAttribute('aria-live', 'polite');
@@ -286,6 +324,9 @@ export function createPowerMap(opts) {
   nowBtn.hidden = true;
   timebar.append(range, timeText, nowBtn);
   const routeBox = h('div', 'pm-route');
+  let lookOpen = false;
+  const lookBox = h('div', 'pm-look');
+  lookBox.hidden = true;
   routeBox.hidden = true;
   // Full-window layout: the map fills its host, search and time float over it, and what you tap
   // opens in a sheet from the bottom. Otherwise the parts stack under the map as before.
@@ -303,12 +344,12 @@ export function createPowerMap(opts) {
   function layout() {
     root.classList.toggle('pm-full', full);
     if (full) {
-      sheet.append(handle, panel, routeBox);
+      sheet.append(handle, lookBox, panel, routeBox);
       stage.append(search, timebar, routeFab, sheet);
       timebar.append(legend);
       root.replaceChildren(stage);
     } else {
-      root.replaceChildren(search, stage, timebar, legend, panel, routeBox, foot);
+      root.replaceChildren(search, stage, timebar, legend, lookBox, panel, routeBox, foot);
       stage.replaceChildren(mapEl, note, tip);
       timebar.replaceChildren(range, timeText, nowBtn);
     }
@@ -318,7 +359,7 @@ export function createPowerMap(opts) {
   function syncSheet() {
     if (!full) { routeBox.classList.remove('is-off'); return; }
     routeBox.classList.toggle('is-off', !routeOpen);
-    const open = !!house || !!selected || (routeOpen && !routeBox.hidden);
+    const open = !!house || !!selected || (routeOpen && !routeBox.hidden) || lookOpen;
     sheet.classList.toggle('is-open', open);
     if (!open) sheet.classList.remove('is-tall');
     panel.hidden = !house && !selected;
@@ -374,6 +415,18 @@ export function createPowerMap(opts) {
         onRemove() {},
       };
       map.addControl(ctl, 'top-right');
+      map.addControl({
+        onAdd() {
+          const div = h('div', 'maplibregl-ctrl maplibregl-ctrl-group');
+          const b = h('button', 'pm-look-btn');
+          b.type = 'button'; b.title = T.lookOpen; b.setAttribute('aria-label', T.lookOpen);
+          b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.4 0-.9-.6-1.2-.6-2 0-.8.7-1.4 1.5-1.4H17a4 4 0 0 0 4-4c0-5-4-9.2-9-9.2Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10" cy="7" r="1.3" fill="currentColor"/><circle cx="14.5" cy="7" r="1.3" fill="currentColor"/></svg>';
+          b.addEventListener('click', () => { lookOpen = !lookOpen; renderLook(); });
+          div.append(b);
+          return div;
+        },
+        onRemove() {},
+      }, 'top-right');
     }
     if (opts.fullscreenButton) {
       map.addControl({
@@ -478,7 +531,7 @@ export function createPowerMap(opts) {
       },
     }, before);
     map.addSource('houses', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    const houseColor = ['match', ['get', 's'], 'on', C.on, 'maybe', C.maybe, 'off', C.off, C.unknown];
+    const houseColor = houseColorExpr(colors());
     map.addLayer({
       id: 'houses-fill', type: 'fill', source: 'houses', minzoom: SHAPES_FROM - 0.5,
       filter: ['==', ['geometry-type'], 'Polygon'],
@@ -527,7 +580,7 @@ export function createPowerMap(opts) {
       id: 'route-stops', type: 'circle', source: 'route', filter: ['==', ['geometry-type'], 'Point'],
       paint: {
         'circle-radius': 11, 'circle-stroke-width': 2, 'circle-stroke-color': C.halo,
-        'circle-color': ['match', ['get', 's'], 'on', C.on, 'maybe', C.maybe, 'off', C.off, C.unknownEdge],
+        'circle-color': houseColorExpr({ ...colors(), unknown: C.unknownEdge }),
       },
     });
     map.addLayer({
@@ -633,21 +686,46 @@ export function createPowerMap(opts) {
       region: set ? t.regions[set[0]] : null, groups: set ? set.slice(1) : [] };
   }
   // State of each group at the moment on the map.
+  // Combined state of several groups at a minute of a day (off wins, then maybe).
+  function combined(day, groups, minute) {
+    let worst = 'on';
+    for (const g of groups) {
+      const v = stateAt(day.groups[g], minute);
+      if (v === 'off') return 'off';
+      if (v === 'maybe') worst = 'maybe';
+    }
+    return worst;
+  }
   function stateOf(t, gi, now) {
     if (gi < 0) return 'unknown';
     const [ri, ...groups] = t.groups[gi];
     const f = files[t.regions[ri]];
     if (!f) return 'unknown';
     if (f.status === 'no_schedules') return 'on';
-    const day = (f.days || []).find((d) => d.date === now.date);
+    const days = f.days || [];
+    const day = days.find((d) => d.date === now.date);
     if (!day) return 'unknown';
-    let worst = 'on';
-    for (const g of groups) {
-      const v = stateAt(day.groups[g], now.minute);
-      if (v === 'off') return 'off';
-      if (v === 'maybe') worst = 'maybe';
+    const st = combined(day, groups, now.minute);
+    if (!look.soon || (st !== 'on' && st !== 'off')) return st;
+    // "Soon": the state flips within the chosen minutes (into tomorrow when it is near midnight).
+    const until = now.minute + look.soon;
+    const edges = groups.flatMap((g) => (day.groups[g] || []).flatMap((i) => [toMin(i.from), toMin(i.to)])).filter((m) => m > now.minute && m <= until);
+    for (const m of edges) {
+      const next = m >= 1440 ? null : combined(day, groups, m);
+      if (st === 'on' && next === 'off') return 'soonOff';
+      if (st === 'off' && next === 'on') return 'soonOn';
     }
-    return worst;
+    if (until > 1440) {
+      const i = days.indexOf(day);
+      const tomorrow = days[i + 1];
+      if (tomorrow) {
+        const first = combined(tomorrow, groups, 0);
+        const later = combined(tomorrow, groups, Math.min(1439, until - 1440));
+        if (st === 'on' && (first === 'off' || later === 'off')) return 'soonOff';
+        if (st === 'off' && (first === 'on' && later === 'on')) return 'soonOn';
+      }
+    }
+    return st;
   }
   let shown = [];
   const warned = new Set(); // tiles whose "still collecting" note was already shown
@@ -1124,7 +1202,7 @@ export function createPowerMap(opts) {
     if (steps.length > 1) feats.unshift({ type: 'Feature', geometry: { type: 'LineString', coordinates: steps.map((p) => [p.stop.lon, p.stop.lat]) }, properties: {} });
     map.getSource('route').setData({ type: 'FeatureCollection', features: feats });
   }
-  const stateWord = (s) => ({ on: T.stOn, off: T.stOff, maybe: T.stMaybe })[s] || T.stUnknown;
+  const stateWord = (s) => ({ on: T.stOn, off: T.stOff, maybe: T.stMaybe, soonOff: T.soonOff, soonOn: T.soonOn })[s] || T.stUnknown;
   function renderRoute() {
     const steps = plan();
     drawRoute(steps);
@@ -1191,6 +1269,66 @@ export function createPowerMap(opts) {
     cl.addEventListener('click', () => { route.stops = []; saveRoute(); renderRoute(); if (house) renderPanel(); });
     actions.append(cl);
     routeBox.append(actions);
+    syncSheet();
+  }
+
+  // ---- map look: colour set, own colours, how far ahead "soon" is marked ----
+  function applyLook() {
+    saveLook();
+    const P = colors();
+    if (ready) {
+      for (const id of ['houses-fill', 'houses']) {
+        if (map.getLayer(id)) map.setPaintProperty(id, id === 'houses' ? 'circle-color' : 'fill-color', houseColorExpr(P));
+      }
+      if (map.getLayer('route-stops')) map.setPaintProperty('route-stops', 'circle-color', houseColorExpr({ ...P, unknown: C.unknownEdge }));
+    }
+    root.style.setProperty('--pm-h-on', P.on); root.style.setProperty('--pm-h-off', P.off); root.style.setProperty('--pm-h-maybe', P.maybe);
+    paintLegend();
+    recolorHouses();
+  }
+  function renderLook() {
+    lookBox.replaceChildren();
+    lookBox.hidden = !lookOpen;
+    if (!lookOpen) { syncSheet(); return; }
+    const head = h('div', 'pm-head');
+    head.append(h('h3', null, T.lookTitle));
+    const x = h('button', 'pm-x', '×'); x.type = 'button'; x.setAttribute('aria-label', T.close);
+    x.addEventListener('click', () => { lookOpen = false; renderLook(); });
+    head.append(x);
+    lookBox.append(head, h('p', 'pm-sum', T.lookPalette));
+    const pals = h('div', 'pm-pals');
+    for (const [id, label] of [['standard', T.palStandard], ['contrast', T.palContrast], ['colorblind', T.palColorblind], ['custom', T.palCustom]]) {
+      const b = h('button', 'pm-pal');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(look.palette === id));
+      const P = id === 'custom' ? { ...PALETTES.standard[theme], ...look.custom } : PALETTES[id][theme];
+      const sw = h('span', 'pm-pal-sw');
+      for (const k of ['on', 'soonOff', 'off', 'soonOn']) { const i = h('i'); i.style.background = P[k]; sw.append(i); }
+      b.append(sw, h('span', null, label));
+      b.addEventListener('click', () => { look.palette = id; applyLook(); renderLook(); });
+      pals.append(b);
+    }
+    lookBox.append(pals);
+    if (look.palette === 'custom') {
+      const grid = h('div', 'pm-custom');
+      const P = colors();
+      for (const [k, label] of [['on', T.legendOn], ['soonOff', T.soonOff], ['off', T.legendOff], ['soonOn', T.soonOn], ['maybe', T.maybe], ['unknown', T.legendUnknown]]) {
+        const row = h('label', 'pm-custom-row');
+        const inp = h('input'); inp.type = 'color'; inp.value = P[k];
+        inp.addEventListener('input', () => { look.custom = { ...look.custom, [k]: inp.value }; applyLook(); });
+        row.append(inp, h('span', null, label));
+        grid.append(row);
+      }
+      const reset = h('button', 'pm-now-btn', T.lookReset); reset.type = 'button';
+      reset.addEventListener('click', () => { look.custom = {}; applyLook(); renderLook(); });
+      lookBox.append(grid, reset);
+    }
+    const soonRow = h('label', 'pm-route-opts');
+    const sel = h('select');
+    for (const m of [0, 15, 30, 60]) { const o = h('option', null, m ? fill(T.minShort, { m }) : T.lookSoonOff); o.value = String(m); o.selected = look.soon === m; sel.append(o); }
+    sel.addEventListener('change', () => { look.soon = Number(sel.value); applyLook(); });
+    soonRow.append(h('span', null, T.lookSoon), sel);
+    lookBox.append(soonRow);
     syncSheet();
   }
 
@@ -1355,6 +1493,7 @@ export function createPowerMap(opts) {
     renderRoute();
   }
 
+  applyLook();
   const timer = setInterval(paint, 60_000);
   paint();
 
