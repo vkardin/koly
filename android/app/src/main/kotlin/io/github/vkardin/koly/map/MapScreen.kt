@@ -158,12 +158,11 @@ private fun page(
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>
 ${asset(context, "maplibre-gl-5.24.1.css")}
-html,body{margin:0;background:${css(background)};color:${css(text)};font-family:system-ui,sans-serif;-webkit-text-size-adjust:100%}
-body{padding:12px 16px 24px}
-#off{margin:0 0 10px;font-size:13px;color:${css(muted)}}
+html,body{margin:0;height:100%;overflow:hidden;background:${css(background)};color:${css(text)};font-family:system-ui,sans-serif;-webkit-text-size-adjust:100%}
+#map{position:fixed;inset:0}
+#off{position:fixed;left:12px;right:12px;top:66px;z-index:10;margin:0;padding:8px 12px;border-radius:12px;font-size:13px;background:${css(background)};color:${css(muted)}}
 .pm{--pm-text:${css(text)};--pm-muted:${css(muted)}}
 ${asset(context, "powermap.css")}
-.pm-stage{aspect-ratio:auto;height:62vh}
 $light
 </style></head><body>
 <p id="off" hidden>${escapeHtml(offline)}</p><div id="map"></div>
@@ -172,7 +171,7 @@ $light
 ${asset(context, "powermap.js")}
 const regions = ${asset(context, "ua-regions.json")};
 const map = createPowerMap({
-  regions, lang: document.documentElement.lang, theme: '$theme',
+  regions, lang: document.documentElement.lang, theme: '$theme', layout: 'full',
   housesBase: '${DATA_BASE}houses/', home: $homeJs,
   onAddPlace: (p) => window.KolyApp ? KolyApp.addPlace(p.regionId, p.group, p.label) : false,
 });

@@ -138,3 +138,38 @@
 .pm-stop-main:focus-visible{outline:2px solid var(--pm-amber);outline-offset:3px;border-radius:6px}
 .pm-stop-tools{display:inline-flex;gap:2px}
 .pm-route-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+/* Full-window layout: the map fills its host; search, time and the route button float over it;
+   what you tap opens in a sheet from the bottom. */
+.pm-full{display:block;position:relative;height:100%;min-height:360px}
+.pm-full .pm-stage{position:absolute;inset:0;border:0;border-radius:0;aspect-ratio:auto;min-height:0}
+.pm-full .pm-map{position:absolute;inset:0}
+.pm-full .pm-search{position:absolute;top:12px;left:12px;right:64px;z-index:4}
+.pm-full .pm-search input{height:46px;border-radius:16px;background:var(--pm-card);box-shadow:0 6px 24px #0006}
+.pm-full .maplibregl-ctrl-top-right{top:6px;right:6px}
+.pm-full .maplibregl-ctrl-group button{width:44px;height:44px}
+.pm-full .maplibregl-ctrl-group{border-radius:14px;overflow:hidden;box-shadow:0 6px 24px #0006}
+.pm-full .pm-time{position:absolute;left:12px;right:12px;bottom:calc(var(--pm-sheet,0px) + 12px);z-index:3;flex-wrap:wrap;gap:6px 10px;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--pm-card) 92%,transparent);border:1px solid var(--pm-line);box-shadow:0 6px 24px #0006;transition:bottom .25s ease}
+.pm-full .pm-time input[type=range]{flex:1 1 160px}
+.pm-full .pm-legend{flex-basis:100%;font-size:11.5px;gap:4px 8px}
+.pm-full .pm-note{bottom:auto;top:68px}
+.pm-route-fab{position:absolute;left:12px;top:68px;z-index:3;border:1px solid var(--pm-line);background:var(--pm-card);color:var(--pm-text);border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:600;box-shadow:0 6px 24px #0006;cursor:pointer}
+.pm-route-fab.is-on{background:var(--pm-amber);color:#141a2b;border-color:transparent}
+.pm-route-fab[hidden]{display:none}
+.pm-sheet{display:contents}
+.pm-full .pm-sheet{display:block;position:absolute;left:0;right:0;bottom:0;z-index:5;max-height:48%;overflow:auto;overscroll-behavior:contain;background:var(--pm-card2);border-top:1px solid var(--pm-line);border-radius:20px 20px 0 0;box-shadow:0 -10px 34px #0008;transform:translateY(105%);transition:transform .25s ease,max-height .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+.pm-full .pm-sheet.is-open{transform:none}
+.pm-full .pm-sheet.is-tall{max-height:88%}
+.pm-handle{display:none}
+.pm-full .pm-handle{display:block;margin:8px auto 0;width:48px;height:16px;border:0;background:none;cursor:pointer;position:relative}
+.pm-full .pm-handle::before{content:"";position:absolute;left:6px;right:6px;top:6px;height:4px;border-radius:2px;background:var(--pm-line)}
+.pm-full .pm-panel,.pm-full .pm-route{border:0;border-radius:0;background:none;padding:6px 16px 14px}
+.pm-full .pm-panel[hidden]{display:none}
+.pm-full .pm-route{position:relative}
+.pm-full .pm-route > .pm-x{position:absolute;right:10px;top:4px}
+.pm-route.is-off{display:none}
+.pm-full .pm-panel + .pm-route:not(.is-off){border-top:1px solid var(--pm-line)}
+.pm-full .pm-foot{display:none}
+/* The website's "full screen" button: the same layout over the whole page. */
+.pm-fixed{position:fixed!important;inset:0;z-index:1000;height:100%!important;background:var(--pm-sea)}
+html.pm-noscroll,html.pm-noscroll body{overflow:hidden}
