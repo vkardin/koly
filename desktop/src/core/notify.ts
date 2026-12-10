@@ -116,7 +116,10 @@ export async function checkAfterRefresh(s: Settings, data: DataState) {
       changed = true;
       if (inScope && s.notify.tomorrowPublished && !quietNow(s)) {
         const ps = placeStatus(region, place.group, now);
-        await show(s, t("nTomorrowTitle", { place: place.label }), t("nTomorrowBody", { n: ps.offCountTomorrow }));
+        const out = (ps.tomorrow ?? []).filter((x) => x.state !== "on");
+        const offH = (out.filter((x) => x.state === "off").reduce((m, x) => m + x.end - x.start, 0) / 60).toLocaleString(undefined, { maximumFractionDigits: 1 });
+        const spans = out.map((x) => `${formatHm(x.start)}–${x.end >= 1440 ? "24:00" : formatHm(x.end)}${x.state === "maybe" ? "?" : ""}`).join(", ");
+        await show(s, t("nTomorrowTitle", { place: place.label }), out.length ? t("nTomorrowDetail", { h: offH, spans }) : t("nTomorrowNone"));
       }
     }
   }

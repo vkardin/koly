@@ -1,5 +1,13 @@
 # Changelog
 
+## android 1.8.5 — 2026-12-10
+
+- Notification "tomorrow's schedule is out" now says how long and when: "No power for 6.5 h: 06:00–10:30, 13:00–16:30". It is on by default (Settings → Notifications).
+
+## desktop 1.8.5 — 2026-12-10
+
+- The same "tomorrow's schedule is out" notification with the hours, on by default.
+
 ## android 1.8.4 — 2026-12-10
 
 - Map: "Wrong group?" in a building's card. Pick the right group (or say you are not sure and leave a comment) and send: the report reaches us with the address and the spot on the map, and the building gets fixed.

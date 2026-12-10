@@ -109,7 +109,7 @@ export function defaultSettings(): Settings {
       beforeOff: true,
       beforeOn: true,
       scheduleChanged: true,
-      tomorrowPublished: false,
+      tomorrowPublished: true,
       sound: true,
       leadMinutes: 15,
       scope: "main",

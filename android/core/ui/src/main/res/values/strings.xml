@@ -210,6 +210,7 @@
         <item quantity="many">Завтра заплановано %1$d відключень.</item>
         <item quantity="other">Завтра заплановано %1$d відключення.</item>
     </plurals>
+    <string name="n_tomorrow_detail">Без світла %1$s год: %2$s</string>
     <string name="n_tomorrow_body_none">Завтра відключень не заплановано.</string>
     <string name="n_test_body">Сповіщення працюють.</string>
 

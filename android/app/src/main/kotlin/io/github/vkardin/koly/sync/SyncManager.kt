@@ -15,8 +15,12 @@ import io.github.vkardin.koly.core.data.SyncTrigger
 import io.github.vkardin.koly.core.data.buildPlaceView
 import io.github.vkardin.koly.core.model.AppSettings
 import io.github.vkardin.koly.core.model.KyivNow
+import io.github.vkardin.koly.core.model.DAY_MINUTES
+import io.github.vkardin.koly.core.model.PowerState
+import io.github.vkardin.koly.core.model.Segment
 import io.github.vkardin.koly.core.model.formatHm
 import io.github.vkardin.koly.core.model.scheduleSignature
+import io.github.vkardin.koly.core.ui.KolyText
 import io.github.vkardin.koly.core.ui.appLanguage
 import io.github.vkardin.koly.notify.AlarmReceiver
 import io.github.vkardin.koly.notify.Channel
@@ -163,7 +167,7 @@ class SyncManager @Inject constructor(
                         if (count == 0) {
                             context.getString(UiR.string.n_tomorrow_body_none)
                         } else {
-                            context.resources.getQuantityString(UiR.plurals.n_tomorrow_body, count, count)
+                            tomorrowDetail(view.status.tomorrow.orEmpty())
                         },
                     )
                 }
@@ -174,6 +178,16 @@ class SyncManager @Inject constructor(
             putStringSet(KEY_SIGNATURES, known.filterKeys { k -> recent.any { k.endsWith(it) } }.map { "${it.key}=${it.value}" }.toSet())
             putStringSet(KEY_TOMORROW, seenTomorrow.filter { k -> recent.any { k.endsWith(it) } }.toSet())
         }
+    }
+
+    /** "Без світла 6,5 год: 06:00–10:30, 13:00–16:30" — the hours themselves, not only a count. */
+    private fun tomorrowDetail(segments: List<Segment>): String {
+        val out = segments.filter { it.state != PowerState.ON }
+        val offMinutes = out.filter { it.state == PowerState.OFF }.sumOf { it.length }
+        val spans = out.joinToString(", ") { s ->
+            formatHm(s.start) + "–" + (if (s.end >= DAY_MINUTES) "24:00" else formatHm(s.end)) + (if (s.state == PowerState.MAYBE) "?" else "")
+        }
+        return context.getString(UiR.string.n_tomorrow_detail, KolyText.hours(offMinutes), spans)
     }
 
     private fun scheduleNextAlarm(s: AppSettings, all: List<PlaceView>, now: KyivNow) {
