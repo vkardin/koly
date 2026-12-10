@@ -24,6 +24,15 @@ const TEXT = {
     until: 'до {t}', on: 'є', off: 'немає', maybe: 'можливо', updated: 'Оновлено о {t}', asOf: 'Станом на {t} за Києвом',
     hint: 'Наблизьте до міста, щоб побачити будинки. Натисніть на область або будинок.',
     pick: 'Оберіть область на карті, щоб побачити групи.', close: 'Закрити',
+    inFor: 'ще {d}', inAfter: 'через {d}', hours: '{h} год', minutes: '{m} хв', hoursMinutes: '{h} год {m} хв',
+    onUntil: 'Світло є до {t}', offUntil: 'Світла немає, з’явиться о {t}', maybeUntil: 'Можливе відключення до {t}',
+    onAllDay: 'Світло є, відключень за графіком далі немає', offNoEnd: 'Світла немає, кінець ще не опубліковано',
+    dayToday: 'Сьогодні', dayTomorrow: 'Завтра',
+    routeAdd: 'Додати до маршруту', routeAdded: 'У маршруті', routeTitle: 'Маршрут', routeEmpty: 'Додавайте будинки з карти: натисніть будинок → «Додати до маршруту».',
+    routeSort: 'Найкоротший порядок', routeClear: 'Очистити', routeRemove: 'Прибрати', routeUp: 'Вище',
+    routeBy: 'Як їду', routeWalk: 'пішки', routeBike: 'велосипед', routeCar: 'авто', routeStop: 'хв на точці',
+    routeEta: 'прибуття ~{t}', routeTotal: '{n} точок · ~{km} км · до ~{t}', routeAt: 'на момент прибуття: {s}',
+    routeWarn: 'Без світла на момент прибуття: {n}', stOn: 'світло є', stOff: 'світла немає', stMaybe: 'можливе відключення', stUnknown: 'черга невідома',
   },
   en: {
     collecting: 'Groups of buildings here are still being collected: {p}% known. Dark outlined buildings are those whose group is not known yet.',
@@ -46,6 +55,15 @@ const TEXT = {
     until: 'until {t}', on: 'on', off: 'off', maybe: 'maybe', updated: 'Updated at {t}', asOf: 'As of {t} Kyiv time',
     hint: 'Zoom in on a town to see buildings. Tap a region or a building.',
     pick: 'Pick a region on the map to see its groups.', close: 'Close',
+    inFor: '{d} left', inAfter: 'in {d}', hours: '{h} h', minutes: '{m} min', hoursMinutes: '{h} h {m} min',
+    onUntil: 'Power on until {t}', offUntil: 'No power, back at {t}', maybeUntil: 'Possible outage until {t}',
+    onAllDay: 'Power on, no more scheduled outages', offNoEnd: 'No power, the end is not published yet',
+    dayToday: 'Today', dayTomorrow: 'Tomorrow',
+    routeAdd: 'Add to route', routeAdded: 'In the route', routeTitle: 'Route', routeEmpty: 'Add buildings from the map: tap a building → “Add to route”.',
+    routeSort: 'Shortest order', routeClear: 'Clear', routeRemove: 'Remove', routeUp: 'Up',
+    routeBy: 'Going by', routeWalk: 'on foot', routeBike: 'bike', routeCar: 'car', routeStop: 'min per stop',
+    routeEta: 'arrive ~{t}', routeTotal: '{n} stops · ~{km} km · until ~{t}', routeAt: 'on arrival: {s}',
+    routeWarn: 'No power on arrival: {n}', stOn: 'power on', stOff: 'no power', stMaybe: 'possible outage', stUnknown: 'group unknown',
   },
   ru: {
     collecting: 'Очереди домов здесь ещё собираются: известно {p}%. Тёмные дома с контуром — те, чья очередь пока неизвестна.',
@@ -68,6 +86,15 @@ const TEXT = {
     until: 'до {t}', on: 'есть', off: 'нет', maybe: 'возможно', updated: 'Обновлено в {t}', asOf: 'По состоянию на {t} по Киеву',
     hint: 'Приблизьте к городу, чтобы увидеть дома. Нажмите на область или дом.',
     pick: 'Выберите область на карте, чтобы увидеть группы.', close: 'Закрыть',
+    inFor: 'ещё {d}', inAfter: 'через {d}', hours: '{h} ч', minutes: '{m} мин', hoursMinutes: '{h} ч {m} мин',
+    onUntil: 'Свет есть до {t}', offUntil: 'Света нет, появится в {t}', maybeUntil: 'Возможно отключение до {t}',
+    onAllDay: 'Свет есть, отключений по графику дальше нет', offNoEnd: 'Света нет, конец ещё не опубликован',
+    dayToday: 'Сегодня', dayTomorrow: 'Завтра',
+    routeAdd: 'Добавить в маршрут', routeAdded: 'В маршруте', routeTitle: 'Маршрут', routeEmpty: 'Добавляйте дома с карты: нажмите дом → «Добавить в маршрут».',
+    routeSort: 'Кратчайший порядок', routeClear: 'Очистить', routeRemove: 'Убрать', routeUp: 'Выше',
+    routeBy: 'Как еду', routeWalk: 'пешком', routeBike: 'велосипед', routeCar: 'авто', routeStop: 'мин на точке',
+    routeEta: 'прибытие ~{t}', routeTotal: '{n} точек · ~{km} км · до ~{t}', routeAt: 'на момент прибытия: {s}',
+    routeWarn: 'Без света на момент прибытия: {n}', stOn: 'свет есть', stOff: 'света нет', stMaybe: 'возможно отключение', stUnknown: 'очередь неизвестна',
   },
 };
 
@@ -255,7 +282,9 @@ export function createPowerMap(opts) {
   nowBtn.type = 'button';
   nowBtn.hidden = true;
   timebar.append(range, timeText, nowBtn);
-  root.append(search, stage, timebar, legend, panel, foot);
+  const routeBox = h('div', 'pm-route');
+  routeBox.hidden = true;
+  root.append(search, stage, timebar, legend, panel, routeBox, foot);
 
   let noteTimer = 0;
   function flash(text, ms = 4000) {
@@ -420,6 +449,23 @@ export function createPowerMap(opts) {
         'text-halo-color': ['match', ['get', 's'], 'unknown', C.halo, 'rgba(255,255,255,0.35)'],
         'text-halo-width': 0.8,
       },
+    });
+    map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({
+      id: 'route-line', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'],
+      paint: { 'line-color': C.label, 'line-width': 2, 'line-opacity': 0.75, 'line-dasharray': [2, 1.5] },
+    });
+    map.addLayer({
+      id: 'route-stops', type: 'circle', source: 'route', filter: ['==', ['geometry-type'], 'Point'],
+      paint: {
+        'circle-radius': 11, 'circle-stroke-width': 2, 'circle-stroke-color': C.halo,
+        'circle-color': ['match', ['get', 's'], 'on', C.on, 'maybe', C.maybe, 'off', C.off, C.unknownEdge],
+      },
+    });
+    map.addLayer({
+      id: 'route-num', type: 'symbol', source: 'route', filter: ['==', ['geometry-type'], 'Point'],
+      layout: { 'text-field': ['to-string', ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true, 'text-ignore-placement': true },
+      paint: { 'text-color': '#141a2b' },
     });
     map.addSource('pick', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({
@@ -863,6 +909,191 @@ export function createPowerMap(opts) {
     return list && list.length ? [h('p', 'pm-sum', fill(T.possible, { t: spans(list) }))] : [];
   }
 
+  // ---- a house's schedule over time (today and tomorrow, as published) ----
+  const DAY_MS = 86400000;
+  function houseStateAt(hs, when) {
+    const f = files[hs.region];
+    if (!f || !hs.groups || !hs.groups.length) return 'unknown';
+    if (f.status === 'no_schedules') return 'on';
+    const k = kyivNow(when);
+    const day = (f.days || []).find((d) => d.date === k.date);
+    if (!day) return 'unknown';
+    let worst = 'on';
+    for (const g of hs.groups) {
+      const v = stateAt(day.groups[g], k.minute);
+      if (v === 'off') return 'off';
+      if (v === 'maybe') worst = 'maybe';
+    }
+    return worst;
+  }
+  /** When the state of the house next changes after `from` (a Date), or null if not within the published days. */
+  function nextChange(hs, from) {
+    const f = files[hs.region];
+    const s0 = houseStateAt(hs, from);
+    if (!f || s0 === 'unknown') return null;
+    const k = kyivNow(from);
+    const midnight = from.getTime() - k.minute * 60000 - (from.getSeconds() * 1000 + from.getMilliseconds());
+    const edges = [];
+    for (const d of f.days || []) {
+      const off = Math.round((Date.parse(d.date) - Date.parse(k.date)) / DAY_MS);
+      if (off < 0 || off > 2) continue;
+      edges.push(midnight + (off + 1) * DAY_MS);
+      for (const g of hs.groups) for (const i of d.groups[g] || []) edges.push(midnight + off * DAY_MS + toMin(i.from) * 60000, midnight + off * DAY_MS + toMin(i.to) * 60000);
+    }
+    for (const t of [...new Set(edges)].filter((t) => t > from.getTime()).sort((a, b) => a - b)) {
+      const s = houseStateAt(hs, new Date(t + 1000));
+      if (s !== s0) return s === 'unknown' && s0 !== 'off' ? null : new Date(t);
+    }
+    return null;
+  }
+  function duration(ms) {
+    const m = Math.max(1, Math.round(ms / 60000));
+    const hh = Math.floor(m / 60), mm = m % 60;
+    return hh ? (mm ? fill(T.hoursMinutes, { h: hh, m: mm }) : fill(T.hours, { h: hh })) : fill(T.minutes, { m: mm });
+  }
+  const clock = (d) => hm(kyivNow(d).minute);
+  /** "Power on until 14:00 · 2 h 10 min left" for the house at `when`. */
+  function forecastLine(hs, when) {
+    const s = houseStateAt(hs, when);
+    if (s === 'unknown') return null;
+    const next = nextChange(hs, when);
+    if (!next) return s === 'on' ? T.onAllDay : s === 'off' ? T.offNoEnd : T.nowMaybe;
+    const t = (kyivNow(next).date !== kyivNow(when).date ? T.tomorrow + ' ' : '') + clock(next);
+    const head = fill(s === 'on' ? T.onUntil : s === 'off' ? T.offUntil : T.maybeUntil, { t });
+    return head + ' · ' + fill(s === 'off' ? T.inAfter : T.inFor, { d: duration(next - when) });
+  }
+  /** Today and tomorrow as two 24-hour bars, outages marked, "now" on today. */
+  function dayBars(hs) {
+    const f = files[hs.region];
+    const wrap = h('div', 'pm-bars');
+    if (!f) return wrap;
+    const now = kyivNow();
+    for (const d of (f.days || []).filter((x) => x.date >= now.date).slice(0, 2)) {
+      const row = h('div', 'pm-bar-row');
+      row.append(h('span', 'pm-bar-day', d.date === now.date ? T.dayToday : T.dayTomorrow));
+      const bar = h('div', 'pm-bar');
+      for (const g of hs.groups) {
+        for (const i of d.groups[g] || []) {
+          const seg = h('i', 'pm-seg pm-seg-' + (i.type === 'off' ? 'off' : 'maybe'));
+          seg.style.left = (toMin(i.from) / 14.4) + '%';
+          seg.style.width = ((toMin(i.to) - toMin(i.from)) / 14.4) + '%';
+          seg.title = `${i.from}–${i.to}`;
+          bar.append(seg);
+        }
+      }
+      if (d.date === now.date) { const mk = h('b', 'pm-bar-now'); mk.style.left = (now.minute / 14.4) + '%'; bar.append(mk); }
+      for (const hr of [6, 12, 18]) { const tk = h('em', 'pm-bar-tick'); tk.style.left = (hr / 0.24) + '%'; tk.textContent = String(hr); bar.append(tk); }
+      row.append(bar);
+      wrap.append(row);
+    }
+    return wrap;
+  }
+
+  // ---- a courier's route: stops in order, each with its state on arrival ----
+  const ROUTE_KEY = 'koly-route';
+  const SPEEDS = { walk: 5, bike: 14, car: 25 }; // km/h along streets
+  let route = { stops: [], by: 'bike', stopMin: 3 };
+  try { const saved = JSON.parse(localStorage.getItem(ROUTE_KEY) || 'null'); if (saved && Array.isArray(saved.stops)) route = { ...route, ...saved }; } catch { /* no storage here */ }
+  const saveRoute = () => { try { localStorage.setItem(ROUTE_KEY, JSON.stringify(route)); } catch { /* no storage here */ } };
+  const stopKey = (s) => [s.city, s.street, s.number].join('|');
+  const inRoute = (hs) => route.stops.some((s) => stopKey(s) === stopKey(hs));
+  function km(a, b) {
+    const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(x)) * 1.3; // streets are rarely straight
+  }
+  function plan() {
+    let t = (at || new Date()).getTime(), dist = 0;
+    return route.stops.map((s, i) => {
+      if (i) { const d = km(route.stops[i - 1], s); dist += d; t += d / SPEEDS[route.by] * 3600000; }
+      const eta = new Date(t);
+      const out = { stop: s, eta, km: dist, state: houseStateAt(s, eta) };
+      t += route.stopMin * 60000;
+      return out;
+    });
+  }
+  function addStop(hs) {
+    if (inRoute(hs)) return;
+    route.stops.push({ lon: hs.lon, lat: hs.lat, x: hs.x, y: hs.y, city: hs.city, street: hs.street, number: hs.number, region: hs.region, groups: hs.groups });
+    saveRoute(); renderRoute();
+  }
+  function sortRoute() {
+    if (route.stops.length < 3) return;
+    const rest = route.stops.slice(1), out = [route.stops[0]];
+    while (rest.length) {
+      const last = out[out.length - 1];
+      let bi = 0;
+      for (let i = 1; i < rest.length; i++) if (km(last, rest[i]) < km(last, rest[bi])) bi = i;
+      out.push(rest.splice(bi, 1)[0]);
+    }
+    route.stops = out; saveRoute(); renderRoute();
+  }
+  function drawRoute(steps) {
+    if (!ready || !map.getSource('route')) return;
+    const feats = steps.map((p, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.stop.lon, p.stop.lat] }, properties: { n: i + 1, s: p.state } }));
+    if (steps.length > 1) feats.unshift({ type: 'Feature', geometry: { type: 'LineString', coordinates: steps.map((p) => [p.stop.lon, p.stop.lat]) }, properties: {} });
+    map.getSource('route').setData({ type: 'FeatureCollection', features: feats });
+  }
+  const stateWord = (s) => ({ on: T.stOn, off: T.stOff, maybe: T.stMaybe })[s] || T.stUnknown;
+  function renderRoute() {
+    const steps = plan();
+    drawRoute(steps);
+    routeBox.replaceChildren();
+    routeBox.hidden = !housesBase || (!steps.length && !route.shown);
+    if (routeBox.hidden) return;
+    const head = h('div', 'pm-head');
+    head.append(h('h3', null, T.routeTitle + (steps.length ? ' · ' + steps.length : '')));
+    routeBox.append(head);
+    if (!steps.length) { routeBox.append(h('p', 'pm-sum', T.routeEmpty)); return; }
+    const last = steps[steps.length - 1];
+    routeBox.append(h('p', 'pm-sum', fill(T.routeTotal, { n: steps.length, km: last.km.toFixed(1), t: clock(new Date(last.eta.getTime() + route.stopMin * 60000)) })));
+    const dark = steps.filter((p) => p.state === 'off').length;
+    if (dark) routeBox.append(h('p', 'pm-warn', fill(T.routeWarn, { n: dark })));
+    const opts2 = h('div', 'pm-route-opts');
+    const by = h('select');
+    by.setAttribute('aria-label', T.routeBy);
+    for (const [v, label] of [['walk', T.routeWalk], ['bike', T.routeBike], ['car', T.routeCar]]) { const o = h('option', null, label); o.value = v; o.selected = route.by === v; by.append(o); }
+    by.addEventListener('change', () => { route.by = by.value; saveRoute(); renderRoute(); });
+    const stopIn = h('input');
+    stopIn.type = 'number'; stopIn.min = '0'; stopIn.max = '60'; stopIn.value = String(route.stopMin);
+    stopIn.setAttribute('aria-label', T.routeStop);
+    stopIn.addEventListener('change', () => { route.stopMin = Math.max(0, Math.min(60, Number(stopIn.value) || 0)); saveRoute(); renderRoute(); });
+    const stopLabel = h('label', 'pm-route-stop');
+    stopLabel.append(stopIn, h('span', null, T.routeStop));
+    opts2.append(h('span', null, T.routeBy + ':'), by, stopLabel);
+    routeBox.append(opts2);
+    const ol = h('ol', 'pm-stops');
+    steps.forEach((p, i) => {
+      const li = h('li', 'pm-stop');
+      li.dataset.state = p.state;
+      const main = h('button', 'pm-stop-main');
+      main.type = 'button';
+      main.append(h('b', null, [p.stop.street, p.stop.number].filter(Boolean).join(', ')),
+        h('span', null, fill(T.routeEta, { t: clock(p.eta) }) + ' · ' + fill(T.routeAt, { s: stateWord(p.state) })));
+      const fc = forecastLine(p.stop, p.eta);
+      if (fc) main.append(h('span', 'pm-stop-fc', fc));
+      main.addEventListener('click', () => { centerOn(p.stop.x, p.stop.y, 0.35); selectHouse({ ...p.stop }); });
+      const tools = h('span', 'pm-stop-tools');
+      if (i) {
+        const up = h('button', 'pm-x', '↑'); up.type = 'button'; up.title = T.routeUp; up.setAttribute('aria-label', T.routeUp);
+        up.addEventListener('click', () => { const a = route.stops; [a[i - 1], a[i]] = [a[i], a[i - 1]]; saveRoute(); renderRoute(); });
+        tools.append(up);
+      }
+      const rm = h('button', 'pm-x', '×'); rm.type = 'button'; rm.title = T.routeRemove; rm.setAttribute('aria-label', T.routeRemove);
+      rm.addEventListener('click', () => { route.stops.splice(i, 1); saveRoute(); renderRoute(); if (house) renderPanel(); });
+      tools.append(rm);
+      li.append(h('span', 'pm-stop-n', String(i + 1)), main, tools);
+      ol.append(li);
+    });
+    routeBox.append(ol);
+    const actions = h('div', 'pm-route-actions');
+    if (steps.length > 2) { const so = h('button', 'pm-now-btn', T.routeSort); so.type = 'button'; so.addEventListener('click', sortRoute); actions.append(so); }
+    const cl = h('button', 'pm-now-btn', T.routeClear); cl.type = 'button';
+    cl.addEventListener('click', () => { route.stops = []; saveRoute(); renderRoute(); if (house) renderPanel(); });
+    actions.append(cl);
+    routeBox.append(actions);
+  }
+
   function renderHouse() {
     const head = h('div', 'pm-head');
     const addr = [house.street, house.number].filter(Boolean).join(', ');
@@ -876,15 +1107,31 @@ export function createPowerMap(opts) {
     panel.append(head);
     const where = [house.city, house.region && nameOf(house.region)].filter(Boolean).join(' · ');
     if (where) panel.append(h('p', 'pm-sum', where));
-    if (!house.groups.length) { panel.append(h('p', 'pm-sum', T.houseNoGroup)); return; }
+    if (!house.groups.length) {
+      panel.append(h('p', 'pm-sum', T.houseNoGroup));
+      if (!inRoute(house)) {
+        const toRoute = h('button', 'pm-add pm-add-2', T.routeAdd);
+        toRoute.type = 'button';
+        toRoute.addEventListener('click', () => { addStop(house); toRoute.disabled = true; toRoute.textContent = T.routeAdded; });
+        panel.append(toRoute);
+      }
+      return;
+    }
     const file = files[house.region];
     const g = house.groups.join(', ');
     panel.append(h('p', 'pm-hg', fill(house.groups.length > 1 ? T.houseGroups : T.houseGroup, { g })));
     const now = viewNow();
     const day = file && (file.days || []).find((d) => d.date === now.date);
+    const fc = forecastLine(house, at || new Date());
+    if (fc) {
+      const big = h('p', 'pm-fc', fc);
+      big.dataset.state = houseStateAt(house, at || new Date());
+      panel.append(big);
+    }
     if (file && file.status === 'no_schedules') { panel.append(h('p', 'pm-now', T.noOutages)); }
     else if (!day) { panel.append(h('p', 'pm-sum', T.noToday)); }
     else {
+      panel.append(dayBars(house));
       for (const grp of house.groups) {
         const st = groupState(day.groups[grp], now.minute);
         const line = h('p', 'pm-now');
@@ -906,8 +1153,15 @@ export function createPowerMap(opts) {
     panel.append(...noticeOf(file));
     panel.append(...checksFor(file, house.groups));
     if (file && file.updatedAt) panel.append(h('p', 'pm-upd', fill(T.updated, { t: kyivClock(file.updatedAt) })));
+    const actions = h('div', 'pm-house-actions');
+    const toRoute = h('button', 'pm-add', inRoute(house) ? T.routeAdded : T.routeAdd);
+    toRoute.type = 'button';
+    toRoute.disabled = inRoute(house);
+    toRoute.addEventListener('click', () => { addStop(house); toRoute.disabled = true; toRoute.textContent = T.routeAdded; });
+    actions.append(toRoute);
+    panel.append(actions);
     if (opts.onAddPlace && house.groups.length) {
-      const add = h('button', 'pm-add', T.addPlace);
+      const add = h('button', 'pm-add pm-add-2', T.addPlace);
       add.type = 'button';
       add.addEventListener('click', () => {
         const label = [house.street, house.number].filter(Boolean).join(', ');
@@ -997,6 +1251,7 @@ export function createPowerMap(opts) {
     foot.textContent = fill(T.asOf, { t: hm(now.minute) }) + ' · ' + T.hint;
     recolorHouses();
     renderPanel();
+    renderRoute();
   }
 
   const timer = setInterval(paint, 60_000);
