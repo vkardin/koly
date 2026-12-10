@@ -187,7 +187,7 @@ $light
 ${asset(context, "powermap.js")}
 const regions = ${asset(context, "ua-regions.json")};
 const map = createPowerMap({
-  regions, lang: document.documentElement.lang, theme: '$theme', layout: 'full', appName: 'android $version',
+  regions, lang: document.documentElement.lang, theme: '$theme', layout: 'full', locateOnStart: true, appName: 'android $version',
   housesBase: '${DATA_BASE}houses/', home: $homeJs,
   onAddPlace: (p) => window.KolyApp ? KolyApp.addPlace(p.regionId, p.group, p.label) : false,
   onRouteChange: (r) => { if (window.KolyApp) KolyApp.saveRoute(JSON.stringify(r)); },
