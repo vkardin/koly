@@ -1298,6 +1298,8 @@ export function createPowerMap(opts) {
     const mx = 111320 * Math.cos(lat * Math.PI / 180) / (COS * K), my = 111320 / K;
     return Math.hypot((a.x - b.x) * mx, (a.y - b.y) * my);
   }
+  let lineSeq = 0;
+  const segs = []; // [a, b, line] of every street piece, for joining streets that cross
   function addRoads(t) {
     if (graph.tiles.has(t.key) || !t.roads) return;
     graph.tiles.add(t.key);
@@ -1308,34 +1310,79 @@ export function createPowerMap(opts) {
       if (!n) { n = { k, x: (ox + qx) / q, y: (oy + qy) / q, adj: [] }; graph.nodes.set(k, n); }
       return n;
     };
+    const seen = graph.lines || (graph.lines = new Set());
     for (const r of t.roads) {
+      // The same street comes with every tile it crosses: add it once.
+      const sig = (ox + r[1]) + ',' + (oy + r[2]) + ':' + r.length;
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      const line = ++lineSeq;
       let qx = r[1], qy = r[2], prev = node(qx, qy);
       for (let i = 3; i + 1 < r.length; i += 2) {
         qx += r[i]; qy += r[i + 1];
         const n = node(qx, qy);
-        if (n !== prev && !prev.adj.some((e) => e.n === n)) { const d = meters(prev, n); prev.adj.push({ n, d }); n.adj.push({ n: prev, d }); }
+        if (n !== prev && !prev.adj.some((e) => e.n === n)) {
+          const d = meters(prev, n);
+          prev.adj.push({ n, d }); n.adj.push({ n: prev, d });
+          segs.push([prev, n, line]);
+        }
         prev = n;
       }
     }
   }
-  // Ends of streets that stop just short of another street (simplified lines lose a node now and then).
-  function stitch() {
-    const cell = 25 / 1357, grid = new Map();
-    const key = (x, y) => Math.floor(x / cell) + ',' + Math.floor(y / cell);
-    for (const n of graph.nodes.values()) { const k = key(n.x, n.y); (grid.get(k) || grid.set(k, []).get(k)).push(n); }
-    for (const n of graph.nodes.values()) {
-      if (n.adj.length !== 1 || n.stitched) continue;
-      n.stitched = true;
-      const cx = Math.floor(n.x / cell), cy = Math.floor(n.y / cell);
-      let best = null, bd = 20;
-      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-        for (const m of grid.get((cx + dx) + ',' + (cy + dy)) || []) {
-          if (m === n || n.adj.some((e) => e.n === m)) continue;
-          const d = meters(n, m);
-          if (d < bd) { bd = d; best = m; }
+  const link = (a, b) => { if (a !== b && !a.adj.some((e) => e.n === b)) { const d = meters(a, b); a.adj.push({ n: b, d }); b.adj.push({ n: a, d }); } };
+  // Streets are stored one by one and simplified, so a crossing is often not a shared point:
+  // find where pieces of different streets cross or nearly touch and join them there.
+  function joinStreets() {
+    const cell = 40 / 1357, grid = new Map();
+    segs.forEach((sg, i) => {
+      const [a, b] = sg;
+      for (let cx = Math.floor(Math.min(a.x, b.x) / cell); cx <= Math.floor(Math.max(a.x, b.x) / cell); cx++) {
+        for (let cy = Math.floor(Math.min(a.y, b.y) / cell); cy <= Math.floor(Math.max(a.y, b.y) / cell); cy++) {
+          const k = cx + ',' + cy; (grid.get(k) || grid.set(k, []).get(k)).push(i);
         }
       }
-      if (best) { n.adj.push({ n: best, d: bd }); best.adj.push({ n, d: bd }); }
+    });
+    const tol = 12 / 1357; // ~12 m in map units
+    const close = (p, a, b) => { // nearest point of segment ab to p, and the distance
+      const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+      const u = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0;
+      const x = a.x + u * dx, y = a.y + u * dy;
+      return { x, y, d: Math.hypot(p.x - x, p.y - y) };
+    };
+    const done = new Set();
+    for (const list of grid.values()) {
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const s1 = segs[list[i]], s2 = segs[list[j]];
+          if (s1[2] === s2[2]) continue;
+          const key = list[i] < list[j] ? list[i] + ':' + list[j] : list[j] + ':' + list[i];
+          if (done.has(key)) continue;
+          done.add(key);
+          const [a, b] = s1, [c, d] = s2;
+          // Proper crossing: a junction point joined to all four ends.
+          const den = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x);
+          if (den) {
+            const t = ((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / den;
+            const u = ((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / den;
+            if (t > 0 && t < 1 && u > 0 && u < 1) {
+              const jn = { k: 'j' + key, x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), adj: [] };
+              graph.nodes.set(jn.k, jn);
+              for (const e of [a, b, c, d]) link(jn, e);
+              continue;
+            }
+          }
+          // An end that stops just short of (or on) the other street: join it there.
+          for (const [p, x, y] of [[a, c, d], [b, c, d], [c, a, b], [d, a, b]]) {
+            const cp = close(p, x, y);
+            if (cp.d < tol) {
+              if (Math.hypot(cp.x - x.x, cp.y - x.y) < tol / 2) link(p, x);
+              else if (Math.hypot(cp.x - y.x, cp.y - y.y) < tol / 2) link(p, y);
+              else { link(p, x); link(p, y); }
+            }
+          }
+        }
+      }
     }
   }
   function nearest(p) {
@@ -1398,7 +1445,7 @@ export function createPowerMap(opts) {
       if (!keys.length || keys.length > 9) throw new Error('out of range');
       const fresh = keys.filter((key) => !graph.tiles.has(key));
       for (const t of await Promise.all(keys.map(loadTile))) addRoads(t);
-      if (fresh.length) stitch();
+      if (fresh.length) joinStreets();
       const na = nearest(a), nb = nearest(b);
       if (!na || !nb) throw new Error('no street nearby');
       const r = astar(na.n, nb.n);
