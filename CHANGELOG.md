@@ -1,5 +1,13 @@
 # Changelog
 
+## android 1.8.3 — 2026-12-10
+
+- Map: a label shows how many buildings of the town in view already have a known group ("Kryvyi Rih: group known for 52% of buildings"), and a region's card lists it for its largest towns.
+
+## desktop 1.8.3 — 2026-12-10
+
+- The same coverage label and list in the widget's map.
+
 ## android 1.8.2 — 2026-12-10
 
 - Map: buildings that lose power soon and buildings that get it back soon have their own colours, so you see at a glance where it is about to go off or come back. How far ahead counts as "soon" (15, 30 or 60 minutes, or not at all) is up to you.

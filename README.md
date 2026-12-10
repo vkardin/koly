@@ -20,8 +20,8 @@ English · <a href="README.uk.md">Українська</a> · <a href="README.ru
 
 ## Download
 
-- **Windows widget:** [koly-widget-1.8.2-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v1.8.2/koly-widget-1.8.2-setup.exe), Windows 10 and 11. Installs for the current user, no admin rights needed.
-- **Android app:** [koly-1.8.2.apk](https://github.com/vkardin/koly/releases/download/android-v1.8.2/koly-1.8.2.apk), Android 8.0 and newer. The first time, Android asks you to allow installs from your browser or file manager.
+- **Windows widget:** [koly-widget-1.8.3-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v1.8.3/koly-widget-1.8.3-setup.exe), Windows 10 and 11. Installs for the current user, no admin rights needed.
+- **Android app:** [koly-1.8.3.apk](https://github.com/vkardin/koly/releases/download/android-v1.8.3/koly-1.8.3.apk), Android 8.0 and newer. The first time, Android asks you to allow installs from your browser or file manager.
 
 Older versions are in [Releases](https://github.com/vkardin/koly/releases).
 
