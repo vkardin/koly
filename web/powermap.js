@@ -28,6 +28,7 @@ const TEXT = {
     onUntil: 'Світло є до {t}', offUntil: 'Світла немає, з’явиться о {t}', maybeUntil: 'Можливе відключення до {t}',
     onAllDay: 'Світло є, відключень за графіком далі немає', offNoEnd: 'Світла немає, кінець ще не опубліковано',
     dayToday: 'Сьогодні', dayTomorrow: 'Завтра',
+    routeDone: 'Позначити відвіданим', routeUndo: 'Повернути в маршрут', routeDoneWord: 'відвідано',
     repOpen: 'Черга неправильна?', repTitle: 'Повідомити про неправильну чергу', repRight: 'Правильна черга', repUnknown: 'не знаю', repComment: 'Коментар (необов’язково)', repSend: 'Надіслати', repSending: 'Надсилаю…', repDone: 'Дякуємо! Заявку №{n} отримано, перевіримо.', repFail: 'Не вдалося надіслати. Спробуйте пізніше.', repNeed: 'Оберіть правильну чергу або напишіть коментар.',
     covTown: '{c}: черга відома для {p}% будинків', covRegion: 'Будинки з відомою чергою: {p}%', covTowns: 'По містах',
     soonOff: 'скоро вимкнуть', soonOn: 'скоро увімкнуть', lookTitle: 'Вигляд карти', lookPalette: 'Кольори будинків',
@@ -65,6 +66,7 @@ const TEXT = {
     onUntil: 'Power on until {t}', offUntil: 'No power, back at {t}', maybeUntil: 'Possible outage until {t}',
     onAllDay: 'Power on, no more scheduled outages', offNoEnd: 'No power, the end is not published yet',
     dayToday: 'Today', dayTomorrow: 'Tomorrow',
+    routeDone: 'Mark as visited', routeUndo: 'Back into the route', routeDoneWord: 'visited',
     repOpen: 'Wrong group?', repTitle: 'Report a wrong group', repRight: 'The right group', repUnknown: 'not sure', repComment: 'Comment (optional)', repSend: 'Send', repSending: 'Sending…', repDone: 'Thank you! Report #{n} received, we will check it.', repFail: 'Could not send. Please try later.', repNeed: 'Pick the right group or write a comment.',
     covTown: '{c}: group known for {p}% of buildings', covRegion: 'Buildings with a known group: {p}%', covTowns: 'By town',
     soonOff: 'off soon', soonOn: 'on soon', lookTitle: 'Map look', lookPalette: 'Building colours',
@@ -102,6 +104,7 @@ const TEXT = {
     onUntil: 'Свет есть до {t}', offUntil: 'Света нет, появится в {t}', maybeUntil: 'Возможно отключение до {t}',
     onAllDay: 'Свет есть, отключений по графику дальше нет', offNoEnd: 'Света нет, конец ещё не опубликован',
     dayToday: 'Сегодня', dayTomorrow: 'Завтра',
+    routeDone: 'Отметить посещённым', routeUndo: 'Вернуть в маршрут', routeDoneWord: 'посещено',
     repOpen: 'Очередь неверная?', repTitle: 'Сообщить о неверной очереди', repRight: 'Правильная очередь', repUnknown: 'не знаю', repComment: 'Комментарий (необязательно)', repSend: 'Отправить', repSending: 'Отправляю…', repDone: 'Спасибо! Заявка №{n} получена, проверим.', repFail: 'Не удалось отправить. Попробуйте позже.', repNeed: 'Выберите правильную очередь или напишите комментарий.',
     covTown: '{c}: очередь известна для {p}% домов', covRegion: 'Дома с известной очередью: {p}%', covTowns: 'По городам',
     soonOff: 'скоро выключат', soonOn: 'скоро включат', lookTitle: 'Вид карты', lookPalette: 'Цвета домов',
@@ -1203,7 +1206,19 @@ export function createPowerMap(opts) {
   const SPEEDS = { walk: 5, bike: 14, car: 25 }; // km/h along streets
   let route = { stops: [], by: 'bike', stopMin: 3 };
   try { const saved = JSON.parse(localStorage.getItem(ROUTE_KEY) || 'null'); if (saved && Array.isArray(saved.stops)) route = { ...route, ...saved }; } catch { /* no storage here */ }
-  const saveRoute = () => { try { localStorage.setItem(ROUTE_KEY, JSON.stringify(route)); } catch { /* no storage here */ } };
+  const saveRoute = () => {
+    try { localStorage.setItem(ROUTE_KEY, JSON.stringify(route)); } catch { /* no storage here */ }
+    // The app keeps its own copy for route warnings and the route widget: stops still ahead,
+    // each with the minutes from now to getting there.
+    if (opts.onRouteChange) {
+      const now = Date.now();
+      const stops = plan().filter((p) => !p.stop.done).map((p) => ({
+        label: [p.stop.street, p.stop.number].filter(Boolean).join(', '), region: p.stop.region || '', groups: p.stop.groups || [],
+        offset: Math.max(0, Math.round((p.eta.getTime() - now) / 60000)),
+      }));
+      try { opts.onRouteChange({ savedAt: now, stops }); } catch { /* the app is not listening */ }
+    }
+  };
   const stopKey = (s) => [s.city, s.street, s.number].join('|');
   const inRoute = (hs) => route.stops.some((s) => stopKey(s) === stopKey(hs));
   function km(a, b) {
@@ -1211,10 +1226,15 @@ export function createPowerMap(opts) {
     const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
     return 2 * 6371 * Math.asin(Math.sqrt(x)) * 1.3; // streets are rarely straight
   }
+  // Distance of one leg in km; replaced by the street router when it can find a way.
+  let legKm = (a, b) => km(a, b);
+  let routeLine = null; // the street router draws the way along the streets when it has it
   function plan() {
-    let t = (at || new Date()).getTime(), dist = 0;
-    return route.stops.map((s, i) => {
-      if (i) { const d = km(route.stops[i - 1], s); dist += d; t += d / SPEEDS[route.by] * 3600000; }
+    let t = (at || new Date()).getTime(), dist = 0, prev = null;
+    return route.stops.map((s) => {
+      if (s.done) return { stop: s, eta: null, km: dist, state: 'done' };
+      if (prev) { const d = legKm(prev, s); dist += d; t += d / SPEEDS[route.by] * 3600000; }
+      prev = s;
       const eta = new Date(t);
       const out = { stop: s, eta, km: dist, state: houseStateAt(s, eta) };
       t += route.stopMin * 60000;
@@ -1240,7 +1260,8 @@ export function createPowerMap(opts) {
   function drawRoute(steps) {
     if (!ready || !map.getSource('route')) return;
     const feats = steps.map((p, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.stop.lon, p.stop.lat] }, properties: { n: i + 1, s: p.state } }));
-    if (steps.length > 1) feats.unshift({ type: 'Feature', geometry: { type: 'LineString', coordinates: steps.map((p) => [p.stop.lon, p.stop.lat]) }, properties: {} });
+    const ahead = steps.filter((p) => p.eta);
+    if (ahead.length > 1) feats.unshift({ type: 'Feature', geometry: { type: 'LineString', coordinates: routeLine ? routeLine(ahead) : ahead.map((p) => [p.stop.lon, p.stop.lat]) }, properties: {} });
     map.getSource('route').setData({ type: 'FeatureCollection', features: feats });
   }
   const stateWord = (s) => ({ on: T.stOn, off: T.stOff, maybe: T.stMaybe, soonOff: T.soonOff, soonOn: T.soonOn })[s] || T.stUnknown;
@@ -1263,8 +1284,9 @@ export function createPowerMap(opts) {
     head.append(h('h3', null, T.routeTitle + (steps.length ? ' · ' + steps.length : '')));
     routeBox.append(head);
     if (!steps.length) { routeBox.append(h('p', 'pm-sum', T.routeEmpty)); return; }
-    const last = steps[steps.length - 1];
-    routeBox.append(h('p', 'pm-sum', fill(T.routeTotal, { n: steps.length, km: last.km.toFixed(1), t: clock(new Date(last.eta.getTime() + route.stopMin * 60000)) })));
+    const ahead = steps.filter((p) => p.eta);
+    const last = ahead[ahead.length - 1];
+    if (last) routeBox.append(h('p', 'pm-sum', fill(T.routeTotal, { n: ahead.length, km: last.km.toFixed(1), t: clock(new Date(last.eta.getTime() + route.stopMin * 60000)) })));
     const dark = steps.filter((p) => p.state === 'off').length;
     if (dark) routeBox.append(h('p', 'pm-warn', fill(T.routeWarn, { n: dark })));
     const opts2 = h('div', 'pm-route-opts');
@@ -1287,11 +1309,15 @@ export function createPowerMap(opts) {
       const main = h('button', 'pm-stop-main');
       main.type = 'button';
       main.append(h('b', null, [p.stop.street, p.stop.number].filter(Boolean).join(', ')),
-        h('span', null, fill(T.routeEta, { t: clock(p.eta) }) + ' · ' + fill(T.routeAt, { s: stateWord(p.state) })));
-      const fc = forecastLine(p.stop, p.eta);
+        h('span', null, p.eta ? fill(T.routeEta, { t: clock(p.eta) }) + ' · ' + fill(T.routeAt, { s: stateWord(p.state) }) : T.routeDoneWord));
+      const fc = p.eta ? forecastLine(p.stop, p.eta) : null;
       if (fc) main.append(h('span', 'pm-stop-fc', fc));
       main.addEventListener('click', () => { centerOn(p.stop.x, p.stop.y, 0.35); selectHouse({ ...p.stop }); });
       const tools = h('span', 'pm-stop-tools');
+      const dn = h('button', 'pm-x', p.stop.done ? '↺' : '✓'); dn.type = 'button';
+      dn.title = p.stop.done ? T.routeUndo : T.routeDone; dn.setAttribute('aria-label', dn.title);
+      dn.addEventListener('click', () => { route.stops[i].done = !route.stops[i].done; saveRoute(); renderRoute(); });
+      tools.append(dn);
       if (i) {
         const up = h('button', 'pm-x', '↑'); up.type = 'button'; up.title = T.routeUp; up.setAttribute('aria-label', T.routeUp);
         up.addEventListener('click', () => { const a = route.stops; [a[i - 1], a[i]] = [a[i], a[i - 1]]; saveRoute(); renderRoute(); });

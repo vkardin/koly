@@ -8,6 +8,9 @@ import android.os.Build
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.vkardin.koly.core.data.PlaceView
+import io.github.vkardin.koly.core.data.RouteStore
+import io.github.vkardin.koly.route.planRouteWarnings
+import io.github.vkardin.koly.route.routeMoments
 import io.github.vkardin.koly.core.data.RefreshResult
 import io.github.vkardin.koly.core.data.ScheduleRepository
 import io.github.vkardin.koly.core.data.SettingsRepository
@@ -55,7 +58,9 @@ class SyncManager @Inject constructor(
 
     override suspend fun syncNow(): RefreshResult {
         val s = settings.current()
-        val result = schedules.refresh(s.places.map { it.regionId })
+        // The route's regions too, so its warnings and widget have their schedules.
+        val routeRegions = RouteStore.load(context)?.takeIf { it.isActive(java.time.Instant.now()) }?.stops?.map { it.regionId }.orEmpty()
+        val result = schedules.refresh((s.places.map { it.regionId } + routeRegions).distinct())
         if (result.ok) checkChanges(settings.current())
         refreshLocal()
         return result
@@ -66,6 +71,7 @@ class SyncManager @Inject constructor(
             val now = KyivNow.now()
             val views = views(settings.current(), now)
             deliverDue(settings.current(), views, now)
+            deliverRouteWarnings(settings.current(), now)
             scheduleNextAlarm(settings.current(), views, now)
         }
         KolyWidgets.updateAll(context)
@@ -97,6 +103,26 @@ class SyncManager @Inject constructor(
             key.split("|").getOrNull(1)?.toLongOrNull()?.let { it > now.instant.epochSecond - 86_400 } ?: false
         }.toSet()
         prefs.edit { putStringSet(KEY_SENT, keep) }
+    }
+
+    /** "Your route: no power at Kharkivska 14 by the time you get there." */
+    private suspend fun deliverRouteWarnings(s: AppSettings, now: KyivNow) {
+        val route = RouteStore.load(context) ?: return
+        if (!s.notify.beforeOff) return
+        val warnings = planRouteWarnings(route, schedules.current(), now, context.appLanguage())
+        if (warnings.isEmpty()) return
+        val sent = prefs.getStringSet(KEY_ROUTE_SENT, emptySet()).orEmpty().toMutableSet()
+        for (w in warnings) {
+            if (w.key in sent) continue
+            sent += w.key
+            if (s.notify.quietNight && isQuietTime(now.instant)) continue
+            val eta = formatHm(KyivNow.at(w.eta).minutes.toInt())
+            val off = formatHm(KyivNow.at(w.offAt).minutes.toInt())
+            val body = w.onAt?.let { context.getString(UiR.string.n_route_body, eta, off, formatHm(KyivNow.at(it).minutes.toInt())) }
+                ?: context.getString(UiR.string.n_route_body_open, eta, off)
+            notifier.show(Channel.BEFORE_OFF, w.key.hashCode(), context.getString(UiR.string.n_route_title, w.stopLabel), body)
+        }
+        prefs.edit { putStringSet(KEY_ROUTE_SENT, sent.toList().takeLast(200).toSet()) }
     }
 
     private fun show(n: Notice, now: KyivNow) {
@@ -190,7 +216,7 @@ class SyncManager @Inject constructor(
         return context.getString(UiR.string.n_tomorrow_detail, KolyText.hours(offMinutes), spans)
     }
 
-    private fun scheduleNextAlarm(s: AppSettings, all: List<PlaceView>, now: KyivNow) {
+    private suspend fun scheduleNextAlarm(s: AppSettings, all: List<PlaceView>, now: KyivNow) {
         val am = context.getSystemService(AlarmManager::class.java)
         val pi = PendingIntent.getBroadcast(
             context,
@@ -202,7 +228,8 @@ class SyncManager @Inject constructor(
         val inScope = all.filter { v -> s.notifyPlaces.any { it.id == v.place.id } }
         val nextNotice = planNotices(inScope, s.notify, now).firstOrNull { it.key !in sent && it.fireAt.isAfter(now.instant) }?.fireAt
         val nextChange = changeMoments(all, now).firstOrNull()
-        val next: Instant? = listOfNotNull(nextNotice, nextChange?.plusSeconds(5)).minOrNull()
+        val nextRoute = RouteStore.load(context)?.let { routeMoments(it, schedules.current(), now, context.appLanguage()).firstOrNull() }
+        val next: Instant? = listOfNotNull(nextNotice, nextChange?.plusSeconds(5), nextRoute?.plusSeconds(5)).minOrNull()
         if (next == null) {
             am.cancel(pi)
             return
@@ -231,5 +258,6 @@ class SyncManager @Inject constructor(
         const val KEY_SENT = "sent"
         const val KEY_SIGNATURES = "signatures"
         const val KEY_TOMORROW = "tomorrow_seen"
+        const val KEY_ROUTE_SENT = "route_sent"
     }
 }

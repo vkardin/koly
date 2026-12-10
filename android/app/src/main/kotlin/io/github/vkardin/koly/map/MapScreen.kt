@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.vkardin.koly.core.data.RouteStore
 import io.github.vkardin.koly.core.ui.R as UiR
 
 /** The published data; the page gets this origin so its requests for the schedule files are same-origin. */
@@ -49,12 +51,18 @@ private const val PAGE_BASE = "https://vkardin.github.io/koly/app-map/"
 
 @HiltViewModel
 class MapViewModel @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val settings: SettingsRepository,
     private val sync: SyncTrigger,
 ) : ViewModel() {
     /** Region of the main place: where "Where am I" goes when the location is not available. */
     val home: StateFlow<String?> = settings.settings.map { it.mainPlace?.regionId }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun saveRoute(json: String) {
+        RouteStore.save(context, json)
+        viewModelScope.launch { sync.refreshLocal() }
+    }
 
     /** A building picked on the map becomes a place; false when the list is full. */
     fun addPlace(label: String, regionId: String, group: String): Boolean {
@@ -69,6 +77,10 @@ private class MapBridge(private val vm: MapViewModel) {
     @JavascriptInterface
     fun addPlace(regionId: String, group: String, label: String): Boolean =
         regionId.length in 1..40 && group.length in 1..10 && vm.addPlace(label.take(60), regionId, group)
+
+    /** The route on the map changed: kept for route warnings and the route widget. */
+    @JavascriptInterface
+    fun saveRoute(json: String) = vm.saveRoute(json)
 }
 
 /**
@@ -178,6 +190,7 @@ const map = createPowerMap({
   regions, lang: document.documentElement.lang, theme: '$theme', layout: 'full', appName: 'android $version',
   housesBase: '${DATA_BASE}houses/', home: $homeJs,
   onAddPlace: (p) => window.KolyApp ? KolyApp.addPlace(p.regionId, p.group, p.label) : false,
+  onRouteChange: (r) => { if (window.KolyApp) KolyApp.saveRoute(JSON.stringify(r)); },
 });
 document.getElementById('map').append(map.root);
 map.resize();

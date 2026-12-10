@@ -191,6 +191,9 @@
         <item quantity="other">%1$d outages are planned tomorrow.</item>
     </plurals>
     <string name="n_tomorrow_detail">No power for %1$s h: %2$s</string>
+    <string name="n_route_title">Route: %1$s</string>
+    <string name="n_route_body">You get there ~%1$s, but the power goes off at %2$s (until %3$s).</string>
+    <string name="n_route_body_open">You get there ~%1$s, but the power goes off at %2$s.</string>
     <string name="n_tomorrow_body_none">No outages are planned tomorrow.</string>
     <string name="n_test_body">Notifications work.</string>
 
