@@ -1,14 +1,26 @@
 name: data
 
+# One run keeps collecting every 10 minutes for about five and a half hours, then starts
+# the next run itself, so schedules stay fresh without any outside computer or service.
+# The cron below is only a safety net that restarts the chain if it ever breaks
+# (GitHub fires scheduled runs late and often skips them, so it can't be the main clock).
 on:
   schedule:
-    # Off the top of the hour, when GitHub delays or drops scheduled runs most.
-    - cron: "4,14,24,34,44,54 * * * *"
+    - cron: "7 */2 * * *"
   workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How long this run keeps collecting"
+        default: "330"
+      chain:
+        description: "Start the next run when this one ends"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
   issues: write
+  actions: write
 
 concurrency:
   group: data-publish
@@ -17,7 +29,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
@@ -30,45 +42,14 @@ jobs:
       - name: Install dependencies
         run: pip install -r data/requirements.txt
 
-      - name: Check out published data
-        run: |
-          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
-            git fetch --depth 1 origin gh-pages
-            git worktree add site FETCH_HEAD
-            git -C site switch -c gh-pages
-          else
-            git worktree add --orphan -b gh-pages site
-          fi
-
-      - name: Fetch schedules
-        working-directory: data
-        run: python run.py --site ../site
-
-      - name: Copy website
-        run: cp -r web/. site/
-
-      - name: Publish if changed
-        working-directory: site
-        run: |
-          git add -A
-          if git diff --cached --quiet; then
-            echo "No changes to publish."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "data: update schedules"
-          git push origin gh-pages
-
-      - name: Check data health
-        working-directory: data
+      - name: Collect and publish every 10 minutes
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python monitor.py --site ../site
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: data/loop.sh "${{ inputs.minutes || '330' }}" 10
 
-      - name: Report failed run
-        if: failure()
-        working-directory: data
+      - name: Start the next run
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.chain) }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python monitor.py --workflow-failed "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run data.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}"
