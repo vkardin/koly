@@ -24,8 +24,16 @@ if (-not $py) {
 
 Write-Host "Updating..."
 git -C $repo pull --quiet
-& $py @pyArgs -m pip install --quiet --disable-pip-version-check -r (Join-Path $repo "data\requirements.txt") -r (Join-Path $repo "data\houses\requirements.txt")
-if ($LASTEXITCODE -ne 0) { Write-Host "Could not install what the collector needs (see above)."; exit 1 }
+# Install the dependencies only when they changed since the last run.
+$reqs = @((Join-Path $repo "data\requirements.txt"), (Join-Path $repo "data\houses\requirements.txt"))
+$stampFile = Join-Path (Split-Path -Parent $repo) "koly-addresses\requirements.stamp"
+$stamp = ((Get-FileHash $reqs -Algorithm SHA256).Hash -join "") + "|" + ($pyArgs -join "")
+if (-not (Test-Path $stampFile) -or (Get-Content $stampFile -Raw).Trim() -ne $stamp) {
+  & $py @pyArgs -m pip install --quiet --disable-pip-version-check -r $reqs[0] -r $reqs[1]
+  if ($LASTEXITCODE -ne 0) { Write-Host "Could not install what the collector needs (see above)."; exit 1 }
+  New-Item -ItemType Directory -Force (Split-Path -Parent $stampFile) | Out-Null
+  Set-Content $stampFile $stamp
+}
 
 git -C $repo fetch --quiet origin houses-cache
 if (Test-Path $cache) { git -C $cache checkout --quiet --detach origin/houses-cache }
