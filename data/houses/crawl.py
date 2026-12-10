@@ -292,7 +292,7 @@ class Walker:
 
 
 async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir: Path, budget_s: float,
-                max_age_days: int) -> dict:
+                max_age_days: int, first: Iterable[str] = ()) -> dict:
     import aiohttp
     from ua_outages import operator
     from ua_outages.http import CachingFetcher, ResponseCache, Throttle
@@ -336,7 +336,9 @@ async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir
             continue
         todo.append(addr)
         sizes[addr.city] += 1
-    todo.sort(key=lambda a: (-sizes[a.city], a.city, a.street, a.number))
+    # Cities asked for first (in that order), then bigger settlements first.
+    order = {c.casefold(): n for n, c in enumerate(first)}
+    todo.sort(key=lambda a: (order.get(a.city.casefold(), len(order)), -sizes[a.city], a.city, a.street, a.number))
     log.info("%s: %d addresses to look up, %d cached", crawler.id, len(todo), len(cache))
 
     started = time.monotonic()

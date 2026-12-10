@@ -60,6 +60,11 @@ def addresses(region: str) -> list[Address]:
     return out
 
 
+# Latin names, so the PowerShell console's code page can't garble the city names.
+ALIASES = {"kryvyi-rih": "кривий ріг", "kryvyi rih": "кривий ріг", "dnipro": "дніпро", "kamianske": "кам’янське",
+           "nikopol": "нікополь", "kyiv": "київ", "lviv": "львів", "poltava": "полтава"}
+
+
 def merge_caches(ours: dict[str, dict], theirs: dict[str, dict]) -> dict[str, dict]:
     """Both copies of one cache: per address the newer answer, a found group over a miss of the same day."""
     out = dict(theirs)
@@ -79,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--merge", type=Path, metavar="OTHER",
                         help="merge another copy of this crawler's cache file into ours (newest answer wins) and exit")
     parser.add_argument("--hours", type=float, default=2)
+    parser.add_argument("--first", default="", help="cities to look up first, comma-separated, e.g. 'кривий ріг,дніпро'")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     crawler = CRAWLERS[args.crawler]
@@ -90,7 +96,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     found = addresses(crawler.region)
     logging.info("%d published addresses in %s", len(found), crawler.region)
-    summary = asyncio.run(crawl(crawler, found, args.cache, args.hours * 3600, 75))
+    first = [ALIASES.get(c.strip().casefold(), c.strip()) for c in args.first.split(",") if c.strip()]
+    summary = asyncio.run(crawl(crawler, found, args.cache, args.hours * 3600, 75, first))
     print(json.dumps(summary, ensure_ascii=False))
     return 0
 

@@ -1,7 +1,7 @@
 # Collects groups of addresses whose operator answers only connections from Ukraine (Poltava).
 # Run it on a computer in Ukraine whenever there is power; it continues where it stopped.
-#   powershell -ExecutionPolicy Bypass -File tools\collect-addresses.ps1 [-Hours 2]
-param([double]$Hours = 2, [string]$Crawler = "poltava")
+#   powershell -ExecutionPolicy Bypass -File tools\collect-addresses.ps1 [-Hours 2] [-Crawler yasno-dnem] [-First "kryvyi-rih,dnipro"]
+param([double]$Hours = 2, [string]$Crawler = "poltava", [string]$First = "")
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 $cache = Join-Path (Split-Path -Parent $repo) "koly-cache"
@@ -33,7 +33,8 @@ else { git -C $repo worktree add --quiet --detach $cache origin/houses-cache }
 
 Write-Host "Collecting for $Hours h. You can stop with Ctrl+C; what is found so far is kept."
 Push-Location (Join-Path $repo "data")
-try { & $py @pyArgs -m houses.local --cache (Join-Path $cache "cache") --crawler $Crawler --hours $Hours }
+$extra = @(); if ($First) { $extra = @("--first", $First) }
+try { & $py @pyArgs -m houses.local --cache (Join-Path $cache "cache") --crawler $Crawler --hours $Hours @extra }
 finally { Pop-Location }
 
 $file = "cache/$Crawler.json.gz"
