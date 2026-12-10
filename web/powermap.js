@@ -535,6 +535,9 @@ export function createPowerMap(opts) {
       layout: { 'text-field': ['to-string', ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true, 'text-ignore-placement': true },
       paint: { 'text-color': '#141a2b' },
     });
+    map.addSource('me', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'me-accuracy', type: 'fill', source: 'me', paint: { 'fill-color': '#4a90ff', 'fill-opacity': 0.12 } });
+    map.addLayer({ id: 'me-accuracy-edge', type: 'line', source: 'me', paint: { 'line-color': '#4a90ff', 'line-opacity': 0.5, 'line-width': 1 } });
     map.addSource('pick', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({
       id: 'pick', type: 'circle', source: 'pick',
@@ -788,21 +791,40 @@ export function createPowerMap(opts) {
 
   // ---- where am I ----
   let meMarker = null;
+  // "Where am I": the first fix moves the map, then a few seconds of better fixes refine the dot.
+  // The pale circle is how sure the device is (its reported accuracy).
+  let watchId = null, watchStop = 0;
+  function showMe(pos, fly) {
+    const ll = [pos.coords.longitude, pos.coords.latitude];
+    if (!meMarker) {
+      const dot = h('div', 'pm-me');
+      dot.title = T.youAreHere;
+      meMarker = new ml.Marker({ element: dot }).setLngLat(ll).addTo(map);
+    } else meMarker.setLngLat(ll);
+    const src = map.getSource('me');
+    if (src) {
+      const r = Math.min(3000, pos.coords.accuracy || 0), ring = [];
+      const kx = 1 / (111320 * Math.cos(ll[1] * Math.PI / 180)), ky = 1 / 110540;
+      for (let i = 0; i <= 48; i++) { const a = i / 48 * 2 * Math.PI; ring.push([ll[0] + Math.cos(a) * r * kx, ll[1] + Math.sin(a) * r * ky]); }
+      src.setData({ type: 'FeatureCollection', features: r > 15 ? [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: {} }] : [] });
+    }
+    if (fly) { moved = true; map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 16), duration: reduceMotion() ? 0 : 900 }); }
+  }
   function locate() {
     const fallback = () => { flash(T.locateFailed, 6000); if (opts.home) focusRegion(opts.home); };
     if (typeof navigator === 'undefined' || !navigator.geolocation) { fallback(); return; }
     flash(T.locating, 15000);
-    navigator.geolocation.getCurrentPosition((pos) => {
+    if (watchId != null) navigator.geolocation.clearWatch(watchId);
+    let first = true, best = Infinity;
+    watchStop = Date.now() + 30000;
+    watchId = navigator.geolocation.watchPosition((pos) => {
       note.hidden = true;
-      const ll = [pos.coords.longitude, pos.coords.latitude];
-      if (!meMarker) {
-        const dot = h('div', 'pm-me');
-        dot.title = T.youAreHere;
-        meMarker = new ml.Marker({ element: dot }).setLngLat(ll).addTo(map);
-      } else meMarker.setLngLat(ll);
-      moved = true;
-      map.flyTo({ center: ll, zoom: 16, duration: reduceMotion() ? 0 : 900 });
-    }, fallback, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60000 });
+      const acc = pos.coords.accuracy || 9999;
+      if (first || acc < best) { showMe(pos, first || acc < best / 2); best = Math.min(best, acc); first = false; }
+      // Good enough, or time is up: stop asking (it costs battery).
+      if (acc <= 20 || Date.now() > watchStop) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+    }, () => { if (first) fallback(); if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } },
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   }
 
   // ---- address search ----

@@ -82,7 +82,9 @@ fun MapScreen(vm: MapViewModel = hiltViewModel()) {
     val home by vm.home.collectAsStateWithLifecycle()
     // "Where am I": the page asks for the location, Android asks the user once.
     val pending = remember { arrayOfNulls<Pair<String, GeolocationPermissions.Callback>>(1) }
-    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    // Precise location: with only the approximate one Android moves the point by up to a couple of km.
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val granted = result.values.any { it }
         pending[0]?.let { (origin, callback) -> callback.invoke(origin, granted, false) }
         pending[0] = null
     }
@@ -106,13 +108,13 @@ fun MapScreen(vm: MapViewModel = hiltViewModel()) {
                 addJavascriptInterface(MapBridge(vm), "KolyApp")
                 webChromeClient = object : WebChromeClient() {
                     override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
-                        val has = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
                             PackageManager.PERMISSION_GRANTED
-                        if (has) {
+                        if (fine) {
                             callback.invoke(origin, true, false)
                         } else {
                             pending[0] = origin to callback
-                            askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                         }
                     }
                 }
