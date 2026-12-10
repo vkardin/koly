@@ -24,6 +24,8 @@ declare module "@web/powermap.js" {
     housesBase?: string;
     /** Region to show when "Where am I" cannot get the location. */
     home?: string | null;
+    /** The first time the map opens (no saved view), go to the user's location. */
+    locateOnStart?: boolean;
     /** Shown in "wrong group" reports: which app sent it. */
     appName?: string;
     /** Where "wrong group" reports are sent. */

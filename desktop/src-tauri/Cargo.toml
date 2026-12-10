@@ -1,6 +1,6 @@
 [package]
 name = "koly-widget"
-version = "1.8.9"
+version = "1.8.10"
 description = "Koly Ye desktop widget"
 authors = ["vkardin"]
 edition = "2021"

@@ -238,6 +238,7 @@ const PALETTES = {
 };
 const STATES = ['on', 'soonOff', 'off', 'soonOn', 'maybe', 'unknown'];
 const LOOK_KEY = 'koly-map-look';
+const VIEW_KEY = 'koly-map-view';
 // "Wrong group" reports go here and become issues in the repository (tools/reports-worker).
 const REPORT_URL = 'https://koly-reports.skirchak-vlad.workers.dev/report';
 const SHAPES_FROM = 14; // zoom from which buildings are filled as their outlines
@@ -469,7 +470,7 @@ export function createPowerMap(opts) {
           const b = h('button', 'pm-locate');
           b.type = 'button'; b.title = T.locate; b.setAttribute('aria-label', T.locate);
           b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-          b.addEventListener('click', locate);
+          b.addEventListener('click', () => locate(false));
           div.append(b);
           return div;
         },
@@ -517,7 +518,23 @@ export function createPowerMap(opts) {
     // Until someone moves the map, keep the whole country in view whatever size the map gets.
     map.on('movestart', (e) => { if (e.originalEvent) moved = true; });
     map.on('resize', () => { if (!moved) map.fitBounds(UA_BOUNDS, { padding: 8, duration: 0 }); });
-    map.on('load', () => { setupLayers(); ready = true; paint(); refreshHouses(); });
+    map.on('load', () => {
+      setupLayers(); ready = true; paint(); refreshHouses();
+      // Open where the map was left last time; the first time, where the user is (apps only).
+      let last = null;
+      try { last = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); } catch { /* no storage */ }
+      if (last && Array.isArray(last.c) && last.z) { moved = true; map.jumpTo({ center: last.c, zoom: last.z }); }
+      else if (opts.locateOnStart && housesBase) locate(true);
+    });
+    let viewTimer = 0;
+    map.on('moveend', () => {
+      if (!moved) return;
+      clearTimeout(viewTimer);
+      viewTimer = setTimeout(() => {
+        const c = map.getCenter();
+        try { localStorage.setItem(VIEW_KEY, JSON.stringify({ c: [+c.lng.toFixed(5), +c.lat.toFixed(5)], z: +map.getZoom().toFixed(2) })); } catch { /* no storage */ }
+      }, 600);
+    });
     map.on('moveend', () => { refreshHouses(); updateLegend(); if (!houses.active()) cov.hidden = true; });
     map.on('zoom', updateLegend);
     map.on('click', onClick);
@@ -980,10 +997,10 @@ export function createPowerMap(opts) {
     }
     if (fly) { moved = true; map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 16), duration: reduceMotion() ? 0 : 900 }); }
   }
-  function locate() {
-    const fallback = () => { flash(T.locateFailed, 6000); if (opts.home) focusRegion(opts.home); };
+  function locate(quiet) {
+    const fallback = () => { if (quiet) { if (opts.home) focusRegion(opts.home); return; } flash(T.locateFailed, 6000); if (opts.home) focusRegion(opts.home); };
     if (typeof navigator === 'undefined' || !navigator.geolocation) { fallback(); return; }
-    flash(T.locating, 15000);
+    if (!quiet) flash(T.locating, 15000);
     if (watchId != null) navigator.geolocation.clearWatch(watchId);
     let first = true, best = Infinity;
     watchStop = Date.now() + 30000;
@@ -1722,6 +1739,24 @@ export function createPowerMap(opts) {
     syncSheet();
   }
 
+  // Region of a point, from the region shapes (for buildings whose group, and so region, is unknown).
+  function regionOfPoint(lon, lat) {
+    const inRing = (ring) => {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    };
+    for (const f of regionsGeo.shapes.features) {
+      const g = f.geometry;
+      const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+      if (polys.some((p) => inRing(p[0]) && !p.slice(1).some(inRing))) return f.properties.id;
+    }
+    return null;
+  }
+
   // ---- "wrong group" report from a building's card ----
   function reportForm(hs) {
     const box = h('div', 'pm-report');
@@ -1731,11 +1766,12 @@ export function createPowerMap(opts) {
     open.addEventListener('click', () => {
       box.replaceChildren(h('p', 'pm-hg', T.repTitle));
       // Groups to pick from: those of the building's region and of other operators in the same area.
-      const ids = [hs.region, ...((index && index.regions) || []).filter((e) => e.area && (e.area === hs.region || e.id === hs.region)).map((e) => e.id)]
+      const base = hs.region || regionOfPoint(hs.lon, hs.lat);
+      const ids = [base, ...((index && index.regions) || []).filter((e) => e.area && (e.area === base || e.id === base)).map((e) => e.id)]
         .filter((v, i, a) => v && a.indexOf(v) === i);
       const sel = h('select');
       const none = h('option', null, T.repUnknown); none.value = ''; sel.append(none);
-      for (const id of ids.length ? ids : [hs.region]) {
+      for (const id of ids) {
         const f = files[id];
         const day = f && (f.days || [])[0];
         const groups = day ? Object.keys(day.groups).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : [];
@@ -1749,14 +1785,14 @@ export function createPowerMap(opts) {
       const send = h('button', 'pm-add', T.repSend); send.type = 'button';
       const msg = h('p', 'pm-sum');
       send.addEventListener('click', async () => {
-        const [rid, grp] = sel.value ? sel.value.split('|') : [hs.region, ''];
+        const [rid, grp] = sel.value ? sel.value.split('|') : [base, ''];
         if (!grp && !ta.value.trim()) { msg.textContent = T.repNeed; return; }
         send.disabled = true; send.textContent = T.repSending; msg.textContent = '';
         try {
           const r = await fetch(opts.reportUrl || REPORT_URL, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              address: [hs.street, hs.number, hs.city].filter(Boolean).join(', '), region: rid || hs.region,
+              address: [hs.street, hs.number, hs.city].filter(Boolean).join(', '), region: rid || base || 'unknown',
               shown: hs.groups.join(', '), actual: grp, comment: ta.value.trim(), lon: hs.lon, lat: hs.lat,
               app: opts.appName || (typeof location !== 'undefined' ? location.host : 'map'),
             }),
