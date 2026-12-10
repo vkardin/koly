@@ -25,7 +25,7 @@ data class NotifySettings(
     val beforeOff: Boolean = true,
     val beforeOn: Boolean = true,
     val scheduleChanged: Boolean = true,
-    val tomorrowPublished: Boolean = false,
+    val tomorrowPublished: Boolean = true,
     val leadMinutes: Int = 15,
     val scope: NotifyScope = NotifyScope.MAIN,
     val quietNight: Boolean = true,

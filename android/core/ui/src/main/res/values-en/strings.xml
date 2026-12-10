@@ -190,6 +190,7 @@
         <item quantity="one">%1$d outage is planned tomorrow.</item>
         <item quantity="other">%1$d outages are planned tomorrow.</item>
     </plurals>
+    <string name="n_tomorrow_detail">No power for %1$s h: %2$s</string>
     <string name="n_tomorrow_body_none">No outages are planned tomorrow.</string>
     <string name="n_test_body">Notifications work.</string>
 
