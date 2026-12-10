@@ -1,5 +1,15 @@
 # Changelog
 
+## android 1.8.10 — 2026-12-10
+
+- Map opens where you left it; the very first time, at your location.
+- "Wrong group?" works for buildings whose group is not known yet: the groups of the area to pick from now show there too.
+
+## desktop 1.8.10 — 2026-12-10
+
+- Map opens where you left it; the first time, at your location.
+- "Wrong group?" offers the area's groups for buildings whose group is not known yet.
+
 ## android 1.8.9 — 2026-12-10
 
 - Route along the streets: the way between stops follows the town's streets on the map, and distances and arrival times are counted along it (straight lines only where no streets are known). Works offline in saved towns too.
