@@ -143,7 +143,7 @@
     <string name="before_on">Перед поверненням світла</string>
     <string name="schedule_changed">Коли графік змінився</string>
     <string name="tomorrow_published">Коли опубліковано графік на завтра</string>
-    <string name="lead_time">Попереджати за</string>
+    <string name="lead_time">За скільки хвилин до відключення й до появи світла сповіщати</string>
     <string name="minutes_short">%1$d хв</string>
     <string name="for_places">Для місць</string>
     <string name="for_main">Лише головне</string>

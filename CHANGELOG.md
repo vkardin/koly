@@ -1,5 +1,15 @@
 # Changelog
 
+## android 1.8.2 — 2026-12-10
+
+- Map: buildings that lose power soon and buildings that get it back soon have their own colours, so you see at a glance where it is about to go off or come back. How far ahead counts as "soon" (15, 30 or 60 minutes, or not at all) is up to you.
+- Map look (the palette button on the map): standard colours, high-contrast green/red, colour-blind friendly, or your own colour for every state.
+- Settings: the notification lead time now says plainly what it is: how many minutes before an outage and before power returns to notify.
+
+## desktop 1.8.2 — 2026-12-10
+
+- The same "off soon / on soon" colours and map look options in the widget's map.
+
 ## android 1.8.1 — 2026-12-10
 
 - Map fills the whole screen: search and time float over it, zoom and "where am I" buttons are bigger, and a tapped building, region or the route opens in a sheet from the bottom (tap the handle to make it taller).

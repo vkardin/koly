@@ -129,7 +129,7 @@
     <string name="before_on">Перед возвращением света</string>
     <string name="schedule_changed">Когда график изменился</string>
     <string name="tomorrow_published">Когда опубликован график на завтра</string>
-    <string name="lead_time">Предупреждать за</string>
+    <string name="lead_time">За сколько минут до отключения и до появления света уведомлять</string>
     <string name="minutes_short">%1$d мин</string>
     <string name="for_places">Для мест</string>
     <string name="for_main">Только главное</string>
