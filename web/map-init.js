@@ -1,5 +1,5 @@
 // Mounts the power map on the site. Reads the same published files as the live status card.
-import { createPowerMap, loadAll } from '/koly/powermap.js?v=7';
+import { createPowerMap, loadAll } from '/koly/powermap.js?v=8';
 
 const host = document.querySelector('#power-map');
 if (host) {
@@ -8,7 +8,7 @@ if (host) {
   (async () => {
     const regions = await (await fetch('/koly/ua-regions.json?v=1')).json();
     const map = createPowerMap({
-      regions, lang, housesBase: base + 'houses/', theme: 'dark',
+      regions, lang, housesBase: base + 'houses/', theme: 'dark', fullscreenButton: true,
       onSelect(id) {
         // Picking a region on the map also switches the live status card above, when it has that region.
         const sel = document.querySelector('#w-region');

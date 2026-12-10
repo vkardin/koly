@@ -24,6 +24,10 @@ declare module "@web/powermap.js" {
     housesBase?: string;
     /** Region to show when "Where am I" cannot get the location. */
     home?: string | null;
+    /** "full": the map fills its host, panels open as a sheet from the bottom. */
+    layout?: "full" | "stacked";
+    /** A button on the map that switches the full layout over the whole page. */
+    fullscreenButton?: boolean;
     /** Shown as a button on a building; returns false when the place could not be added. */
     onAddPlace?: (place: { regionId: string; group: string; label: string }) => boolean | Promise<boolean>;
   }): PowerMap;
