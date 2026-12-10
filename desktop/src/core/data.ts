@@ -1,9 +1,11 @@
+import pkg from "../../package.json";
 import { demoIndex, demoRegion } from "./demo";
 import { readJson, writeJson } from "./store";
 import type { IndexFile, RegionFile } from "./types";
 
 export const DATA_BASE_URL = "https://vkardin.github.io/koly/v1/";
-export const APP_VERSION = "1.6.0";
+// The version shown in the app comes from package.json, so it can never fall behind a release again.
+export const APP_VERSION: string = pkg.version;
 const CACHE_FILE = "data-cache.json";
 const TIMEOUT_MS = 15000;
 
