@@ -46,7 +46,10 @@ jobs:
           KOLY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :core:model:test :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease
+          # A release is built from scratch: cached class transforms from other builds have broken
+          # the Hilt instrumentation step before. Tests run in their own pass first.
+          ./gradlew --no-daemon --no-build-cache --no-configuration-cache --stacktrace :core:model:test :app:testDebugUnitTest
+          ./gradlew --no-daemon --no-build-cache --no-configuration-cache --stacktrace :app:assembleRelease :app:bundleRelease
           mkdir -p ../dist
           cp app/build/outputs/apk/release/koly-$VERSION-release.apk ../dist/koly-$VERSION.apk
           cp app/build/outputs/bundle/release/koly-$VERSION-release.aab ../dist/koly-$VERSION.aab
