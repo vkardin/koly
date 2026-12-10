@@ -64,7 +64,7 @@ MIN_GAP = 1.0  # seconds between requests to one directory, whatever the library
 # are nothing next to that, and its directories are by far the largest (Kyiv, Dnipropetrovsk).
 GAPS = {"dtek-kem": 0.35, "dtek-dnem": 0.35, "cek": 0.5}
 # Raised whenever matching improves: addresses missed by an older matcher are looked up again.
-MATCHER = 5
+MATCHER = 6
 MISS_AGE_DAYS = 30
 
 
@@ -121,7 +121,8 @@ _KINDS = {
     "площа": "пл", "пл": "пл", "майдан": "майдан",
     "тупик": "туп", "туп": "туп", "узвіз": "узвіз", "шосе": "шосе", "набережна": "наб", "наб": "наб",
     "проїзд": "проїзд", "алея": "алея", "в'їзд": "вїзд", "вїзд": "вїзд", "лінія": "лінія", "квартал": "кв", "кв": "кв",
-    "мікрорайон": "мкр", "мкр": "мкр", "масив": "масив", "урочище": "ур",
+    "мікрорайон": "мкр", "мкр": "мкр", "мкрн": "мкр", "мкр-н": "мкр", "м-н": "мкр", "мрн": "мкр", "мікр": "мкр",
+    "масив": "масив", "урочище": "ур",
     "місто": "", "м": "", "село": "", "с": "", "селище": "", "смт": "", "с-ще": "", "сщ": "", "хутір": "", "х": "",
 }
 _TOKEN = __import__("re").compile(r"[^\W_]+(?:['’ʼ-][^\W_]+)*")
@@ -376,7 +377,8 @@ async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir
             except Exception as error:  # network trouble: leave it for the next run
                 stats["error"] += 1
                 errors_in_row += 1
-                log.warning("%s: %s: %s", addr.key, type(error).__name__, str(error)[:160])
+                # The end of the message carries the HTTP status; the start is the (long) address.
+                log.warning("%s: %s: %s", addr.key, type(error).__name__, str(error)[-200:])
                 if errors_in_row >= 20:
                     log.error("%s: too many errors in a row, stopping this run", crawler.id)
                     break
