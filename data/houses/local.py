@@ -16,6 +16,7 @@ import asyncio
 import json
 import logging
 import math
+import time
 from pathlib import Path
 
 import httpx
@@ -32,6 +33,21 @@ LON0, LAT0, K = 22.0, 52.5, 82.0
 COS = math.cos(math.radians(48.4))
 
 
+def _get_json(http: httpx.Client, url: str, tries: int = 6) -> dict:
+    """GitHub Pages now and then answers 503 or drops a connection: wait and ask again."""
+    for attempt in range(1, tries + 1):
+        try:
+            resp = http.get(url)
+            if resp.status_code < 500:
+                return resp.raise_for_status().json()
+        except httpx.TransportError:
+            if attempt == tries:
+                raise
+        if attempt < tries:
+            time.sleep(min(30, 2 ** attempt))
+    return resp.raise_for_status().json()
+
+
 def addresses(region: str) -> list[Address]:
     """Every published building of `region`, as the address the directories are asked about."""
     geo = json.loads(REGIONS_FILE.read_text(encoding="utf-8"))
@@ -39,7 +55,7 @@ def addresses(region: str) -> list[Address]:
     inside = prep(area)
     w, s, e, n = area.bounds
     with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30) as http:
-        index = http.get(SITE + "index.json").raise_for_status().json()
+        index = _get_json(http, SITE + "index.json")
         size, q = index["tileSize"], index["q"]
         x0, x1 = (w - LON0) * COS * K, (e - LON0) * COS * K
         y0, y1 = (LAT0 - n) * K, (LAT0 - s) * K
@@ -48,7 +64,7 @@ def addresses(region: str) -> list[Address]:
             tx, ty = map(int, key.split("_"))
             if not (x0 - size <= tx * size <= x1 and y0 - size <= ty * size <= y1):
                 continue
-            t = http.get(SITE + key + ".json").raise_for_status().json()
+            t = _get_json(http, SITE + key + ".json")
             x = y = 0
             for i in range(len(t["x"])):
                 x += t["x"][i]
