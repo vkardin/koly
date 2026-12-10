@@ -28,6 +28,7 @@ const TEXT = {
     onUntil: 'Світло є до {t}', offUntil: 'Світла немає, з’явиться о {t}', maybeUntil: 'Можливе відключення до {t}',
     onAllDay: 'Світло є, відключень за графіком далі немає', offNoEnd: 'Світла немає, кінець ще не опубліковано',
     dayToday: 'Сьогодні', dayTomorrow: 'Завтра',
+    offTitle: 'Офлайн', offHint: 'Збережіть місто, щоб карта, будинки і графіки працювали без інтернету. Наблизьте карту до потрібного міста і натисніть кнопку.', offSave: 'Зберегти те, що на екрані', offSaving: 'Зберігаю: {n} з {t}', offSaved: 'Збережено: {name}', offTooBig: 'Забагато для збереження: наблизьте карту до одного міста.', offDelete: 'Видалити', offFailed: 'Не все вдалося зберегти, спробуйте ще раз.', offNone: 'Недоступно на цьому пристрої.', offArea: 'Область на екрані',
     routeDone: 'Позначити відвіданим', routeUndo: 'Повернути в маршрут', routeDoneWord: 'відвідано',
     repOpen: 'Черга неправильна?', repTitle: 'Повідомити про неправильну чергу', repRight: 'Правильна черга', repUnknown: 'не знаю', repComment: 'Коментар (необов’язково)', repSend: 'Надіслати', repSending: 'Надсилаю…', repDone: 'Дякуємо! Заявку №{n} отримано, перевіримо.', repFail: 'Не вдалося надіслати. Спробуйте пізніше.', repNeed: 'Оберіть правильну чергу або напишіть коментар.',
     covTown: '{c}: черга відома для {p}% будинків', covRegion: 'Будинки з відомою чергою: {p}%', covTowns: 'По містах',
@@ -66,6 +67,7 @@ const TEXT = {
     onUntil: 'Power on until {t}', offUntil: 'No power, back at {t}', maybeUntil: 'Possible outage until {t}',
     onAllDay: 'Power on, no more scheduled outages', offNoEnd: 'No power, the end is not published yet',
     dayToday: 'Today', dayTomorrow: 'Tomorrow',
+    offTitle: 'Offline', offHint: 'Save a town so the map, buildings and schedules work without internet. Zoom the map to the town and press the button.', offSave: 'Save what is on screen', offSaving: 'Saving: {n} of {t}', offSaved: 'Saved: {name}', offTooBig: 'Too much to save: zoom in to one town.', offDelete: 'Delete', offFailed: 'Not everything could be saved, try again.', offNone: 'Not available on this device.', offArea: 'Area on screen',
     routeDone: 'Mark as visited', routeUndo: 'Back into the route', routeDoneWord: 'visited',
     repOpen: 'Wrong group?', repTitle: 'Report a wrong group', repRight: 'The right group', repUnknown: 'not sure', repComment: 'Comment (optional)', repSend: 'Send', repSending: 'Sending…', repDone: 'Thank you! Report #{n} received, we will check it.', repFail: 'Could not send. Please try later.', repNeed: 'Pick the right group or write a comment.',
     covTown: '{c}: group known for {p}% of buildings', covRegion: 'Buildings with a known group: {p}%', covTowns: 'By town',
@@ -104,6 +106,7 @@ const TEXT = {
     onUntil: 'Свет есть до {t}', offUntil: 'Света нет, появится в {t}', maybeUntil: 'Возможно отключение до {t}',
     onAllDay: 'Свет есть, отключений по графику дальше нет', offNoEnd: 'Света нет, конец ещё не опубликован',
     dayToday: 'Сегодня', dayTomorrow: 'Завтра',
+    offTitle: 'Офлайн', offHint: 'Сохраните город, чтобы карта, дома и графики работали без интернета. Приблизьте карту к нужному городу и нажмите кнопку.', offSave: 'Сохранить то, что на экране', offSaving: 'Сохраняю: {n} из {t}', offSaved: 'Сохранено: {name}', offTooBig: 'Слишком много для сохранения: приблизьте карту к одному городу.', offDelete: 'Удалить', offFailed: 'Не всё удалось сохранить, попробуйте ещё раз.', offNone: 'Недоступно на этом устройстве.', offArea: 'Область на экране',
     routeDone: 'Отметить посещённым', routeUndo: 'Вернуть в маршрут', routeDoneWord: 'посещено',
     repOpen: 'Очередь неверная?', repTitle: 'Сообщить о неверной очереди', repRight: 'Правильная очередь', repUnknown: 'не знаю', repComment: 'Комментарий (необязательно)', repSend: 'Отправить', repSending: 'Отправляю…', repDone: 'Спасибо! Заявка №{n} получена, проверим.', repFail: 'Не удалось отправить. Попробуйте позже.', repNeed: 'Выберите правильную очередь или напишите комментарий.',
     covTown: '{c}: очередь известна для {p}% домов', covRegion: 'Дома с известной очередью: {p}%', covTowns: 'По городам',
@@ -245,6 +248,47 @@ const TILE_CACHE = 80;
 const LON0 = 22.0, LAT0 = 52.5, K = 82.0, COS = Math.cos(48.4 * Math.PI / 180);
 const toLonLat = (x, y) => [x / (COS * K) + LON0, LAT0 - y / K];
 const toUnits = (lon, lat) => ({ x: (lon - LON0) * COS * K, y: (LAT0 - lat) * K });
+
+// ---- offline: saved towns live in the browser's Cache Storage ----
+const OFFLINE_CACHE = 'koly-offline-v1';
+const OFFLINE_KEY = 'koly-offline';
+const hasCaches = () => typeof caches !== 'undefined' && typeof caches.open === 'function';
+/**
+ * fetch() that keeps saved files fresh and falls back to them without a connection.
+ * Only files of a saved town are kept: a file is refreshed in the cache when it is already there.
+ */
+export async function offlineFetch(url, init) {
+  try {
+    const r = await fetch(url, init);
+    if (r.ok && hasCaches()) {
+      caches.open(OFFLINE_CACHE).then(async (c) => { if (await c.match(url)) await c.put(url, r.clone()); }).catch(() => {});
+    }
+    return r;
+  } catch (e) {
+    if (hasCaches()) {
+      const hit = await caches.match(url).catch(() => null);
+      if (hit) return hit;
+    }
+    throw e;
+  }
+}
+// Basemap requests go through this protocol, so saved tiles show without a connection.
+const BASEMAP_HOST = 'https://tiles.openfreemap.org/';
+let protocolAdded = false;
+function addOfflineProtocol(ml) {
+  if (protocolAdded || !ml || !ml.addProtocol) return;
+  protocolAdded = true;
+  ml.addProtocol('kcache', async (params, abort) => {
+    const r = await offlineFetch(params.url.slice('kcache://'.length), { signal: abort && abort.signal });
+    if (r.status === 204) return { data: new ArrayBuffer(0) };
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return { data: params.type === 'json' ? await r.json() : await r.arrayBuffer() };
+  });
+}
+const toTile = (lon, lat, z) => {
+  const n = 2 ** z, r = lat * Math.PI / 180;
+  return [Math.floor((lon + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)];
+};
 
 /**
  * Creates the map. Returns { root, update(index, regions), select(id), destroy() }.
@@ -396,6 +440,7 @@ export function createPowerMap(opts) {
   }
 
   // ---- the map ----
+  if (ml && hasCaches()) addOfflineProtocol(ml);
   const map = ml ? new ml.Map({
     container: mapEl,
     style: opts.style || STYLES[theme],
@@ -408,6 +453,9 @@ export function createPowerMap(opts) {
     touchPitch: false,
     attributionControl: { compact: true },
     maxBounds: [[14, 41], [48, 56]],
+    // Basemap through the offline protocol (map images stay direct: they are only icons).
+    transformRequest: (url, type) => (url.startsWith(BASEMAP_HOST) && type !== 'SpriteImage' && type !== 'Image' && protocolAdded
+      ? { url: 'kcache://' + url } : { url }),
   }) : null;
   let ready = false, moved = false;
   if (map) {
@@ -644,7 +692,7 @@ export function createPowerMap(opts) {
   let hIndex = null, hIndexLoading = null;
   function loadIndex() {
     if (!hIndexLoading) {
-      hIndexLoading = fetch(housesBase + 'index.json', { cache: 'no-cache' })
+      hIndexLoading = offlineFetch(housesBase + 'index.json', { cache: 'no-cache' })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
         .then((j) => { hIndex = j; })
         .catch(() => { hIndexLoading = null; });
@@ -663,7 +711,7 @@ export function createPowerMap(opts) {
   async function loadTile(key) {
     let t = tiles.get(key);
     if (!t) {
-      t = fetch(housesBase + key + '.json')
+      t = offlineFetch(housesBase + key + '.json')
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
         .then((j) => { const u = unpack(j); tiles.set(key, u); return u; })
         .catch((e) => { tiles.delete(key); throw e; });
@@ -956,7 +1004,7 @@ export function createPowerMap(opts) {
   const compactNum = (n) => n.toLowerCase().replace(/[\s\-.]/g, '');
   function loadStreets() {
     if (!streetLoading) {
-      streetLoading = fetch(housesBase + 'streets.json')
+      streetLoading = offlineFetch(housesBase + 'streets.json')
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
         .then((j) => {
           streetIndex = j.items.map(([ri, city, street, keys]) => ({
@@ -1353,6 +1401,97 @@ export function createPowerMap(opts) {
     paintLegend();
     recolorHouses();
   }
+  // ---- saving the town on screen for offline use ----
+  let offlineState = null; // { n, t } while saving
+  const savedAreas = () => { try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]'); } catch { return []; } };
+  const setAreas = (list) => { try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(list)); } catch { /* no storage */ } };
+  async function saveArea() {
+    if (!hasCaches() || !map || offlineState) return;
+    const b = map.getBounds();
+    const w = b.getWest(), e = b.getEast(), so = b.getSouth(), no = b.getNorth();
+    if ((e - w) * 75 > 70 || (no - so) * 111 > 60) { flash(T.offTooBig, 5000); return; }
+    const urls = new Set();
+    const dataBase = housesBase.replace(/houses\/$/, '');
+    urls.add(housesBase + 'index.json'); urls.add(housesBase + 'streets.json'); urls.add(dataBase + 'index.json');
+    for (const r of (index && index.regions) || []) urls.add(dataBase + `regions/${r.id}.json`);
+    await loadIndex();
+    if (hIndex) {
+      const size = hIndex.tileSize, a = toUnits(w, no), z = toUnits(e, so);
+      for (let tx = Math.floor(a.x / size); tx <= Math.floor(z.x / size); tx++) {
+        for (let ty = Math.floor(a.y / size); ty <= Math.floor(z.y / size); ty++) if (hIndex.tiles[tx + '_' + ty]) urls.add(housesBase + tx + '_' + ty + '.json');
+      }
+    }
+    // Basemap: the style, its tile description, the fonts and the tiles of this area up to street level.
+    try {
+      const styleUrl = STYLES[theme];
+      urls.add(styleUrl);
+      const style = await (await fetch(styleUrl)).json();
+      for (const src of Object.values(style.sources || {})) {
+        if (!src.url) continue;
+        urls.add(src.url);
+        const tj = await (await fetch(src.url)).json();
+        const tpl = (tj.tiles || [])[0];
+        if (!tpl) continue;
+        for (let zz = 5; zz <= Math.min(15, tj.maxzoom || 14); zz++) {
+          const [x0, y0] = toTile(w, no, zz), [x1, y1] = toTile(e, so, zz);
+          for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.add(tpl.replace('{z}', zz).replace('{x}', x).replace('{y}', y));
+        }
+      }
+      if (style.glyphs) {
+        for (const font of ['Noto Sans Regular', 'Noto Sans Bold', 'Noto Sans Italic']) {
+          for (const range of ['0-255', '256-511', '1024-1279', '8192-8447']) urls.add(style.glyphs.replace('{fontstack}', encodeURIComponent(font)).replace('{range}', range));
+        }
+      }
+    } catch { /* without the basemap the buildings and schedules still work */ }
+    const list = [...urls];
+    offlineState = { n: 0, t: list.length };
+    renderLook();
+    const cache = await caches.open(OFFLINE_CACHE);
+    let failed = 0, i = 0;
+    const worker = async () => {
+      while (i < list.length) {
+        const u = list[i++];
+        try { const r = await fetch(u); if (r.ok || r.status === 204) await cache.put(u, r); else failed++; } catch { failed++; }
+        offlineState.n++;
+        if (offlineState.n % 25 === 0) renderLook();
+      }
+    };
+    await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+    offlineState = null;
+    const c = map.getCenter();
+    const name = (cov.hidden ? '' : cov.textContent.split(':')[0]) || T.offArea;
+    setAreas([...savedAreas().filter((x) => x.name !== name), { name, at: Date.now(), count: list.length, center: [c.lng, c.lat] }]);
+    flash(failed > list.length * 0.05 ? T.offFailed : fill(T.offSaved, { name }), 5000);
+    renderLook();
+  }
+  async function deleteArea(name) {
+    const rest = savedAreas().filter((x) => x.name !== name);
+    setAreas(rest);
+    // One cache for all towns: emptied with the last one (files are shared between towns).
+    if (!rest.length && hasCaches()) await caches.delete(OFFLINE_CACHE).catch(() => {});
+    renderLook();
+  }
+  function offlineSection() {
+    const box = h('div', 'pm-offline');
+    box.append(h('p', 'pm-hg', T.offTitle));
+    if (!hasCaches() || !housesBase) { box.append(h('p', 'pm-sum', T.offNone)); return box; }
+    box.append(h('p', 'pm-sum', T.offHint));
+    const btn = h('button', 'pm-add', offlineState ? fill(T.offSaving, offlineState) : T.offSave);
+    btn.type = 'button'; btn.disabled = !!offlineState;
+    btn.addEventListener('click', saveArea);
+    box.append(btn);
+    for (const a of savedAreas()) {
+      const row = h('div', 'pm-off-row');
+      const go = h('button', 'pm-link', a.name); go.type = 'button';
+      go.addEventListener('click', () => { if (map && a.center) { moved = true; map.flyTo({ center: a.center, zoom: 14 }); } });
+      const del = h('button', 'pm-now-btn', T.offDelete); del.type = 'button';
+      del.addEventListener('click', () => deleteArea(a.name));
+      row.append(go, del);
+      box.append(row);
+    }
+    return box;
+  }
+
   function renderLook() {
     lookBox.replaceChildren();
     lookBox.hidden = !lookOpen;
@@ -1395,7 +1534,7 @@ export function createPowerMap(opts) {
     for (const m of [0, 15, 30, 60]) { const o = h('option', null, m ? fill(T.minShort, { m }) : T.lookSoonOff); o.value = String(m); o.selected = look.soon === m; sel.append(o); }
     sel.addEventListener('change', () => { look.soon = Number(sel.value); applyLook(); });
     soonRow.append(h('span', null, T.lookSoon), sel);
-    lookBox.append(soonRow);
+    lookBox.append(soonRow, offlineSection());
     syncSheet();
   }
 
@@ -1644,7 +1783,7 @@ export function createPowerMap(opts) {
 }
 
 /** Loads the index and every region file from a base URL ending in "/". */
-export async function loadAll(base, fetchImpl = fetch) {
+export async function loadAll(base, fetchImpl = offlineFetch) {
   const get = async (p) => { const r = await fetchImpl(base + p, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
   const index = await get('index.json');
   const files = {};

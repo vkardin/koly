@@ -209,3 +209,8 @@ html.pm-noscroll,html.pm-noscroll body{overflow:hidden}
 .pm-report .pm-add{justify-self:start;margin-top:0}
 .pm-stop[data-state="done"]{opacity:.55}
 .pm-stop[data-state="done"] b{text-decoration:line-through}
+
+/* Offline towns */
+.pm-offline{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--pm-line)}
+.pm-offline .pm-add{justify-self:start;margin-top:0}
+.pm-off-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
