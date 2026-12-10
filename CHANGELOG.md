@@ -1,5 +1,14 @@
 # Changelog
 
+## android 1.8.1 — 2026-12-10
+
+- Map fills the whole screen: search and time float over it, zoom and "where am I" buttons are bigger, and a tapped building, region or the route opens in a sheet from the bottom (tap the handle to make it taller).
+- "Where am I" uses the precise location and keeps refining it for a few seconds; a pale circle shows how accurate it is. The app now asks for precise location (with only the approximate one Android shifts the point by up to a couple of kilometres).
+
+## desktop 1.8.1 — 2026-12-10
+
+- Map: "where am I" uses the precise location, with an accuracy circle.
+
 ## android 1.8.0 — 2026-12-10
 
 - Map: buildings and streets are readable at street level: buildings whose group is not known yet have a light outline, roads are brighter, street names show one name, house numbers appear on the buildings.

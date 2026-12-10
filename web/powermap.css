@@ -152,7 +152,7 @@
 .pm-full .pm-time{position:absolute;left:12px;right:12px;bottom:calc(var(--pm-sheet,0px) + 12px);z-index:3;flex-wrap:wrap;gap:6px 10px;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--pm-card) 92%,transparent);border:1px solid var(--pm-line);box-shadow:0 6px 24px #0006;transition:bottom .25s ease}
 .pm-full .pm-time input[type=range]{flex:1 1 160px}
 .pm-full .pm-legend{flex-basis:100%;font-size:11.5px;gap:4px 8px}
-.pm-full .pm-note{bottom:auto;top:68px}
+.pm-full .pm-note{bottom:auto;top:68px;right:64px;left:12px;max-width:none}
 .pm-route-fab{position:absolute;left:12px;top:68px;z-index:3;border:1px solid var(--pm-line);background:var(--pm-card);color:var(--pm-text);border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:600;box-shadow:0 6px 24px #0006;cursor:pointer}
 .pm-route-fab.is-on{background:var(--pm-amber);color:#141a2b;border-color:transparent}
 .pm-route-fab[hidden]{display:none}
