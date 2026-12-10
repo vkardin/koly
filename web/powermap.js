@@ -4,7 +4,7 @@
 
 const TEXT = {
   uk: {
-    collecting: 'Черги будинків тут ще збираються: відомо {p}%. Сірі точки — будинки, чия черга поки невідома.',
+    collecting: 'Черги будинків тут ще збираються: відомо {p}%. Темні будинки з контуром — ті, чия черга поки невідома.',
     noMap: 'Карта не може відобразитися на цьому пристрої (немає WebGL).',
     possible: 'За тижневим графіком можливі відключення: {t}', notice: 'Повідомлення оператора',
     tomorrowOff: 'Завтра без світла: {t}', tomorrowNone: 'Завтра відключень за графіком немає',
@@ -26,7 +26,7 @@ const TEXT = {
     pick: 'Оберіть область на карті, щоб побачити групи.', close: 'Закрити',
   },
   en: {
-    collecting: 'Groups of buildings here are still being collected: {p}% known. Grey dots are buildings whose group is not known yet.',
+    collecting: 'Groups of buildings here are still being collected: {p}% known. Dark outlined buildings are those whose group is not known yet.',
     noMap: 'The map cannot be shown on this device (no WebGL).',
     possible: 'Possible outages by the weekly schedule: {t}', notice: 'Operator notice',
     tomorrowOff: 'Off tomorrow: {t}', tomorrowNone: 'No scheduled outages tomorrow',
@@ -48,7 +48,7 @@ const TEXT = {
     pick: 'Pick a region on the map to see its groups.', close: 'Close',
   },
   ru: {
-    collecting: 'Очереди домов здесь ещё собираются: известно {p}%. Серые точки — дома, чья очередь пока неизвестна.',
+    collecting: 'Очереди домов здесь ещё собираются: известно {p}%. Тёмные дома с контуром — те, чья очередь пока неизвестна.',
     noMap: 'Карта не может отобразиться на этом устройстве (нет WebGL).',
     possible: 'По недельному графику возможны отключения: {t}', notice: 'Сообщение оператора',
     tomorrowOff: 'Завтра без света: {t}', tomorrowNone: 'Завтра отключений по графику нет',
@@ -337,6 +337,12 @@ export function createPowerMap(opts) {
         } else if (l.type === 'symbol' && sl === 'transportation_name') {
           map.setPaintProperty(l.id, 'text-color', C.roadLabel);
           map.setPaintProperty(l.id, 'text-halo-color', C.halo);
+        }
+        // One name per label: the basemap prints the Latin and the local name together.
+        if (l.type === 'symbol' && (sl === 'transportation_name' || sl === 'place' || sl === 'water_name' || sl === 'poi')) {
+          map.setLayoutProperty(l.id, 'text-field', lang === 'en'
+            ? ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']]
+            : ['coalesce', ['get', 'name:uk'], ['get', 'name']]);
         } else if (l.type === 'fill' && sl === 'building') {
           map.setPaintProperty(l.id, 'fill-opacity', 0.35);
         }
@@ -402,11 +408,11 @@ export function createPowerMap(opts) {
     }, before);
     // House numbers on the buildings themselves once there is room for them.
     map.addLayer({
-      id: 'house-numbers', type: 'symbol', source: 'houses', minzoom: 16.5,
+      id: 'house-numbers', type: 'symbol', source: 'houses', minzoom: 16,
       filter: ['==', ['geometry-type'], 'Polygon'],
       layout: {
         'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'],
-        'text-size': ['interpolate', ['linear'], ['zoom'], 16.5, 10, 18.5, 13],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 16, 9.5, 18.5, 13],
         'text-allow-overlap': false, 'text-padding': 1,
       },
       paint: {
