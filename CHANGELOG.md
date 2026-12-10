@@ -1,5 +1,13 @@
 # Changelog
 
+## android 1.8.8 — 2026-12-10
+
+- Offline towns: in Map look (palette button), save the town on screen. The map, its buildings with their groups and the schedules then work without internet, and saved files are kept fresh whenever there is a connection.
+
+## desktop 1.8.8 — 2026-12-10
+
+- Offline towns in the widget's map: save the town on screen and its map, buildings and schedules work without internet.
+
 ## android 1.8.7 — 2026-12-10
 
 - New home screen widget «Route»: the next stop of your courier route, when you get there and whether it will have power then, and the stops after it.
