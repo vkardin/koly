@@ -15,5 +15,5 @@ reporter was not sure, e.g. `ok 4.1`. The `reports` workflow writes the group in
 the map and closes the issue. A report that is wrong: just close it.
 
 A whole street at once: when the reporter ticked "the whole street is in this group" the report
-says `[whole street]`, and `ok` applies to every building of that street in that town. You can
+says `[whole street]`, and `ok` gives the group to every building of that street in that town whose group is not known (groups from the operator's directory stay). You can
 also answer `ok улица` (or `ok 4.1 улица`) on any report.
