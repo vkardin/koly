@@ -28,6 +28,8 @@ const TEXT = {
     onUntil: 'Світло є до {t}', offUntil: 'Світла немає, з’явиться о {t}', maybeUntil: 'Можливе відключення до {t}',
     onAllDay: 'Світло є, відключень за графіком далі немає', offNoEnd: 'Світла немає, кінець ще не опубліковано',
     dayToday: 'Сьогодні', dayTomorrow: 'Завтра',
+    offTitle: 'Офлайн', offHint: 'Збережіть місто, щоб карта, будинки і графіки працювали без інтернету. Наблизьте карту до потрібного міста і натисніть кнопку.', offSave: 'Зберегти те, що на екрані', offSaving: 'Зберігаю: {n} з {t}', offSaved: 'Збережено: {name}', offTooBig: 'Забагато для збереження: наблизьте карту до одного міста.', offDelete: 'Видалити', offFailed: 'Не все вдалося зберегти, спробуйте ще раз.', offNone: 'Недоступно на цьому пристрої.', offArea: 'Область на екрані',
+    routeDone: 'Позначити відвіданим', routeUndo: 'Повернути в маршрут', routeDoneWord: 'відвідано',
     repOpen: 'Черга неправильна?', repTitle: 'Повідомити про неправильну чергу', repRight: 'Правильна черга', repUnknown: 'не знаю', repComment: 'Коментар (необов’язково)', repSend: 'Надіслати', repSending: 'Надсилаю…', repDone: 'Дякуємо! Заявку №{n} отримано, перевіримо.', repFail: 'Не вдалося надіслати. Спробуйте пізніше.', repNeed: 'Оберіть правильну чергу або напишіть коментар.',
     covTown: '{c}: черга відома для {p}% будинків', covRegion: 'Будинки з відомою чергою: {p}%', covTowns: 'По містах',
     soonOff: 'скоро вимкнуть', soonOn: 'скоро увімкнуть', lookTitle: 'Вигляд карти', lookPalette: 'Кольори будинків',
@@ -65,6 +67,8 @@ const TEXT = {
     onUntil: 'Power on until {t}', offUntil: 'No power, back at {t}', maybeUntil: 'Possible outage until {t}',
     onAllDay: 'Power on, no more scheduled outages', offNoEnd: 'No power, the end is not published yet',
     dayToday: 'Today', dayTomorrow: 'Tomorrow',
+    offTitle: 'Offline', offHint: 'Save a town so the map, buildings and schedules work without internet. Zoom the map to the town and press the button.', offSave: 'Save what is on screen', offSaving: 'Saving: {n} of {t}', offSaved: 'Saved: {name}', offTooBig: 'Too much to save: zoom in to one town.', offDelete: 'Delete', offFailed: 'Not everything could be saved, try again.', offNone: 'Not available on this device.', offArea: 'Area on screen',
+    routeDone: 'Mark as visited', routeUndo: 'Back into the route', routeDoneWord: 'visited',
     repOpen: 'Wrong group?', repTitle: 'Report a wrong group', repRight: 'The right group', repUnknown: 'not sure', repComment: 'Comment (optional)', repSend: 'Send', repSending: 'Sending…', repDone: 'Thank you! Report #{n} received, we will check it.', repFail: 'Could not send. Please try later.', repNeed: 'Pick the right group or write a comment.',
     covTown: '{c}: group known for {p}% of buildings', covRegion: 'Buildings with a known group: {p}%', covTowns: 'By town',
     soonOff: 'off soon', soonOn: 'on soon', lookTitle: 'Map look', lookPalette: 'Building colours',
@@ -102,6 +106,8 @@ const TEXT = {
     onUntil: 'Свет есть до {t}', offUntil: 'Света нет, появится в {t}', maybeUntil: 'Возможно отключение до {t}',
     onAllDay: 'Свет есть, отключений по графику дальше нет', offNoEnd: 'Света нет, конец ещё не опубликован',
     dayToday: 'Сегодня', dayTomorrow: 'Завтра',
+    offTitle: 'Офлайн', offHint: 'Сохраните город, чтобы карта, дома и графики работали без интернета. Приблизьте карту к нужному городу и нажмите кнопку.', offSave: 'Сохранить то, что на экране', offSaving: 'Сохраняю: {n} из {t}', offSaved: 'Сохранено: {name}', offTooBig: 'Слишком много для сохранения: приблизьте карту к одному городу.', offDelete: 'Удалить', offFailed: 'Не всё удалось сохранить, попробуйте ещё раз.', offNone: 'Недоступно на этом устройстве.', offArea: 'Область на экране',
+    routeDone: 'Отметить посещённым', routeUndo: 'Вернуть в маршрут', routeDoneWord: 'посещено',
     repOpen: 'Очередь неверная?', repTitle: 'Сообщить о неверной очереди', repRight: 'Правильная очередь', repUnknown: 'не знаю', repComment: 'Комментарий (необязательно)', repSend: 'Отправить', repSending: 'Отправляю…', repDone: 'Спасибо! Заявка №{n} получена, проверим.', repFail: 'Не удалось отправить. Попробуйте позже.', repNeed: 'Выберите правильную очередь или напишите комментарий.',
     covTown: '{c}: очередь известна для {p}% домов', covRegion: 'Дома с известной очередью: {p}%', covTowns: 'По городам',
     soonOff: 'скоро выключат', soonOn: 'скоро включат', lookTitle: 'Вид карты', lookPalette: 'Цвета домов',
@@ -242,6 +248,47 @@ const TILE_CACHE = 80;
 const LON0 = 22.0, LAT0 = 52.5, K = 82.0, COS = Math.cos(48.4 * Math.PI / 180);
 const toLonLat = (x, y) => [x / (COS * K) + LON0, LAT0 - y / K];
 const toUnits = (lon, lat) => ({ x: (lon - LON0) * COS * K, y: (LAT0 - lat) * K });
+
+// ---- offline: saved towns live in the browser's Cache Storage ----
+const OFFLINE_CACHE = 'koly-offline-v1';
+const OFFLINE_KEY = 'koly-offline';
+const hasCaches = () => typeof caches !== 'undefined' && typeof caches.open === 'function';
+/**
+ * fetch() that keeps saved files fresh and falls back to them without a connection.
+ * Only files of a saved town are kept: a file is refreshed in the cache when it is already there.
+ */
+export async function offlineFetch(url, init) {
+  try {
+    const r = await fetch(url, init);
+    if (r.ok && hasCaches()) {
+      caches.open(OFFLINE_CACHE).then(async (c) => { if (await c.match(url)) await c.put(url, r.clone()); }).catch(() => {});
+    }
+    return r;
+  } catch (e) {
+    if (hasCaches()) {
+      const hit = await caches.match(url).catch(() => null);
+      if (hit) return hit;
+    }
+    throw e;
+  }
+}
+// Basemap requests go through this protocol, so saved tiles show without a connection.
+const BASEMAP_HOST = 'https://tiles.openfreemap.org/';
+let protocolAdded = false;
+function addOfflineProtocol(ml) {
+  if (protocolAdded || !ml || !ml.addProtocol) return;
+  protocolAdded = true;
+  ml.addProtocol('kcache', async (params, abort) => {
+    const r = await offlineFetch(params.url.slice('kcache://'.length), { signal: abort && abort.signal });
+    if (r.status === 204) return { data: new ArrayBuffer(0) };
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return { data: params.type === 'json' ? await r.json() : await r.arrayBuffer() };
+  });
+}
+const toTile = (lon, lat, z) => {
+  const n = 2 ** z, r = lat * Math.PI / 180;
+  return [Math.floor((lon + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)];
+};
 
 /**
  * Creates the map. Returns { root, update(index, regions), select(id), destroy() }.
@@ -393,6 +440,7 @@ export function createPowerMap(opts) {
   }
 
   // ---- the map ----
+  if (ml && hasCaches()) addOfflineProtocol(ml);
   const map = ml ? new ml.Map({
     container: mapEl,
     style: opts.style || STYLES[theme],
@@ -405,6 +453,9 @@ export function createPowerMap(opts) {
     touchPitch: false,
     attributionControl: { compact: true },
     maxBounds: [[14, 41], [48, 56]],
+    // Basemap through the offline protocol (map images stay direct: they are only icons).
+    transformRequest: (url, type) => (url.startsWith(BASEMAP_HOST) && type !== 'SpriteImage' && type !== 'Image' && protocolAdded
+      ? { url: 'kcache://' + url } : { url }),
   }) : null;
   let ready = false, moved = false;
   if (map) {
@@ -641,7 +692,7 @@ export function createPowerMap(opts) {
   let hIndex = null, hIndexLoading = null;
   function loadIndex() {
     if (!hIndexLoading) {
-      hIndexLoading = fetch(housesBase + 'index.json', { cache: 'no-cache' })
+      hIndexLoading = offlineFetch(housesBase + 'index.json', { cache: 'no-cache' })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
         .then((j) => { hIndex = j; })
         .catch(() => { hIndexLoading = null; });
@@ -660,7 +711,7 @@ export function createPowerMap(opts) {
   async function loadTile(key) {
     let t = tiles.get(key);
     if (!t) {
-      t = fetch(housesBase + key + '.json')
+      t = offlineFetch(housesBase + key + '.json')
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
         .then((j) => { const u = unpack(j); tiles.set(key, u); return u; })
         .catch((e) => { tiles.delete(key); throw e; });
@@ -953,7 +1004,7 @@ export function createPowerMap(opts) {
   const compactNum = (n) => n.toLowerCase().replace(/[\s\-.]/g, '');
   function loadStreets() {
     if (!streetLoading) {
-      streetLoading = fetch(housesBase + 'streets.json')
+      streetLoading = offlineFetch(housesBase + 'streets.json')
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
         .then((j) => {
           streetIndex = j.items.map(([ri, city, street, keys]) => ({
@@ -1203,7 +1254,19 @@ export function createPowerMap(opts) {
   const SPEEDS = { walk: 5, bike: 14, car: 25 }; // km/h along streets
   let route = { stops: [], by: 'bike', stopMin: 3 };
   try { const saved = JSON.parse(localStorage.getItem(ROUTE_KEY) || 'null'); if (saved && Array.isArray(saved.stops)) route = { ...route, ...saved }; } catch { /* no storage here */ }
-  const saveRoute = () => { try { localStorage.setItem(ROUTE_KEY, JSON.stringify(route)); } catch { /* no storage here */ } };
+  const saveRoute = () => {
+    try { localStorage.setItem(ROUTE_KEY, JSON.stringify(route)); } catch { /* no storage here */ }
+    // The app keeps its own copy for route warnings and the route widget: stops still ahead,
+    // each with the minutes from now to getting there.
+    if (opts.onRouteChange) {
+      const now = Date.now();
+      const stops = plan().filter((p) => !p.stop.done).map((p) => ({
+        label: [p.stop.street, p.stop.number].filter(Boolean).join(', '), region: p.stop.region || '', groups: p.stop.groups || [],
+        offset: Math.max(0, Math.round((p.eta.getTime() - now) / 60000)),
+      }));
+      try { opts.onRouteChange({ savedAt: now, stops }); } catch { /* the app is not listening */ }
+    }
+  };
   const stopKey = (s) => [s.city, s.street, s.number].join('|');
   const inRoute = (hs) => route.stops.some((s) => stopKey(s) === stopKey(hs));
   function km(a, b) {
@@ -1211,16 +1274,205 @@ export function createPowerMap(opts) {
     const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
     return 2 * 6371 * Math.asin(Math.sqrt(x)) * 1.3; // streets are rarely straight
   }
+  // Distance of one leg in km; replaced by the street router when it can find a way.
+  let legKm = (a, b) => km(a, b);
+  let routeLine = null; // the street router draws the way along the streets when it has it
   function plan() {
-    let t = (at || new Date()).getTime(), dist = 0;
-    return route.stops.map((s, i) => {
-      if (i) { const d = km(route.stops[i - 1], s); dist += d; t += d / SPEEDS[route.by] * 3600000; }
+    let t = (at || new Date()).getTime(), dist = 0, prev = null;
+    return route.stops.map((s) => {
+      if (s.done) return { stop: s, eta: null, km: dist, state: 'done' };
+      if (prev) { const d = legKm(prev, s); dist += d; t += d / SPEEDS[route.by] * 3600000; }
+      prev = s;
       const eta = new Date(t);
       const out = { stop: s, eta, km: dist, state: houseStateAt(s, eta) };
       t += route.stopMin * 60000;
       return out;
     });
   }
+  // ---- along the streets: a small router over the streets that come with the house tiles ----
+  const graph = { nodes: new Map(), tiles: new Set() };
+  const legs = new Map(); // "lon,lat>lon,lat" -> { km, coords } | 'pending' | 'none'
+  const QRD = () => (hIndex && hIndex.qRoads) || 256;
+  function meters(a, b) {
+    const lat = LAT0 - (a.y + b.y) / 2 / K;
+    const mx = 111320 * Math.cos(lat * Math.PI / 180) / (COS * K), my = 111320 / K;
+    return Math.hypot((a.x - b.x) * mx, (a.y - b.y) * my);
+  }
+  let lineSeq = 0;
+  const segs = []; // [a, b, line] of every street piece, for joining streets that cross
+  function addRoads(t) {
+    if (graph.tiles.has(t.key) || !t.roads) return;
+    graph.tiles.add(t.key);
+    const q = QRD(), ox = t.tile[0] * hIndex.tileSize * q, oy = t.tile[1] * hIndex.tileSize * q;
+    const node = (qx, qy) => {
+      const k = (ox + qx) + ',' + (oy + qy);
+      let n = graph.nodes.get(k);
+      if (!n) { n = { k, x: (ox + qx) / q, y: (oy + qy) / q, adj: [] }; graph.nodes.set(k, n); }
+      return n;
+    };
+    const seen = graph.lines || (graph.lines = new Set());
+    for (const r of t.roads) {
+      // The same street comes with every tile it crosses: add it once.
+      const sig = (ox + r[1]) + ',' + (oy + r[2]) + ':' + r.length;
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      const line = ++lineSeq;
+      let qx = r[1], qy = r[2], prev = node(qx, qy);
+      for (let i = 3; i + 1 < r.length; i += 2) {
+        qx += r[i]; qy += r[i + 1];
+        const n = node(qx, qy);
+        if (n !== prev && !prev.adj.some((e) => e.n === n)) {
+          const d = meters(prev, n);
+          prev.adj.push({ n, d }); n.adj.push({ n: prev, d });
+          segs.push([prev, n, line]);
+        }
+        prev = n;
+      }
+    }
+  }
+  const link = (a, b) => { if (a !== b && !a.adj.some((e) => e.n === b)) { const d = meters(a, b); a.adj.push({ n: b, d }); b.adj.push({ n: a, d }); } };
+  // Streets are stored one by one and simplified, so a crossing is often not a shared point:
+  // find where pieces of different streets cross or nearly touch and join them there.
+  function joinStreets() {
+    const cell = 40 / 1357, grid = new Map();
+    segs.forEach((sg, i) => {
+      const [a, b] = sg;
+      for (let cx = Math.floor(Math.min(a.x, b.x) / cell); cx <= Math.floor(Math.max(a.x, b.x) / cell); cx++) {
+        for (let cy = Math.floor(Math.min(a.y, b.y) / cell); cy <= Math.floor(Math.max(a.y, b.y) / cell); cy++) {
+          const k = cx + ',' + cy; (grid.get(k) || grid.set(k, []).get(k)).push(i);
+        }
+      }
+    });
+    const tol = 12 / 1357; // ~12 m in map units
+    const close = (p, a, b) => { // nearest point of segment ab to p, and the distance
+      const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+      const u = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0;
+      const x = a.x + u * dx, y = a.y + u * dy;
+      return { x, y, d: Math.hypot(p.x - x, p.y - y) };
+    };
+    const done = new Set();
+    for (const list of grid.values()) {
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const s1 = segs[list[i]], s2 = segs[list[j]];
+          if (s1[2] === s2[2]) continue;
+          const key = list[i] < list[j] ? list[i] + ':' + list[j] : list[j] + ':' + list[i];
+          if (done.has(key)) continue;
+          done.add(key);
+          const [a, b] = s1, [c, d] = s2;
+          // Proper crossing: a junction point joined to all four ends.
+          const den = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x);
+          if (den) {
+            const t = ((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / den;
+            const u = ((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / den;
+            if (t > 0 && t < 1 && u > 0 && u < 1) {
+              const jn = { k: 'j' + key, x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y), adj: [] };
+              graph.nodes.set(jn.k, jn);
+              for (const e of [a, b, c, d]) link(jn, e);
+              continue;
+            }
+          }
+          // An end that stops just short of (or on) the other street: join it there.
+          for (const [p, x, y] of [[a, c, d], [b, c, d], [c, a, b], [d, a, b]]) {
+            const cp = close(p, x, y);
+            if (cp.d < tol) {
+              if (Math.hypot(cp.x - x.x, cp.y - x.y) < tol / 2) link(p, x);
+              else if (Math.hypot(cp.x - y.x, cp.y - y.y) < tol / 2) link(p, y);
+              else { link(p, x); link(p, y); }
+            }
+          }
+        }
+      }
+    }
+  }
+  function nearest(p) {
+    let best = null, bd = 250;
+    for (const n of graph.nodes.values()) {
+      if (Math.abs(n.x - p.x) > 0.2 || Math.abs(n.y - p.y) > 0.2) continue;
+      const d = meters(n, p);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best ? { n: best, d: bd } : null;
+  }
+  function astar(a, b) {
+    const open = [[0, a]], g = new Map([[a, 0]]), from = new Map(), done = new Set();
+    let steps = 0;
+    while (open.length && steps++ < 400000) {
+      // Small binary heap on [f, node].
+      const top = open[0], last = open.pop();
+      if (open.length) {
+        open[0] = last;
+        for (let i = 0; ;) {
+          const l = 2 * i + 1, r = l + 1;
+          let m = i;
+          if (l < open.length && open[l][0] < open[m][0]) m = l;
+          if (r < open.length && open[r][0] < open[m][0]) m = r;
+          if (m === i) break;
+          [open[i], open[m]] = [open[m], open[i]]; i = m;
+        }
+      }
+      const cur = top[1];
+      if (cur === b) break;
+      if (done.has(cur)) continue;
+      done.add(cur);
+      const gc = g.get(cur);
+      for (const e of cur.adj) {
+        const ng = gc + e.d;
+        if (ng < (g.get(e.n) ?? Infinity)) {
+          g.set(e.n, ng); from.set(e.n, cur);
+          open.push([ng + meters(e.n, b), e.n]);
+          for (let i = open.length - 1; i > 0;) { const p = (i - 1) >> 1; if (open[p][0] <= open[i][0]) break; [open[p], open[i]] = [open[i], open[p]]; i = p; }
+        }
+      }
+    }
+    if (!g.has(b) || (a !== b && !from.has(b))) return null;
+    const path = [b];
+    for (let n = b; from.has(n); ) { n = from.get(n); path.push(n); }
+    return { m: g.get(b), path: path.reverse() };
+  }
+  const legKey = (a, b) => `${a.lon.toFixed(5)},${a.lat.toFixed(5)}>${b.lon.toFixed(5)},${b.lat.toFixed(5)}`;
+  async function routeLeg(a, b) {
+    const k = legKey(a, b);
+    legs.set(k, 'pending');
+    try {
+      await loadIndex();
+      if (!hIndex) throw new Error('no index');
+      const size = hIndex.tileSize, m = 0.08;
+      const keys = [];
+      for (let tx = Math.floor((Math.min(a.x, b.x) - m) / size); tx <= Math.floor((Math.max(a.x, b.x) + m) / size); tx++) {
+        for (let ty = Math.floor((Math.min(a.y, b.y) - m) / size); ty <= Math.floor((Math.max(a.y, b.y) + m) / size); ty++) if (hIndex.tiles[tx + '_' + ty]) keys.push(tx + '_' + ty);
+      }
+      if (!keys.length || keys.length > 9) throw new Error('out of range');
+      const fresh = keys.filter((key) => !graph.tiles.has(key));
+      for (const t of await Promise.all(keys.map(loadTile))) addRoads(t);
+      if (fresh.length) joinStreets();
+      const na = nearest(a), nb = nearest(b);
+      if (!na || !nb) throw new Error('no street nearby');
+      const r = astar(na.n, nb.n);
+      if (!r) throw new Error('no way');
+      legs.set(k, { km: (r.m + na.d + nb.d) / 1000, coords: [[a.lon, a.lat], ...r.path.map((n) => toLonLat(n.x, n.y)), [b.lon, b.lat]] });
+    } catch {
+      legs.set(k, 'none');
+    }
+    renderRoute();
+  }
+  legKm = (a, b) => {
+    const v = legs.get(legKey(a, b));
+    if (v && typeof v === 'object') return v.km;
+    if (v === undefined && housesBase && a.x != null && b.x != null) routeLeg(a, b);
+    return km(a, b);
+  };
+  routeLine = (ahead) => {
+    const out = [];
+    for (let i = 0; i < ahead.length; i++) {
+      const a = ahead[i].stop, b = ahead[i + 1] && ahead[i + 1].stop;
+      if (!b) { out.push([a.lon, a.lat]); break; }
+      const v = legs.get(legKey(a, b));
+      if (v && typeof v === 'object') out.push(...v.coords.slice(0, -1)); else out.push([a.lon, a.lat]);
+    }
+    return out;
+  };
+
   function addStop(hs) {
     if (inRoute(hs)) return;
     route.stops.push({ lon: hs.lon, lat: hs.lat, x: hs.x, y: hs.y, city: hs.city, street: hs.street, number: hs.number, region: hs.region, groups: hs.groups });
@@ -1240,7 +1492,8 @@ export function createPowerMap(opts) {
   function drawRoute(steps) {
     if (!ready || !map.getSource('route')) return;
     const feats = steps.map((p, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.stop.lon, p.stop.lat] }, properties: { n: i + 1, s: p.state } }));
-    if (steps.length > 1) feats.unshift({ type: 'Feature', geometry: { type: 'LineString', coordinates: steps.map((p) => [p.stop.lon, p.stop.lat]) }, properties: {} });
+    const ahead = steps.filter((p) => p.eta);
+    if (ahead.length > 1) feats.unshift({ type: 'Feature', geometry: { type: 'LineString', coordinates: routeLine ? routeLine(ahead) : ahead.map((p) => [p.stop.lon, p.stop.lat]) }, properties: {} });
     map.getSource('route').setData({ type: 'FeatureCollection', features: feats });
   }
   const stateWord = (s) => ({ on: T.stOn, off: T.stOff, maybe: T.stMaybe, soonOff: T.soonOff, soonOn: T.soonOn })[s] || T.stUnknown;
@@ -1263,8 +1516,9 @@ export function createPowerMap(opts) {
     head.append(h('h3', null, T.routeTitle + (steps.length ? ' · ' + steps.length : '')));
     routeBox.append(head);
     if (!steps.length) { routeBox.append(h('p', 'pm-sum', T.routeEmpty)); return; }
-    const last = steps[steps.length - 1];
-    routeBox.append(h('p', 'pm-sum', fill(T.routeTotal, { n: steps.length, km: last.km.toFixed(1), t: clock(new Date(last.eta.getTime() + route.stopMin * 60000)) })));
+    const ahead = steps.filter((p) => p.eta);
+    const last = ahead[ahead.length - 1];
+    if (last) routeBox.append(h('p', 'pm-sum', fill(T.routeTotal, { n: ahead.length, km: last.km.toFixed(1), t: clock(new Date(last.eta.getTime() + route.stopMin * 60000)) })));
     const dark = steps.filter((p) => p.state === 'off').length;
     if (dark) routeBox.append(h('p', 'pm-warn', fill(T.routeWarn, { n: dark })));
     const opts2 = h('div', 'pm-route-opts');
@@ -1287,11 +1541,15 @@ export function createPowerMap(opts) {
       const main = h('button', 'pm-stop-main');
       main.type = 'button';
       main.append(h('b', null, [p.stop.street, p.stop.number].filter(Boolean).join(', ')),
-        h('span', null, fill(T.routeEta, { t: clock(p.eta) }) + ' · ' + fill(T.routeAt, { s: stateWord(p.state) })));
-      const fc = forecastLine(p.stop, p.eta);
+        h('span', null, p.eta ? fill(T.routeEta, { t: clock(p.eta) }) + ' · ' + fill(T.routeAt, { s: stateWord(p.state) }) : T.routeDoneWord));
+      const fc = p.eta ? forecastLine(p.stop, p.eta) : null;
       if (fc) main.append(h('span', 'pm-stop-fc', fc));
       main.addEventListener('click', () => { centerOn(p.stop.x, p.stop.y, 0.35); selectHouse({ ...p.stop }); });
       const tools = h('span', 'pm-stop-tools');
+      const dn = h('button', 'pm-x', p.stop.done ? '↺' : '✓'); dn.type = 'button';
+      dn.title = p.stop.done ? T.routeUndo : T.routeDone; dn.setAttribute('aria-label', dn.title);
+      dn.addEventListener('click', () => { route.stops[i].done = !route.stops[i].done; saveRoute(); renderRoute(); });
+      tools.append(dn);
       if (i) {
         const up = h('button', 'pm-x', '↑'); up.type = 'button'; up.title = T.routeUp; up.setAttribute('aria-label', T.routeUp);
         up.addEventListener('click', () => { const a = route.stops; [a[i - 1], a[i]] = [a[i], a[i - 1]]; saveRoute(); renderRoute(); });
@@ -1327,6 +1585,97 @@ export function createPowerMap(opts) {
     paintLegend();
     recolorHouses();
   }
+  // ---- saving the town on screen for offline use ----
+  let offlineState = null; // { n, t } while saving
+  const savedAreas = () => { try { return JSON.parse(localStorage.getItem(OFFLINE_KEY) || '[]'); } catch { return []; } };
+  const setAreas = (list) => { try { localStorage.setItem(OFFLINE_KEY, JSON.stringify(list)); } catch { /* no storage */ } };
+  async function saveArea() {
+    if (!hasCaches() || !map || offlineState) return;
+    const b = map.getBounds();
+    const w = b.getWest(), e = b.getEast(), so = b.getSouth(), no = b.getNorth();
+    if ((e - w) * 75 > 70 || (no - so) * 111 > 60) { flash(T.offTooBig, 5000); return; }
+    const urls = new Set();
+    const dataBase = housesBase.replace(/houses\/$/, '');
+    urls.add(housesBase + 'index.json'); urls.add(housesBase + 'streets.json'); urls.add(dataBase + 'index.json');
+    for (const r of (index && index.regions) || []) urls.add(dataBase + `regions/${r.id}.json`);
+    await loadIndex();
+    if (hIndex) {
+      const size = hIndex.tileSize, a = toUnits(w, no), z = toUnits(e, so);
+      for (let tx = Math.floor(a.x / size); tx <= Math.floor(z.x / size); tx++) {
+        for (let ty = Math.floor(a.y / size); ty <= Math.floor(z.y / size); ty++) if (hIndex.tiles[tx + '_' + ty]) urls.add(housesBase + tx + '_' + ty + '.json');
+      }
+    }
+    // Basemap: the style, its tile description, the fonts and the tiles of this area up to street level.
+    try {
+      const styleUrl = STYLES[theme];
+      urls.add(styleUrl);
+      const style = await (await fetch(styleUrl)).json();
+      for (const src of Object.values(style.sources || {})) {
+        if (!src.url) continue;
+        urls.add(src.url);
+        const tj = await (await fetch(src.url)).json();
+        const tpl = (tj.tiles || [])[0];
+        if (!tpl) continue;
+        for (let zz = 5; zz <= Math.min(15, tj.maxzoom || 14); zz++) {
+          const [x0, y0] = toTile(w, no, zz), [x1, y1] = toTile(e, so, zz);
+          for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.add(tpl.replace('{z}', zz).replace('{x}', x).replace('{y}', y));
+        }
+      }
+      if (style.glyphs) {
+        for (const font of ['Noto Sans Regular', 'Noto Sans Bold', 'Noto Sans Italic']) {
+          for (const range of ['0-255', '256-511', '1024-1279', '8192-8447']) urls.add(style.glyphs.replace('{fontstack}', encodeURIComponent(font)).replace('{range}', range));
+        }
+      }
+    } catch { /* without the basemap the buildings and schedules still work */ }
+    const list = [...urls];
+    offlineState = { n: 0, t: list.length };
+    renderLook();
+    const cache = await caches.open(OFFLINE_CACHE);
+    let failed = 0, i = 0;
+    const worker = async () => {
+      while (i < list.length) {
+        const u = list[i++];
+        try { const r = await fetch(u); if (r.ok || r.status === 204) await cache.put(u, r); else failed++; } catch { failed++; }
+        offlineState.n++;
+        if (offlineState.n % 25 === 0) renderLook();
+      }
+    };
+    await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+    offlineState = null;
+    const c = map.getCenter();
+    const name = (cov.hidden ? '' : cov.textContent.split(':')[0]) || T.offArea;
+    setAreas([...savedAreas().filter((x) => x.name !== name), { name, at: Date.now(), count: list.length, center: [c.lng, c.lat] }]);
+    flash(failed > list.length * 0.05 ? T.offFailed : fill(T.offSaved, { name }), 5000);
+    renderLook();
+  }
+  async function deleteArea(name) {
+    const rest = savedAreas().filter((x) => x.name !== name);
+    setAreas(rest);
+    // One cache for all towns: emptied with the last one (files are shared between towns).
+    if (!rest.length && hasCaches()) await caches.delete(OFFLINE_CACHE).catch(() => {});
+    renderLook();
+  }
+  function offlineSection() {
+    const box = h('div', 'pm-offline');
+    box.append(h('p', 'pm-hg', T.offTitle));
+    if (!hasCaches() || !housesBase) { box.append(h('p', 'pm-sum', T.offNone)); return box; }
+    box.append(h('p', 'pm-sum', T.offHint));
+    const btn = h('button', 'pm-add', offlineState ? fill(T.offSaving, offlineState) : T.offSave);
+    btn.type = 'button'; btn.disabled = !!offlineState;
+    btn.addEventListener('click', saveArea);
+    box.append(btn);
+    for (const a of savedAreas()) {
+      const row = h('div', 'pm-off-row');
+      const go = h('button', 'pm-link', a.name); go.type = 'button';
+      go.addEventListener('click', () => { if (map && a.center) { moved = true; map.flyTo({ center: a.center, zoom: 14 }); } });
+      const del = h('button', 'pm-now-btn', T.offDelete); del.type = 'button';
+      del.addEventListener('click', () => deleteArea(a.name));
+      row.append(go, del);
+      box.append(row);
+    }
+    return box;
+  }
+
   function renderLook() {
     lookBox.replaceChildren();
     lookBox.hidden = !lookOpen;
@@ -1369,7 +1718,7 @@ export function createPowerMap(opts) {
     for (const m of [0, 15, 30, 60]) { const o = h('option', null, m ? fill(T.minShort, { m }) : T.lookSoonOff); o.value = String(m); o.selected = look.soon === m; sel.append(o); }
     sel.addEventListener('change', () => { look.soon = Number(sel.value); applyLook(); });
     soonRow.append(h('span', null, T.lookSoon), sel);
-    lookBox.append(soonRow);
+    lookBox.append(soonRow, offlineSection());
     syncSheet();
   }
 
@@ -1618,7 +1967,7 @@ export function createPowerMap(opts) {
 }
 
 /** Loads the index and every region file from a base URL ending in "/". */
-export async function loadAll(base, fetchImpl = fetch) {
+export async function loadAll(base, fetchImpl = offlineFetch) {
   const get = async (p) => { const r = await fetchImpl(base + p, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
   const index = await get('index.json');
   const files = {};
