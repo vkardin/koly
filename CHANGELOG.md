@@ -1,5 +1,9 @@
 # Changelog
 
+## desktop 1.8.12 — 2026-12-10
+
+- "Wrong group?" reports can be sent from the widget's map (the widget blocked the connection).
+
 ## android 1.8.11 — 2026-12-10
 
 - "Wrong group?": tick "the whole street is in this group" and one report fixes the whole street.
