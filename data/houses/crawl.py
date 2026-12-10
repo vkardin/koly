@@ -66,6 +66,8 @@ GAPS = {"dtek-kem": 0.35, "dtek-dnem": 0.35, "cek": 0.5}
 # Raised whenever matching improves: addresses missed by an older matcher are looked up again.
 MATCHER = 7
 MISS_AGE_DAYS = 30
+# Cities looked up before the rest of their region: where the apps are tested first.
+FIRST = {"yasno-dnem": ["кривий ріг", "дніпро"], "yasno-cek": ["кривий ріг", "дніпро"]}
 BAN_PAUSE = 20 * 60  # seconds to wait after a directory's firewall refused us (GitHub saw 15+ min bans)
 
 
@@ -448,9 +450,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--crawler", required=True, choices=sorted(CRAWLERS))
     parser.add_argument("--budget", type=float, default=300, help="minutes")
     parser.add_argument("--max-age", type=int, default=75, help="days before a found group is checked again")
+    parser.add_argument("--first", default="", help="cities to look up first, comma-separated")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    summary = asyncio.run(crawl(CRAWLERS[args.crawler], args.buildings, args.cache, args.budget * 60, args.max_age))
+    crawler = CRAWLERS[args.crawler]
+    first = [c.strip() for c in args.first.split(",") if c.strip()] or FIRST.get(crawler.id, [])
+    summary = asyncio.run(crawl(crawler, args.buildings, args.cache, args.budget * 60, args.max_age, first))
     print(json.dumps(summary, ensure_ascii=False))
     return 0
 
