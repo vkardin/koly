@@ -9,11 +9,12 @@ $cache = Join-Path (Split-Path -Parent $repo) "koly-cache"
 # The data code needs Python 3.13 or newer; pick it even when an older one is the default.
 $py = $null; $pyArgs = @()
 if (Get-Command py -ErrorAction SilentlyContinue) {
-  foreach ($v in "3.14", "3.13") { & py "-$v" -c "" 2>$null; if ($LASTEXITCODE -eq 0) { $py = "py"; $pyArgs = @("-$v"); break } }
+  foreach ($v in "3.14", "3.13") {
+    try { & py "-$v" -c "" 2>$null; if ($LASTEXITCODE -eq 0) { $py = "py"; $pyArgs = @("-$v"); break } } catch { }
+  }
 }
 if (-not $py -and (Get-Command python -ErrorAction SilentlyContinue)) {
-  & python -c "import sys; sys.exit(sys.version_info < (3, 13))" 2>$null
-  if ($LASTEXITCODE -eq 0) { $py = "python" }
+  try { & python -c "import sys; sys.exit(sys.version_info < (3, 13))" 2>$null; if ($LASTEXITCODE -eq 0) { $py = "python" } } catch { }
 }
 if (-not $py) {
   Write-Host "Python 3.13 or newer is needed. Install it with:  winget install Python.Python.3.13"
