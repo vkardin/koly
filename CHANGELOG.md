@@ -1,5 +1,16 @@
 # Changelog
 
+## android 1.8.0 — 2026-12-10
+
+- Map: buildings and streets are readable at street level: buildings whose group is not known yet have a light outline, roads are brighter, street names show one name, house numbers appear on the buildings.
+- Map, building card: "power on until 14:00 · 2 h left" / "no power, back at 16:30", and today and tomorrow as two 24-hour bars.
+- Map, route: add buildings to a route and see, for each stop in order, when you get there and whether it will have power then (on foot, by bike or by car, minutes per stop). Reorder, shortest order, follows the time slider, kept between visits.
+- Many more buildings in Kryvyi Rih, Dnipro and Kyiv get their group (collected over the coming days).
+
+## desktop 1.8.0 — 2026-12-10
+
+- The same map changes in the widget's map: readable buildings and streets, house numbers, the building forecast and bars, the route.
+
 ## android 1.7.1 — 2026-11-28
 
 - When the operator renumbers its groups (DTEK in Dnipropetrovsk region and Kyiv switched to new queues on 26.11), a place whose group no longer exists says so instead of showing "power all day". Pick the group again in Places.

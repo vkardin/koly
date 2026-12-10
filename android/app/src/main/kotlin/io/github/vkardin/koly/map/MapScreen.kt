@@ -99,6 +99,7 @@ fun MapScreen(vm: MapViewModel = hiltViewModel()) {
             WebView(it).apply {
                 setBackgroundColor(AndroidColor.TRANSPARENT)
                 settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true // the courier route is kept between visits
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 settings.setGeolocationEnabled(true)
