@@ -66,6 +66,7 @@ GAPS = {"dtek-kem": 0.35, "dtek-dnem": 0.35, "cek": 0.5}
 # Raised whenever matching improves: addresses missed by an older matcher are looked up again.
 MATCHER = 7
 MISS_AGE_DAYS = 30
+BAN_PAUSE = 20 * 60  # seconds to wait after a directory's firewall refused us (GitHub saw 15+ min bans)
 
 
 @dataclass
@@ -372,7 +373,7 @@ async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir
                               throttle=Throttle(gap), timeout=25, user_agent=USER_AGENT)
         walker = Walker(lookup, http)
         dead_streets: dict[tuple[str, str], str] = {}  # (city, street) -> why it was not found
-        errors_in_row = 0
+        errors_in_row = bans = 0
         for n, addr in enumerate(todo):
             if time.monotonic() - started > budget_s:
                 break
@@ -388,6 +389,7 @@ async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir
                 cache[addr.key] = {"g": groups, "t": today.isoformat()} if groups else {"m": "nogroup", "t": today.isoformat(), "v": MATCHER}
                 stats["found" if groups else "nogroup"] += 1
                 errors_in_row = 0
+                bans = 0
             except Miss as miss:
                 reason = str(miss)
                 cache[addr.key] = {"m": reason, "t": today.isoformat(), "v": MATCHER}
@@ -400,6 +402,23 @@ async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir
                 stats["invalid"] += 1
                 log.debug("%s: %s", addr.key, error)
             except Exception as error:  # network trouble: leave it for the next run
+                if "HTTP 403" in str(error):
+                    # YASNO's firewall refuses some searches outright ("Чайна" in Kryvyi Rih, every time)
+                    # and then shuts the door on the whole connection for a while. Skip that street for
+                    # a month and wait the ban out instead of hammering it.
+                    cache[addr.key] = {"m": "refused", "t": today.isoformat(), "v": MATCHER}
+                    dead_streets[(addr.city, addr.street)] = "refused"
+                    stats["refused"] += 1
+                    bans += 1
+                    log.warning("%s: refused (HTTP 403), pausing %d min", addr.key, BAN_PAUSE // 60)
+                    if bans >= 4:
+                        log.error("%s: refused again and again, stopping this run", crawler.id)
+                        break
+                    save_cache(cache_path, cache)
+                    if time.monotonic() - started + BAN_PAUSE > budget_s:
+                        break
+                    await asyncio.sleep(BAN_PAUSE)
+                    continue
                 stats["error"] += 1
                 errors_in_row += 1
                 # The end of the message carries the HTTP status; the start is the (long) address.
