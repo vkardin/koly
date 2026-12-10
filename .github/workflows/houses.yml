@@ -11,7 +11,7 @@ on:
     inputs:
       budget:
         description: "Minutes each crawler may run"
-        default: "105"
+        default: "300"
 
 permissions:
   contents: write
