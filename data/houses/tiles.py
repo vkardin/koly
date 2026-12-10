@@ -98,6 +98,14 @@ def load_overrides(path: Path = OVERRIDES) -> dict[tuple[int, int], list[tuple[f
     return grid
 
 
+def load_street_overrides(path: Path = OVERRIDES) -> dict[tuple[str, str], tuple[str, tuple[str, ...]]]:
+    """Whole streets confirmed from reports: (town, street) -> (region, groups)."""
+    if not path.exists():
+        return {}
+    return {(o["city"].casefold(), o["street"].casefold()): (o["region"], tuple(o["groups"]))
+            for o in json.loads(path.read_text(encoding="utf-8")).get("streets", [])}
+
+
 def _override_for(grid, x: float, y: float):
     gx, gy = round(x * 100), round(y * 100)
     for dx in (-1, 0, 1):
@@ -111,6 +119,7 @@ def _override_for(grid, x: float, y: float):
 def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
     caches = {cid: load_cache(cache_dir / f"{cid}.json.gz") for cid in CRAWLERS}
     overrides = load_overrides()
+    streets_set = load_street_overrides()
     # Only regions with an open address directory: elsewhere every building would be "group unknown",
     # and the map keeps showing the region instead.
     covered = {c.region for c in CRAWLERS.values()}
@@ -123,7 +132,8 @@ def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
         x, y = project(lon, lat)
         key = (math.floor(x / TILE), math.floor(y / TILE))
         # An approved report wins over the directory: someone who lives there said so.
-        found = _override_for(overrides, x, y) or _groups_for(addr, caches)
+        found = (_override_for(overrides, x, y) or streets_set.get((addr.city.casefold(), addr.street.casefold()))
+                 or _groups_for(addr, caches))
         tiles[key].append((x, y, addr, found, shape))
         coverage[addr.region]["houses"] += 1
         by_city[(addr.region, addr.city)][0] += 1
