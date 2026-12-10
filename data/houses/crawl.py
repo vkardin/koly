@@ -64,7 +64,7 @@ MIN_GAP = 1.0  # seconds between requests to one directory, whatever the library
 # are nothing next to that, and its directories are by far the largest (Kyiv, Dnipropetrovsk).
 GAPS = {"dtek-kem": 0.35, "dtek-dnem": 0.35, "cek": 0.5}
 # Raised whenever matching improves: addresses missed by an older matcher are looked up again.
-MATCHER = 6
+MATCHER = 7
 MISS_AGE_DAYS = 30
 
 
@@ -131,6 +131,13 @@ _ORDINAL = __import__("re").compile(r"^([0-9]{1,3})(?:-?(?:й|ий|ій|а|ша|
 
 
 _PARENS = __import__("re").compile(r"\([^()]*\)")
+# Ordinals written as words: "пров. Протипохилий перший" is "1-й Протипохилий провулок".
+_WORD_ORDINALS = {}
+for _n, _stems in enumerate([("перш",), ("друг",), ("трет",), ("четверт",), ("пʼят", "п'ят", "пят"), ("шост",),
+                             ("сьом",), ("восьм",), ("девʼят", "дев'ят", "девят"), ("десят",)], start=1):
+    for _stem in _stems:
+        for _end in ("ий", "ій", "а", "я", "е", "є", "ого", "ої"):
+            _WORD_ORDINALS[_stem + _end] = str(_n)
 
 
 def _parts(text: str) -> tuple[str | None, list[str]]:
@@ -144,6 +151,8 @@ def _parts(text: str) -> tuple[str | None, list[str]]:
             kind = kind or (_KINDS[tok] or None)
         elif m := _ORDINAL.match(tok):
             words.append(m[1])
+        elif tok.replace("'", "ʼ") in _WORD_ORDINALS or tok in _WORD_ORDINALS:
+            words.append(_WORD_ORDINALS.get(tok) or _WORD_ORDINALS[tok.replace("'", "ʼ")])
         else:
             words.append(tok.replace("'", ""))
     return kind, words
@@ -159,11 +168,11 @@ def _bare(text: str) -> str:
     return " ".join(named or words) or text
 
 
-def same_name(a: str, b: str) -> bool:
+def same_name(a: str, b: str, kinds: bool = True) -> bool:
     """ "вулиця Тараса Шевченка" = "Шевченка Т. вул." ≠ "пров. Шевченка"."""
     ka, wa = _parts(a)
     kb, wb = _parts(b)
-    if ka and kb and ka != kb:
+    if kinds and ka and kb and ka != kb:
         return False
     if not wa or not wb:
         return False
@@ -184,8 +193,12 @@ def same_name(a: str, b: str) -> bool:
             rest.remove(w)
         return sorted(w[0] for w in rest) == ini_a
     if ini_b and not ini_a:
-        return same_name(b, a)
+        return same_name(b, a, kinds)
     return False
+
+
+_FEED = __import__("re").compile(r"\s*ввод\s*\d+\s*$", __import__("re").I)
+_CORNER = __import__("re").compile(r"\bріг\b|/", __import__("re").I)
 
 
 def _house(text: str) -> str:
@@ -199,8 +212,17 @@ def best(choices, query: str, house: bool = False):
     if house:
         want = _house(query)
         exact = [c for c in choices if _house(c.label) == want]
-        return exact[0] if len(exact) == 1 else None
+        if len(exact) == 1:
+            return exact[0]
+        # "11 ввод 1", "11 ввод 2": one building with two feeds. The first feed stands for it.
+        feeds = sorted((c for c in choices if _house(_FEED.sub("", c.label)) == want), key=lambda c: c.label)
+        return feeds[0] if feeds and not exact else None
     found = [c for c in choices if same_name(c.label, query)]
+    if not found:
+        # The map and the directory disagree on the kind ("Європейська площа", "вул. Європейська"):
+        # fine when the name itself is unmistakable, i.e. only one street of any kind has it.
+        loose = [c for c in choices if same_name(c.label, query, kinds=False) and not _CORNER.search(c.label)]
+        found = loose if len(loose) == 1 else []
     if len(found) > 1:
         # "Наукова" and "Наукова (Брюховичі)": the one without a note is the place itself.
         found = [c for c in found if not _PARENS.search(c.label)]
@@ -385,7 +407,7 @@ async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir
                     log.error("%s: too many errors in a row, stopping this run", crawler.id)
                     break
                 await asyncio.sleep(min(60, 2 ** min(errors_in_row, 6)))
-            if n % 500 == 0 and n:
+            if n % 100 == 0 and n:
                 log.info("%s: %d/%d, %s, %d requests", crawler.id, n, len(todo), dict(stats), walker.requests)
                 save_cache(cache_path, cache)
     save_cache(cache_path, cache)
