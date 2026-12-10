@@ -26,7 +26,7 @@ from shapely.prepared import prep
 
 from common.http import USER_AGENT
 
-from .crawl import CRAWLERS, Address, crawl, load_cache, save_cache
+from .crawl import CRAWLERS, FIRST, Address, crawl, load_cache, save_cache
 from .osm import REGIONS_FILE
 
 SITE = "https://vkardin.github.io/koly/v1/houses/"
@@ -132,7 +132,8 @@ def main(argv: list[str] | None = None) -> int:
     # Next to the cache clone, not in it: the list is ours, not something to save to GitHub.
     found = addresses(crawler.region, keep=args.cache.resolve().parent.parent / "koly-addresses")
     logging.info("%d published addresses in %s", len(found), crawler.region)
-    first = [ALIASES.get(c.strip().casefold(), c.strip()) for c in args.first.split(",") if c.strip()]
+    first = ([ALIASES.get(c.strip().casefold(), c.strip()) for c in args.first.split(",") if c.strip()]
+             or FIRST.get(crawler.id, []))
     summary = asyncio.run(crawl(crawler, found, args.cache, args.hours * 3600, 75, first))
     print(json.dumps(summary, ensure_ascii=False))
     return 0
