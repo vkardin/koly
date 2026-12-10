@@ -28,6 +28,7 @@ const TEXT = {
     onUntil: 'Світло є до {t}', offUntil: 'Світла немає, з’явиться о {t}', maybeUntil: 'Можливе відключення до {t}',
     onAllDay: 'Світло є, відключень за графіком далі немає', offNoEnd: 'Світла немає, кінець ще не опубліковано',
     dayToday: 'Сьогодні', dayTomorrow: 'Завтра',
+    fullOn: 'На весь екран', fullOff: 'Згорнути', sheetExpand: '⌃',
     routeAdd: 'Додати до маршруту', routeAdded: 'У маршруті', routeTitle: 'Маршрут', routeEmpty: 'Додавайте будинки з карти: натисніть будинок → «Додати до маршруту».',
     routeSort: 'Найкоротший порядок', routeClear: 'Очистити', routeRemove: 'Прибрати', routeUp: 'Вище',
     routeBy: 'Як їду', routeWalk: 'пішки', routeBike: 'велосипед', routeCar: 'авто', routeStop: 'хв на точці',
@@ -59,6 +60,7 @@ const TEXT = {
     onUntil: 'Power on until {t}', offUntil: 'No power, back at {t}', maybeUntil: 'Possible outage until {t}',
     onAllDay: 'Power on, no more scheduled outages', offNoEnd: 'No power, the end is not published yet',
     dayToday: 'Today', dayTomorrow: 'Tomorrow',
+    fullOn: 'Full screen', fullOff: 'Exit full screen', sheetExpand: '⌃',
     routeAdd: 'Add to route', routeAdded: 'In the route', routeTitle: 'Route', routeEmpty: 'Add buildings from the map: tap a building → “Add to route”.',
     routeSort: 'Shortest order', routeClear: 'Clear', routeRemove: 'Remove', routeUp: 'Up',
     routeBy: 'Going by', routeWalk: 'on foot', routeBike: 'bike', routeCar: 'car', routeStop: 'min per stop',
@@ -90,6 +92,7 @@ const TEXT = {
     onUntil: 'Свет есть до {t}', offUntil: 'Света нет, появится в {t}', maybeUntil: 'Возможно отключение до {t}',
     onAllDay: 'Свет есть, отключений по графику дальше нет', offNoEnd: 'Света нет, конец ещё не опубликован',
     dayToday: 'Сегодня', dayTomorrow: 'Завтра',
+    fullOn: 'На весь экран', fullOff: 'Свернуть', sheetExpand: '⌃',
     routeAdd: 'Добавить в маршрут', routeAdded: 'В маршруте', routeTitle: 'Маршрут', routeEmpty: 'Добавляйте дома с карты: нажмите дом → «Добавить в маршрут».',
     routeSort: 'Кратчайший порядок', routeClear: 'Очистить', routeRemove: 'Убрать', routeUp: 'Выше',
     routeBy: 'Как еду', routeWalk: 'пешком', routeBike: 'велосипед', routeCar: 'авто', routeStop: 'мин на точке',
@@ -284,7 +287,47 @@ export function createPowerMap(opts) {
   timebar.append(range, timeText, nowBtn);
   const routeBox = h('div', 'pm-route');
   routeBox.hidden = true;
-  root.append(search, stage, timebar, legend, panel, routeBox, foot);
+  // Full-window layout: the map fills its host, search and time float over it, and what you tap
+  // opens in a sheet from the bottom. Otherwise the parts stack under the map as before.
+  let full = opts.layout === 'full';
+  let routeOpen = false;
+  const sheet = h('div', 'pm-sheet');
+  const handle = h('button', 'pm-handle');
+  handle.type = 'button';
+  handle.setAttribute('aria-label', T.sheetExpand);
+  handle.addEventListener('click', () => sheet.classList.toggle('is-tall'));
+  const routeFab = h('button', 'pm-route-fab');
+  routeFab.type = 'button';
+  routeFab.hidden = true;
+  routeFab.addEventListener('click', () => { routeOpen = !routeOpen; renderRoute(); syncSheet(); });
+  function layout() {
+    root.classList.toggle('pm-full', full);
+    if (full) {
+      sheet.append(handle, panel, routeBox);
+      stage.append(search, timebar, routeFab, sheet);
+      timebar.append(legend);
+      root.replaceChildren(stage);
+    } else {
+      root.replaceChildren(search, stage, timebar, legend, panel, routeBox, foot);
+      stage.replaceChildren(mapEl, note, tip);
+      timebar.replaceChildren(range, timeText, nowBtn);
+    }
+    syncSheet();
+    setTimeout(() => { if (map) map.resize(); }, 0); // after the map exists on the first call
+  }
+  function syncSheet() {
+    if (!full) { routeBox.classList.remove('is-off'); return; }
+    routeBox.classList.toggle('is-off', !routeOpen);
+    const open = !!house || !!selected || (routeOpen && !routeBox.hidden);
+    sheet.classList.toggle('is-open', open);
+    if (!open) sheet.classList.remove('is-tall');
+    panel.hidden = !house && !selected;
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => root.style.setProperty('--pm-sheet', (sheet.classList.contains('is-open') ? sheet.offsetHeight : 0) + 'px')).observe(sheet);
+  }
+  sheet.addEventListener('transitionend', () => root.style.setProperty('--pm-sheet', (sheet.classList.contains('is-open') ? sheet.offsetHeight : 0) + 'px'));
+  layout();
 
   let noteTimer = 0;
   function flash(text, ms = 4000) {
@@ -331,6 +374,31 @@ export function createPowerMap(opts) {
         onRemove() {},
       };
       map.addControl(ctl, 'top-right');
+    }
+    if (opts.fullscreenButton) {
+      map.addControl({
+        onAdd() {
+          const div = h('div', 'maplibregl-ctrl maplibregl-ctrl-group');
+          const b = h('button', 'pm-fs');
+          b.type = 'button';
+          const paintBtn = () => {
+            b.title = full ? T.fullOff : T.fullOn; b.setAttribute('aria-label', b.title);
+            b.innerHTML = full
+              ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+              : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+          };
+          b.addEventListener('click', () => {
+            full = !full;
+            root.classList.toggle('pm-fixed', full);
+            document.documentElement.classList.toggle('pm-noscroll', full);
+            layout(); paintBtn();
+          });
+          paintBtn();
+          div.append(b);
+          return div;
+        },
+        onRemove() {},
+      }, 'top-right');
     }
     // Until someone moves the map, keep the whole country in view whatever size the map gets.
     map.on('movestart', (e) => { if (e.originalEvent) moved = true; });
@@ -467,6 +535,9 @@ export function createPowerMap(opts) {
       layout: { 'text-field': ['to-string', ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true, 'text-ignore-placement': true },
       paint: { 'text-color': '#141a2b' },
     });
+    map.addSource('me', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'me-accuracy', type: 'fill', source: 'me', paint: { 'fill-color': '#4a90ff', 'fill-opacity': 0.12 } });
+    map.addLayer({ id: 'me-accuracy-edge', type: 'line', source: 'me', paint: { 'line-color': '#4a90ff', 'line-opacity': 0.5, 'line-width': 1 } });
     map.addSource('pick', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({
       id: 'pick', type: 'circle', source: 'pick',
@@ -720,21 +791,40 @@ export function createPowerMap(opts) {
 
   // ---- where am I ----
   let meMarker = null;
+  // "Where am I": the first fix moves the map, then a few seconds of better fixes refine the dot.
+  // The pale circle is how sure the device is (its reported accuracy).
+  let watchId = null, watchStop = 0;
+  function showMe(pos, fly) {
+    const ll = [pos.coords.longitude, pos.coords.latitude];
+    if (!meMarker) {
+      const dot = h('div', 'pm-me');
+      dot.title = T.youAreHere;
+      meMarker = new ml.Marker({ element: dot }).setLngLat(ll).addTo(map);
+    } else meMarker.setLngLat(ll);
+    const src = map.getSource('me');
+    if (src) {
+      const r = Math.min(3000, pos.coords.accuracy || 0), ring = [];
+      const kx = 1 / (111320 * Math.cos(ll[1] * Math.PI / 180)), ky = 1 / 110540;
+      for (let i = 0; i <= 48; i++) { const a = i / 48 * 2 * Math.PI; ring.push([ll[0] + Math.cos(a) * r * kx, ll[1] + Math.sin(a) * r * ky]); }
+      src.setData({ type: 'FeatureCollection', features: r > 15 ? [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: {} }] : [] });
+    }
+    if (fly) { moved = true; map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 16), duration: reduceMotion() ? 0 : 900 }); }
+  }
   function locate() {
     const fallback = () => { flash(T.locateFailed, 6000); if (opts.home) focusRegion(opts.home); };
     if (typeof navigator === 'undefined' || !navigator.geolocation) { fallback(); return; }
     flash(T.locating, 15000);
-    navigator.geolocation.getCurrentPosition((pos) => {
+    if (watchId != null) navigator.geolocation.clearWatch(watchId);
+    let first = true, best = Infinity;
+    watchStop = Date.now() + 30000;
+    watchId = navigator.geolocation.watchPosition((pos) => {
       note.hidden = true;
-      const ll = [pos.coords.longitude, pos.coords.latitude];
-      if (!meMarker) {
-        const dot = h('div', 'pm-me');
-        dot.title = T.youAreHere;
-        meMarker = new ml.Marker({ element: dot }).setLngLat(ll).addTo(map);
-      } else meMarker.setLngLat(ll);
-      moved = true;
-      map.flyTo({ center: ll, zoom: 16, duration: reduceMotion() ? 0 : 900 });
-    }, fallback, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60000 });
+      const acc = pos.coords.accuracy || 9999;
+      if (first || acc < best) { showMe(pos, first || acc < best / 2); best = Math.min(best, acc); first = false; }
+      // Good enough, or time is up: stop asking (it costs battery).
+      if (acc <= 20 || Date.now() > watchStop) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+    }, () => { if (first) fallback(); if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } },
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   }
 
   // ---- address search ----
@@ -1040,7 +1130,16 @@ export function createPowerMap(opts) {
     drawRoute(steps);
     routeBox.replaceChildren();
     routeBox.hidden = !housesBase || (!steps.length && !route.shown);
-    if (routeBox.hidden) return;
+    routeFab.hidden = !full || !steps.length;
+    routeFab.textContent = T.routeTitle + ' · ' + steps.length;
+    routeFab.classList.toggle('is-on', routeOpen);
+    if (routeBox.hidden) { syncSheet(); return; }
+    if (full) {
+      const x = h('button', 'pm-x', '×');
+      x.type = 'button'; x.setAttribute('aria-label', T.close);
+      x.addEventListener('click', () => { routeOpen = false; renderRoute(); syncSheet(); });
+      routeBox.append(x);
+    }
     const head = h('div', 'pm-head');
     head.append(h('h3', null, T.routeTitle + (steps.length ? ' · ' + steps.length : '')));
     routeBox.append(head);
@@ -1092,6 +1191,7 @@ export function createPowerMap(opts) {
     cl.addEventListener('click', () => { route.stops = []; saveRoute(); renderRoute(); if (house) renderPanel(); });
     actions.append(cl);
     routeBox.append(actions);
+    syncSheet();
   }
 
   function renderHouse() {
@@ -1175,6 +1275,7 @@ export function createPowerMap(opts) {
 
   function renderPanel() {
     panel.replaceChildren();
+    syncSheet();
     if (house) { renderHouse(); return; }
     if (!selected) { panel.append(h('p', 'pm-pick', housesBase ? T.pick + ' ' + T.zoomHouses : T.pick)); return; }
     const head = h('div', 'pm-head');
