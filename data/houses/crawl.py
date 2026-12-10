@@ -348,7 +348,8 @@ async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir
         seen.add(addr.key)
         if gate is not None:
             other = gate.get(addr.key)
-            if other is None or other.get("g") or other.get("m") not in ("city", "street"):
+            # Also a house missing from DTEK's list of a street: often the other company serves it.
+            if other is None or other.get("g") or other.get("m") not in ("city", "street", "house"):
                 continue  # not looked up there yet, or found there
         entry = cache.get(addr.key)
         # A found group holds for months; a miss is tried again sooner (the directory or the map
