@@ -202,6 +202,13 @@
     <string name="widget_cards_large">Several places</string>
     <string name="widget_ring">Day ring</string>
     <string name="widget_pill">Pill</string>
+    <string name="widget_route">Route</string>
+    <string name="widget_route_description">Next stops of your route: when you get there and whether there is power</string>
+    <string name="widget_route_empty">Build a route on the map: tap a building → “Add to route”.</string>
+    <string name="widget_route_on">~%1$s · power on</string>
+    <string name="widget_route_off">~%1$s · no power</string>
+    <string name="widget_route_maybe">~%1$s · possible outage</string>
+    <string name="widget_route_unknown">~%1$s</string>
     <string name="widget_text">Text on wallpaper</string>
     <string name="widget_cards_description">Status and countdown to the next change</string>
     <string name="widget_minimal_description">Minimal look in wallpaper colors</string>

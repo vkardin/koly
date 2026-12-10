@@ -223,6 +223,13 @@
     <string name="widget_cards_large">Кілька місць</string>
     <string name="widget_ring">Кільце доби</string>
     <string name="widget_pill">Таблетка</string>
+    <string name="widget_route">Маршрут</string>
+    <string name="widget_route_description">Наступні точки маршруту: коли будете там і чи буде світло</string>
+    <string name="widget_route_empty">Побудуйте маршрут на карті: натисніть будинок → «Додати до маршруту».</string>
+    <string name="widget_route_on">~%1$s · світло буде</string>
+    <string name="widget_route_off">~%1$s · світла не буде</string>
+    <string name="widget_route_maybe">~%1$s · можливе відключення</string>
+    <string name="widget_route_unknown">~%1$s</string>
     <string name="widget_text">Текст на шпалерах</string>
     <string name="widget_cards_description">Статус і відлік до зміни</string>
     <string name="widget_minimal_description">Мінімальний вигляд у кольорах шпалер</string>

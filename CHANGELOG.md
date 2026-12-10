@@ -1,5 +1,9 @@
 # Changelog
 
+## android 1.8.7 — 2026-12-10
+
+- New home screen widget «Route»: the next stop of your courier route, when you get there and whether it will have power then, and the stops after it.
+
 ## android 1.8.6 — 2026-12-10
 
 - Route warnings: if a stop of your route will have no power by the time you get there, the app tells you right away ("You get there ~16:10, but the power goes off at 16:00"), so you can go there first or skip it.
