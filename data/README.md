@@ -1,7 +1,9 @@
 # Koly Ye data
 
 Parsers that turn public outage schedules into the normalized JSON read by the apps.
-Published at `https://vkardin.github.io/koly/v1/` by the `data` workflow.
+Published at `https://vkardin.github.io/koly/v1/` by the `data` workflow. One run collects every
+10 minutes for about five and a half hours (`loop.sh`) and then starts the next run itself, so
+nothing outside GitHub has to stay on. A cron every two hours restarts the chain if it ever breaks.
 
 ```bash
 pip install -r requirements.txt
