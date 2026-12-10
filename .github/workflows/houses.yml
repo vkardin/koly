@@ -11,7 +11,7 @@ on:
     inputs:
       budget:
         description: "Minutes each crawler may run"
-        default: "105"
+        default: "300"
 
 permissions:
   contents: write
@@ -79,7 +79,7 @@ jobs:
           git fetch --depth 1 origin houses-cache && git worktree add ../cache-branch FETCH_HEAD || mkdir -p ../cache-branch
           mkdir -p ../cache-branch/cache
           set -- ${{ matrix.crawlers }}
-          budget=$(( ${{ inputs.budget || 105 }} / $# ))
+          budget=$(( ${{ inputs.budget || 300 }} / $# ))
           for c in "$@"; do
             python -m houses.crawl --buildings ../osm/buildings.tsv.gz --cache ../cache-branch/cache --crawler "$c" --budget "$budget" | tee -a "$GITHUB_STEP_SUMMARY"
           done
@@ -97,8 +97,14 @@ jobs:
             fi
             mkdir -p "$push/cache"
             # Only this job's files: the other jobs push their own.
+            # A computer in Ukraine may have saved answers for the same directory meanwhile
+            # (tools/collect-addresses.ps1): merge, newest answer per address wins.
             for c in ${{ matrix.crawlers }}; do
-              [ -f "cache-branch/cache/$c.json.gz" ] && cp "cache-branch/cache/$c.json.gz" "$push/cache/"
+              [ -f "cache-branch/cache/$c.json.gz" ] || continue
+              if [ -f "$push/cache/$c.json.gz" ]; then
+                (cd data && python -m houses.local --cache ../cache-branch/cache --crawler "$c" --merge "$push/cache/$c.json.gz")
+              fi
+              cp "cache-branch/cache/$c.json.gz" "$push/cache/"
             done
             git -C "$push" add cache
             if git -C "$push" diff --cached --quiet; then exit 0; fi
