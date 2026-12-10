@@ -4,7 +4,7 @@
 
 const TEXT = {
   uk: {
-    collecting: 'Черги будинків тут ще збираються: відомо {p}%. Сірі точки — будинки, чия черга поки невідома.',
+    collecting: 'Черги будинків тут ще збираються: відомо {p}%. Темні будинки з контуром — ті, чия черга поки невідома.',
     noMap: 'Карта не може відобразитися на цьому пристрої (немає WebGL).',
     possible: 'За тижневим графіком можливі відключення: {t}', notice: 'Повідомлення оператора',
     tomorrowOff: 'Завтра без світла: {t}', tomorrowNone: 'Завтра відключень за графіком немає',
@@ -26,7 +26,7 @@ const TEXT = {
     pick: 'Оберіть область на карті, щоб побачити групи.', close: 'Закрити',
   },
   en: {
-    collecting: 'Groups of buildings here are still being collected: {p}% known. Grey dots are buildings whose group is not known yet.',
+    collecting: 'Groups of buildings here are still being collected: {p}% known. Dark outlined buildings are those whose group is not known yet.',
     noMap: 'The map cannot be shown on this device (no WebGL).',
     possible: 'Possible outages by the weekly schedule: {t}', notice: 'Operator notice',
     tomorrowOff: 'Off tomorrow: {t}', tomorrowNone: 'No scheduled outages tomorrow',
@@ -48,7 +48,7 @@ const TEXT = {
     pick: 'Pick a region on the map to see its groups.', close: 'Close',
   },
   ru: {
-    collecting: 'Очереди домов здесь ещё собираются: известно {p}%. Серые точки — дома, чья очередь пока неизвестна.',
+    collecting: 'Очереди домов здесь ещё собираются: известно {p}%. Тёмные дома с контуром — те, чья очередь пока неизвестна.',
     noMap: 'Карта не может отобразиться на этом устройстве (нет WebGL).',
     possible: 'По недельному графику возможны отключения: {t}', notice: 'Сообщение оператора',
     tomorrowOff: 'Завтра без света: {t}', tomorrowNone: 'Завтра отключений по графику нет',
@@ -168,9 +168,12 @@ const STYLES = {
   light: 'https://tiles.openfreemap.org/styles/positron',
 };
 // Buildings: yellow with power, grey without, orange when an outage is possible, dark when unknown.
+// Unknown buildings keep a light outline so they read as buildings, not as part of the basemap.
 const HOUSE_COLORS = {
-  dark: { on: '#ffc94d', maybe: '#ff8a3d', off: '#8c94a6', unknown: '#4a5578', nodata: '#323a52', line: '#0f1422', label: '#e6e9f2', halo: '#0f1422', edge: '#0b0f19' },
-  light: { on: '#f2ad1d', maybe: '#e0701a', off: '#9aa1ae', unknown: '#3b4150', nodata: '#c3c9d8', line: '#ffffff', label: '#141a2b', halo: '#ffffff', edge: '#5b6272' },
+  dark: { on: '#ffc94d', maybe: '#ff8a3d', off: '#a9b0bf', unknown: '#2c3347', unknownEdge: '#6f7896', nodata: '#323a52', line: '#0f1422', label: '#e6e9f2', halo: '#0f1422', edge: '#0b0f19',
+    road: '#3b4255', roadMajor: '#566079', roadLabel: '#c9cede', number: '#10131c', numberDark: '#e6e9f2' },
+  light: { on: '#f2ad1d', maybe: '#e0701a', off: '#8d95a5', unknown: '#e4e7ee', unknownEdge: '#8a91a1', nodata: '#c3c9d8', line: '#ffffff', label: '#141a2b', halo: '#ffffff', edge: '#5b6272',
+    road: '#ffffff', roadMajor: '#f3d9a4', roadLabel: '#3a4152', number: '#141a2b', numberDark: '#141a2b' },
 };
 const SHAPES_FROM = 14; // zoom from which buildings are filled as their outlines
 const UA_BOUNDS = [[22.0, 44.3], [40.3, 52.4]];
@@ -321,11 +324,38 @@ export function createPowerMap(opts) {
     return g.getImageData(0, 0, 8, 8);
   }
 
+  // The stock dark basemap keeps streets and their names very faint; at street level that leaves
+  // nothing to find your way by. Brighten roads and street names, and quiet the basemap's own
+  // buildings, which ours are drawn over.
+  function tuneBasemap() {
+    for (const l of map.getStyle().layers || []) {
+      const sl = l['source-layer'];
+      try {
+        if (l.type === 'line' && sl === 'transportation' && !/rail|ferry|aerialway|pier/.test(l.id)) {
+          const major = /motorway|trunk|primary|secondary/.test(l.id);
+          if (!/casing/.test(l.id)) map.setPaintProperty(l.id, 'line-color', major ? C.roadMajor : C.road);
+        } else if (l.type === 'symbol' && sl === 'transportation_name') {
+          map.setPaintProperty(l.id, 'text-color', C.roadLabel);
+          map.setPaintProperty(l.id, 'text-halo-color', C.halo);
+        }
+        // One name per label: the basemap prints the Latin and the local name together.
+        if (l.type === 'symbol' && (sl === 'transportation_name' || sl === 'place' || sl === 'water_name' || sl === 'poi')) {
+          map.setLayoutProperty(l.id, 'text-field', lang === 'en'
+            ? ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']]
+            : ['coalesce', ['get', 'name:uk'], ['get', 'name']]);
+        } else if (l.type === 'fill' && sl === 'building') {
+          map.setPaintProperty(l.id, 'fill-opacity', 0.35);
+        }
+      } catch { /* a layer the style draws differently: leave it as it is */ }
+    }
+  }
+
   function setupLayers() {
     // Our layers go under the basemap's labels, so street and place names stay readable.
     const firstLabel = (map.getStyle().layers || []).find((l) => l.type === 'symbol');
     const before = firstLabel ? firstLabel.id : undefined;
     map.addImage('pm-hatch', hatch(), { pixelRatio: 1 });
+    tuneBasemap();
     // The basemap style names a few icons its sprite does not have; an empty one keeps the console quiet.
     map.on('styleimagemissing', (e) => {
       if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) });
@@ -360,7 +390,11 @@ export function createPowerMap(opts) {
     map.addLayer({
       id: 'houses-edge', type: 'line', source: 'houses', minzoom: SHAPES_FROM - 0.5,
       filter: ['==', ['geometry-type'], 'Polygon'],
-      paint: { 'line-color': C.edge, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.3, 18, 1.2], 'line-opacity': 0.7 },
+      paint: {
+        'line-color': ['match', ['get', 's'], 'unknown', C.unknownEdge, C.edge],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.4, 18, 1.4],
+        'line-opacity': ['match', ['get', 's'], 'unknown', 0.9, 0.7],
+      },
     }, before);
     map.addLayer({
       id: 'houses', type: 'circle', source: 'houses', minzoom: HOUSES_FROM - 0.5,
@@ -372,6 +406,21 @@ export function createPowerMap(opts) {
         'circle-stroke-color': C.edge,
       },
     }, before);
+    // House numbers on the buildings themselves once there is room for them.
+    map.addLayer({
+      id: 'house-numbers', type: 'symbol', source: 'houses', minzoom: 16,
+      filter: ['==', ['geometry-type'], 'Polygon'],
+      layout: {
+        'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 16, 9.5, 18.5, 13],
+        'text-allow-overlap': false, 'text-padding': 1,
+      },
+      paint: {
+        'text-color': ['match', ['get', 's'], 'unknown', C.numberDark, C.number],
+        'text-halo-color': ['match', ['get', 's'], 'unknown', C.halo, 'rgba(255,255,255,0.35)'],
+        'text-halo-width': 0.8,
+      },
+    });
     map.addSource('pick', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({
       id: 'pick', type: 'circle', source: 'pick',
@@ -506,7 +555,7 @@ export function createPowerMap(opts) {
           ring.push(ring[0]);
           geometry = { type: 'Polygon', coordinates: [ring] };
         } else geometry = { type: 'Point', coordinates: toLonLat(t.xs[i], t.ys[i]) };
-        feats.push({ type: 'Feature', geometry, properties: { k: t.key, i, s } });
+        feats.push({ type: 'Feature', geometry, properties: { k: t.key, i, s, n: t.n[i] } });
       }
     }
     return { type: 'FeatureCollection', features: feats };
