@@ -58,7 +58,7 @@ def main() -> int:
         items.append({"city": city, "street": street, "region": region, "groups": [group], "issue": number, "at": date.today().isoformat()})
         data["streets"] = sorted(items, key=lambda o: (o["city"], o["street"]))
         OVERRIDES.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        print(f"Принято для всей улицы {street} ({city}): группа {group}. Дома окрасятся после пересборки, обычно за полчаса.")
+        print(f"Принято для улицы {street} ({city}): группа {group} для домов, чья очередь неизвестна. Дома окрасятся после пересборки, обычно за полчаса.")
         return 0
     # One answer per building: a newer report replaces an older one at the same spot.
     items = [o for o in data["items"] if abs(o["lat"] - lat) > 2e-5 or abs(o["lon"] - lon) > 2e-5]

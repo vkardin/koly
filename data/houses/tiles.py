@@ -132,8 +132,10 @@ def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
         x, y = project(lon, lat)
         key = (math.floor(x / TILE), math.floor(y / TILE))
         # An approved report wins over the directory: someone who lives there said so.
-        found = (_override_for(overrides, x, y) or streets_set.get((addr.city.casefold(), addr.street.casefold()))
-                 or _groups_for(addr, caches))
+        # A confirmed building wins; a confirmed street only fills buildings the directory has no group for
+        # (long streets are often split between groups).
+        found = (_override_for(overrides, x, y) or _groups_for(addr, caches)
+                 or streets_set.get((addr.city.casefold(), addr.street.casefold())))
         tiles[key].append((x, y, addr, found, shape))
         coverage[addr.region]["houses"] += 1
         by_city[(addr.region, addr.city)][0] += 1
