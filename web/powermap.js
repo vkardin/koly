@@ -28,6 +28,7 @@ const TEXT = {
     onUntil: 'Світло є до {t}', offUntil: 'Світла немає, з’явиться о {t}', maybeUntil: 'Можливе відключення до {t}',
     onAllDay: 'Світло є, відключень за графіком далі немає', offNoEnd: 'Світла немає, кінець ще не опубліковано',
     dayToday: 'Сьогодні', dayTomorrow: 'Завтра',
+    repOpen: 'Черга неправильна?', repTitle: 'Повідомити про неправильну чергу', repRight: 'Правильна черга', repUnknown: 'не знаю', repComment: 'Коментар (необов’язково)', repSend: 'Надіслати', repSending: 'Надсилаю…', repDone: 'Дякуємо! Заявку №{n} отримано, перевіримо.', repFail: 'Не вдалося надіслати. Спробуйте пізніше.', repNeed: 'Оберіть правильну чергу або напишіть коментар.',
     covTown: '{c}: черга відома для {p}% будинків', covRegion: 'Будинки з відомою чергою: {p}%', covTowns: 'По містах',
     soonOff: 'скоро вимкнуть', soonOn: 'скоро увімкнуть', lookTitle: 'Вигляд карти', lookPalette: 'Кольори будинків',
     palStandard: 'Стандартні', palContrast: 'Контрастні (зелений/червоний)', palColorblind: 'Для людей з порушенням кольоросприйняття', palCustom: 'Свої кольори',
@@ -64,6 +65,7 @@ const TEXT = {
     onUntil: 'Power on until {t}', offUntil: 'No power, back at {t}', maybeUntil: 'Possible outage until {t}',
     onAllDay: 'Power on, no more scheduled outages', offNoEnd: 'No power, the end is not published yet',
     dayToday: 'Today', dayTomorrow: 'Tomorrow',
+    repOpen: 'Wrong group?', repTitle: 'Report a wrong group', repRight: 'The right group', repUnknown: 'not sure', repComment: 'Comment (optional)', repSend: 'Send', repSending: 'Sending…', repDone: 'Thank you! Report #{n} received, we will check it.', repFail: 'Could not send. Please try later.', repNeed: 'Pick the right group or write a comment.',
     covTown: '{c}: group known for {p}% of buildings', covRegion: 'Buildings with a known group: {p}%', covTowns: 'By town',
     soonOff: 'off soon', soonOn: 'on soon', lookTitle: 'Map look', lookPalette: 'Building colours',
     palStandard: 'Standard', palContrast: 'High contrast (green/red)', palColorblind: 'Colour-blind friendly', palCustom: 'My own colours',
@@ -100,6 +102,7 @@ const TEXT = {
     onUntil: 'Свет есть до {t}', offUntil: 'Света нет, появится в {t}', maybeUntil: 'Возможно отключение до {t}',
     onAllDay: 'Свет есть, отключений по графику дальше нет', offNoEnd: 'Света нет, конец ещё не опубликован',
     dayToday: 'Сегодня', dayTomorrow: 'Завтра',
+    repOpen: 'Очередь неверная?', repTitle: 'Сообщить о неверной очереди', repRight: 'Правильная очередь', repUnknown: 'не знаю', repComment: 'Комментарий (необязательно)', repSend: 'Отправить', repSending: 'Отправляю…', repDone: 'Спасибо! Заявка №{n} получена, проверим.', repFail: 'Не удалось отправить. Попробуйте позже.', repNeed: 'Выберите правильную очередь или напишите комментарий.',
     covTown: '{c}: очередь известна для {p}% домов', covRegion: 'Дома с известной очередью: {p}%', covTowns: 'По городам',
     soonOff: 'скоро выключат', soonOn: 'скоро включат', lookTitle: 'Вид карты', lookPalette: 'Цвета домов',
     palStandard: 'Стандартные', palContrast: 'Контрастные (зелёный/красный)', palColorblind: 'Для людей с нарушением цветовосприятия', palCustom: 'Свои цвета',
@@ -229,6 +232,8 @@ const PALETTES = {
 };
 const STATES = ['on', 'soonOff', 'off', 'soonOn', 'maybe', 'unknown'];
 const LOOK_KEY = 'koly-map-look';
+// "Wrong group" reports go here and become issues in the repository (tools/reports-worker).
+const REPORT_URL = 'https://koly-reports.skirchak-vlad.workers.dev/report';
 const SHAPES_FROM = 14; // zoom from which buildings are filled as their outlines
 const UA_BOUNDS = [[22.0, 44.3], [40.3, 52.4]];
 const HOUSES_FROM = 11.5; // zoom from which buildings are drawn
@@ -1368,6 +1373,57 @@ export function createPowerMap(opts) {
     syncSheet();
   }
 
+  // ---- "wrong group" report from a building's card ----
+  function reportForm(hs) {
+    const box = h('div', 'pm-report');
+    const open = h('button', 'pm-link', T.repOpen);
+    open.type = 'button';
+    box.append(open);
+    open.addEventListener('click', () => {
+      box.replaceChildren(h('p', 'pm-hg', T.repTitle));
+      // Groups to pick from: those of the building's region and of other operators in the same area.
+      const ids = [hs.region, ...((index && index.regions) || []).filter((e) => e.area && (e.area === hs.region || e.id === hs.region)).map((e) => e.id)]
+        .filter((v, i, a) => v && a.indexOf(v) === i);
+      const sel = h('select');
+      const none = h('option', null, T.repUnknown); none.value = ''; sel.append(none);
+      for (const id of ids.length ? ids : [hs.region]) {
+        const f = files[id];
+        const day = f && (f.days || [])[0];
+        const groups = day ? Object.keys(day.groups).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : [];
+        if (!groups.length) continue;
+        const og = h('optgroup'); og.label = nameOf(id);
+        for (const g of groups) { const o = h('option', null, g); o.value = id + '|' + g; og.append(o); }
+        sel.append(og);
+      }
+      const selRow = h('label', 'pm-route-opts'); selRow.append(h('span', null, T.repRight), sel);
+      const ta = h('textarea'); ta.rows = 2; ta.maxLength = 500; ta.placeholder = T.repComment; ta.setAttribute('aria-label', T.repComment);
+      const send = h('button', 'pm-add', T.repSend); send.type = 'button';
+      const msg = h('p', 'pm-sum');
+      send.addEventListener('click', async () => {
+        const [rid, grp] = sel.value ? sel.value.split('|') : [hs.region, ''];
+        if (!grp && !ta.value.trim()) { msg.textContent = T.repNeed; return; }
+        send.disabled = true; send.textContent = T.repSending; msg.textContent = '';
+        try {
+          const r = await fetch(opts.reportUrl || REPORT_URL, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              address: [hs.street, hs.number, hs.city].filter(Boolean).join(', '), region: rid || hs.region,
+              shown: hs.groups.join(', '), actual: grp, comment: ta.value.trim(), lon: hs.lon, lat: hs.lat,
+              app: opts.appName || (typeof location !== 'undefined' ? location.host : 'map'),
+            }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || !j.ok) throw new Error(String(r.status));
+          box.replaceChildren(h('p', 'pm-sum', fill(T.repDone, { n: j.number })));
+        } catch {
+          send.disabled = false; send.textContent = T.repSend; msg.textContent = T.repFail;
+        }
+      });
+      box.append(selRow, ta, send, msg);
+    });
+    return box;
+  }
+
   function renderHouse() {
     const head = h('div', 'pm-head');
     const addr = [house.street, house.number].filter(Boolean).join(', ');
@@ -1389,6 +1445,7 @@ export function createPowerMap(opts) {
         toRoute.addEventListener('click', () => { addStop(house); toRoute.disabled = true; toRoute.textContent = T.routeAdded; });
         panel.append(toRoute);
       }
+      panel.append(reportForm(house));
       return;
     }
     const file = files[house.region];
@@ -1433,7 +1490,7 @@ export function createPowerMap(opts) {
     toRoute.disabled = inRoute(house);
     toRoute.addEventListener('click', () => { addStop(house); toRoute.disabled = true; toRoute.textContent = T.routeAdded; });
     actions.append(toRoute);
-    panel.append(actions);
+    panel.append(actions, reportForm(house));
     if (opts.onAddPlace && house.groups.length) {
       const add = h('button', 'pm-add pm-add-2', T.addPlace);
       add.type = 'button';

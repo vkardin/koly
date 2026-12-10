@@ -340,6 +340,7 @@ function mountMap() {
         theme: mapTheme(),
         lang: settings.lang,
         housesBase: DATA_BASE_URL + "houses/",
+        appName: "windows widget",
         home: mainPlace()?.regionId ?? null,
         // A building picked on the map becomes a place, with its region and group.
         onAddPlace: ({ regionId, group, label }) => {
