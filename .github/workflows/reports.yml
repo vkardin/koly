@@ -15,8 +15,10 @@ permissions:
   issues: write
   actions: write
 
+# One run per report at a time; different reports run side by side (the save retries on a race).
+# A single shared group would drop all but one waiting run when several are approved quickly.
 concurrency:
-  group: reports
+  group: reports-${{ github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
@@ -54,7 +56,7 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit 0
       - name: Save, rebuild the map, close the report
-        if: steps.apply.outputs.code == '0'
+        if: steps.open.outputs.state == 'OPEN' && steps.apply.outputs.code == '0'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MSG: ${{ steps.apply.outputs.msg }}
@@ -63,8 +65,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/houses/overrides.json
-          git commit -q -m "houses: group from report #$NUMBER"
-          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+          # Already there (the same answer twice): nothing to save, the report still gets closed.
+          if ! git diff --cached --quiet; then
+            git commit -q -m "houses: group from report #$NUMBER"
+            for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep $((i * 4)); done
+          fi
           gh workflow run houses.yml --repo "$GITHUB_REPOSITORY" -f tiles_only=true
           gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "$MSG"
           gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY" --reason completed
