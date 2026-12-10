@@ -406,7 +406,10 @@ async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir
                     # YASNO's firewall refuses some searches outright ("Чайна" in Kryvyi Rih, every time)
                     # and then shuts the door on the whole connection for a while. Skip that street for
                     # a month and wait the ban out instead of hammering it.
-                    cache[addr.key] = {"m": "refused", "t": today.isoformat(), "v": MATCHER}
+                    # The whole street, saved: a restart must not walk into the same refusal house by house.
+                    for other in todo:
+                        if other.city == addr.city and other.street == addr.street:
+                            cache[other.key] = {"m": "refused", "t": today.isoformat(), "v": MATCHER}
                     dead_streets[(addr.city, addr.street)] = "refused"
                     stats["refused"] += 1
                     bans += 1
