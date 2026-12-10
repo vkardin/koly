@@ -17,6 +17,8 @@ from pathlib import Path
 
 OVERRIDES = Path(__file__).resolve().parent / "overrides.json"
 APPROVE = re.compile(r"^\s*(?:ok|ок|\+|так|да|yes)\b\s*([0-9]{1,4}\.[0-9]{1,2})?", re.I)
+# "the whole street", in the approving answer or ticked in the report form
+WHOLE_STREET = re.compile(r"вулиц|улиц|street", re.I)
 GROUP = re.compile(r"^[0-9]{1,4}\.[0-9]{1,2}$")
 
 
@@ -44,6 +46,20 @@ def main() -> int:
         return 1
     lat, lon = float(where[1]), float(where[2])
     data = json.loads(OVERRIDES.read_text(encoding="utf-8")) if OVERRIDES.exists() else {"v": 1, "items": []}
+    report_text = body.split("**Where:**", 1)[-1]
+    if WHOLE_STREET.search(comment or "") or re.search(r"\[(?:whole street|у?ся вулиця|вся улица)\]", report_text, re.I):
+        # "Street, number, town" as the apps send it.
+        parts = [p.strip() for p in field(body, "Address").split(",")]
+        if len(parts) < 3:
+            print("Не удалось понять улицу из адреса. Ответьте ok 4.1, чтобы записать только этот дом.")
+            return 1
+        city, street = parts[-1], ", ".join(parts[:-2])
+        items = [o for o in data.get("streets", []) if (o["city"].casefold(), o["street"].casefold()) != (city.casefold(), street.casefold())]
+        items.append({"city": city, "street": street, "region": region, "groups": [group], "issue": number, "at": date.today().isoformat()})
+        data["streets"] = sorted(items, key=lambda o: (o["city"], o["street"]))
+        OVERRIDES.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"Принято для всей улицы {street} ({city}): группа {group}. Дома окрасятся после пересборки, обычно за полчаса.")
+        return 0
     # One answer per building: a newer report replaces an older one at the same spot.
     items = [o for o in data["items"] if abs(o["lat"] - lat) > 2e-5 or abs(o["lon"] - lon) > 2e-5]
     items.append({"lat": lat, "lon": lon, "region": region, "groups": [group], "issue": number, "at": date.today().isoformat()})

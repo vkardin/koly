@@ -1,5 +1,13 @@
 # Changelog
 
+## android 1.8.11 — 2026-12-10
+
+- "Wrong group?": tick "the whole street is in this group" and one report fixes the whole street.
+
+## desktop 1.8.11 — 2026-12-10
+
+- "Wrong group?": one report can fix a whole street.
+
 ## android 1.8.10 — 2026-12-10
 
 - Map opens where you left it; the very first time, at your location.
