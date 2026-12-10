@@ -12,12 +12,17 @@ on:
       budget:
         description: "Minutes each crawler may run"
         default: "300"
+      tiles_only:
+        description: "Only rebuild the map (after an approved report)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: houses
+  # A map-only rebuild must not wait hours behind a running crawl.
+  group: houses-${{ inputs.tiles_only && 'tiles' || 'crawl' }}
   cancel-in-progress: false
 
 env:
@@ -52,6 +57,7 @@ jobs:
 
   crawl:
     needs: osm
+    if: ${{ !inputs.tiles_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
