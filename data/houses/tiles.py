@@ -33,6 +33,7 @@ log = logging.getLogger("koly.houses.tiles")
 LON0, LAT0, K = 22.0, 52.5, 82.0
 COS = math.cos(math.radians(48.4))
 TILE = 8  # map units per tile side
+CITY_MIN = 300  # towns smaller than this are not listed in the coverage by town
 Q = 1024  # building positions: 1/Q of a unit (~1.3 m)
 QR = 256  # street vertices: 1/QR of a unit (~5 m)
 
@@ -89,6 +90,7 @@ def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
     covered = {c.region for c in CRAWLERS.values()}
     tiles: dict[tuple[int, int], list] = defaultdict(list)
     coverage: dict[str, dict[str, int]] = defaultdict(lambda: {"houses": 0, "withGroup": 0})
+    by_city: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     for addr, lon, lat, shape in read_buildings(osm / "buildings.tsv.gz", shapes=True):
         if addr.region not in covered:
             continue
@@ -97,8 +99,10 @@ def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
         found = _groups_for(addr, caches)
         tiles[key].append((x, y, addr, found, shape))
         coverage[addr.region]["houses"] += 1
+        by_city[(addr.region, addr.city)][0] += 1
         if found:
             coverage[addr.region]["withGroup"] += 1
+            by_city[(addr.region, addr.city)][1] += 1
 
     roads: dict[tuple[int, int], list] = defaultdict(list)
     with gzip.open(osm / "roads.tsv.gz", "rt", encoding="utf-8") as f:
@@ -181,6 +185,9 @@ def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
         "streets": "streets.json",
         "tiles": {f"{tx}_{ty}": len(h) for (tx, ty), h in sorted(tiles.items())},
         "coverage": {r: coverage[r] for r in sorted(coverage)},
+        # Per town with at least CITY_MIN buildings: [buildings, with a known group].
+        "cities": {r: {c: v for (rr, c), v in sorted(by_city.items()) if rr == r and v[0] >= CITY_MIN}
+                   for r in sorted(coverage)},
     }
     region_list = sorted({r for r, _, _ in street_tiles})
     items = sorted(street_tiles.items(), key=lambda kv: -sum(kv[1].values()))

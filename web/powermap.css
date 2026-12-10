@@ -188,3 +188,14 @@ html.pm-noscroll,html.pm-noscroll body{overflow:hidden}
 .pm-custom{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:10px 0}
 .pm-custom-row{display:flex;align-items:center;gap:8px;font-size:13.5px}
 .pm-custom-row input{width:36px;height:28px;padding:0;border:1px solid var(--pm-line);border-radius:8px;background:none;cursor:pointer}
+
+/* How much of the town in view has a known group */
+.pm-cov{position:absolute;left:10px;top:10px;z-index:2;padding:6px 11px;border-radius:999px;font-size:12.5px;background:color-mix(in srgb,var(--pm-card2) 92%,transparent);border:1px solid var(--pm-line);color:var(--pm-text);pointer-events:none}
+.pm-cov[hidden]{display:none}
+.pm-full .pm-cov{top:68px}
+.pm-full .pm-route-fab:not([hidden]) ~ .pm-cov,.pm-full .pm-cov:has(~ .pm-route-fab:not([hidden])){top:112px}
+.pm-cov-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px;font-size:13px}
+.pm-cov-list li{display:grid;grid-template-columns:minmax(90px,1fr) 2fr 40px;align-items:center;gap:8px}
+.pm-cov-list b{text-align:right;font-weight:600}
+.pm-cov-bar{height:6px;border-radius:3px;background:var(--pm-line);overflow:hidden}
+.pm-cov-bar i{display:block;height:100%;background:var(--pm-h-on)}
