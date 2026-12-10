@@ -24,6 +24,10 @@ declare module "@web/powermap.js" {
     housesBase?: string;
     /** Region to show when "Where am I" cannot get the location. */
     home?: string | null;
+    /** Shown in "wrong group" reports: which app sent it. */
+    appName?: string;
+    /** Where "wrong group" reports are sent. */
+    reportUrl?: string;
     /** "full": the map fills its host, panels open as a sheet from the bottom. */
     layout?: "full" | "stacked";
     /** A button on the map that switches the full layout over the whole page. */

@@ -1,5 +1,13 @@
 # Changelog
 
+## android 1.8.4 — 2026-12-10
+
+- Map: "Wrong group?" in a building's card. Pick the right group (or say you are not sure and leave a comment) and send: the report reaches us with the address and the spot on the map, and the building gets fixed.
+
+## desktop 1.8.4 — 2026-12-10
+
+- The same "Wrong group?" report in the widget's map.
+
 ## android 1.8.3 — 2026-12-10
 
 - Map: a label shows how many buildings of the town in view already have a known group ("Kryvyi Rih: group known for 52% of buildings"), and a region's card lists it for its largest towns.

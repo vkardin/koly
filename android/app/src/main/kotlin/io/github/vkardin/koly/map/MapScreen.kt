@@ -156,6 +156,8 @@ private fun page(
         .pm-lg-occ::before{background:repeating-linear-gradient(45deg,#d5d9e3 0 3px,#b4bbcb 3px 5px)}
     """
     val theme = if (dark) "dark" else "light"
+    val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+        ?.filter { it.isLetterOrDigit() || it == '.' || it == '-' }.orEmpty()
     return """<!doctype html><html lang="$lang"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>
@@ -173,7 +175,7 @@ $light
 ${asset(context, "powermap.js")}
 const regions = ${asset(context, "ua-regions.json")};
 const map = createPowerMap({
-  regions, lang: document.documentElement.lang, theme: '$theme', layout: 'full',
+  regions, lang: document.documentElement.lang, theme: '$theme', layout: 'full', appName: 'android $version',
   housesBase: '${DATA_BASE}houses/', home: $homeJs,
   onAddPlace: (p) => window.KolyApp ? KolyApp.addPlace(p.regionId, p.group, p.label) : false,
 });
