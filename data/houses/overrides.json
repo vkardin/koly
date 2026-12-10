@@ -1,1 +1,15 @@
-{"v": 1, "items": []}
+{
+ "v": 1,
+ "items": [
+  {
+   "lat": 47.95682,
+   "lon": 33.43726,
+   "region": "dnipropetrovsk",
+   "groups": [
+    "4.1"
+   ],
+   "issue": 95,
+   "at": "2026-12-10"
+  }
+ ]
+}
