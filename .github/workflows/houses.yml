@@ -87,8 +87,22 @@ jobs:
           set -- ${{ matrix.crawlers }}
           budget=$(( ${{ inputs.budget || 300 }} / $# ))
           for c in "$@"; do
-            python -m houses.crawl --buildings ../osm/buildings.tsv.gz --cache ../cache-branch/cache --crawler "$c" --budget "$budget" | tee -a "$GITHUB_STEP_SUMMARY"
+            python -m houses.crawl --buildings ../osm/buildings.tsv.gz --cache ../cache-branch/cache --crawler "$c" --budget "$budget" | tee -a "$GITHUB_STEP_SUMMARY" | tail -1 > "$RUNNER_TEMP/summary-$c.json"
+            # Time ran out with addresses left (and the directory kept answering): ask for another run.
+            python - "$RUNNER_TEMP/summary-$c.json" <<'EOF' && echo "$c" >> "$RUNNER_TEMP/more.txt" || true
+          import json, sys
+          s = json.load(open(sys.argv[1]))
+          done = sum(s.get("run", {}).values())
+          bad = s.get("run", {}).get("error", 0) + s.get("run", {}).get("refused", 0)
+          sys.exit(0 if done < s.get("todo", 0) and done >= 1000 and bad < 50 else 1)
+          EOF
           done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: more-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/more.txt
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Save what was found
         run: |
           git config user.name "github-actions[bot]"
@@ -170,3 +184,28 @@ jobs:
                 commit -q -m "data: update house map" || exit 0
           done
           exit 1
+
+  # GitHub fires the two-hourly schedule late and often skips it: while there are addresses
+  # left, each run starts the next one itself, so a region is done in a day or two, not a week.
+  again:
+    needs: [crawl, tiles]
+    if: ${{ always() && !inputs.tiles_only && needs.crawl.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: more-*
+          path: more
+          merge-multiple: true
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -s more/more.txt ]; then
+            echo "Addresses left for: $(sort -u more/more.txt | tr '\n' ' ')"
+            gh workflow run houses.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.ref_name }}"
+          else
+            echo "Nothing left to look up."
+          fi
