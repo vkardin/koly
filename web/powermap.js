@@ -31,6 +31,7 @@ const TEXT = {
     offTitle: 'Офлайн', offHint: 'Збережіть місто, щоб карта, будинки і графіки працювали без інтернету. Наблизьте карту до потрібного міста і натисніть кнопку.', offSave: 'Зберегти те, що на екрані', offSaving: 'Зберігаю: {n} з {t}', offSaved: 'Збережено: {name}', offTooBig: 'Забагато для збереження: наблизьте карту до одного міста.', offDelete: 'Видалити', offFailed: 'Не все вдалося зберегти, спробуйте ще раз.', offNone: 'Недоступно на цьому пристрої.', offArea: 'Область на екрані',
     routeDone: 'Позначити відвіданим', routeUndo: 'Повернути в маршрут', routeDoneWord: 'відвідано',
     repStreet: 'Уся вулиця в цій черзі',
+    estLine: 'Імовірно: так у всіх сусідніх будинків. Не так? Повідомте нижче.', estLegend: 'за сусідами', covEst: '{c}: черга відома для {p}% будинків, ще {e}% — за сусідами',
     repOpen: 'Черга неправильна?', repTitle: 'Повідомити про неправильну чергу', repRight: 'Правильна черга', repUnknown: 'не знаю', repComment: 'Коментар (необов’язково)', repSend: 'Надіслати', repSending: 'Надсилаю…', repDone: 'Дякуємо! Заявку №{n} отримано, перевіримо.', repFail: 'Не вдалося надіслати. Спробуйте пізніше.', repNeed: 'Оберіть правильну чергу або напишіть коментар.',
     covTown: '{c}: черга відома для {p}% будинків', covRegion: 'Будинки з відомою чергою: {p}%', covTowns: 'По містах',
     soonOff: 'скоро вимкнуть', soonOn: 'скоро увімкнуть', lookTitle: 'Вигляд карти', lookPalette: 'Кольори будинків',
@@ -71,6 +72,7 @@ const TEXT = {
     offTitle: 'Offline', offHint: 'Save a town so the map, buildings and schedules work without internet. Zoom the map to the town and press the button.', offSave: 'Save what is on screen', offSaving: 'Saving: {n} of {t}', offSaved: 'Saved: {name}', offTooBig: 'Too much to save: zoom in to one town.', offDelete: 'Delete', offFailed: 'Not everything could be saved, try again.', offNone: 'Not available on this device.', offArea: 'Area on screen',
     routeDone: 'Mark as visited', routeUndo: 'Back into the route', routeDoneWord: 'visited',
     repStreet: 'The whole street is in this group',
+    estLine: 'Likely: all neighbouring buildings have it. Not right? Tell us below.', estLegend: 'from neighbours', covEst: '{c}: group known for {p}% of buildings, {e}% more from neighbours',
     repOpen: 'Wrong group?', repTitle: 'Report a wrong group', repRight: 'The right group', repUnknown: 'not sure', repComment: 'Comment (optional)', repSend: 'Send', repSending: 'Sending…', repDone: 'Thank you! Report #{n} received, we will check it.', repFail: 'Could not send. Please try later.', repNeed: 'Pick the right group or write a comment.',
     covTown: '{c}: group known for {p}% of buildings', covRegion: 'Buildings with a known group: {p}%', covTowns: 'By town',
     soonOff: 'off soon', soonOn: 'on soon', lookTitle: 'Map look', lookPalette: 'Building colours',
@@ -111,6 +113,7 @@ const TEXT = {
     offTitle: 'Офлайн', offHint: 'Сохраните город, чтобы карта, дома и графики работали без интернета. Приблизьте карту к нужному городу и нажмите кнопку.', offSave: 'Сохранить то, что на экране', offSaving: 'Сохраняю: {n} из {t}', offSaved: 'Сохранено: {name}', offTooBig: 'Слишком много для сохранения: приблизьте карту к одному городу.', offDelete: 'Удалить', offFailed: 'Не всё удалось сохранить, попробуйте ещё раз.', offNone: 'Недоступно на этом устройстве.', offArea: 'Область на экране',
     routeDone: 'Отметить посещённым', routeUndo: 'Вернуть в маршрут', routeDoneWord: 'посещено',
     repStreet: 'Вся улица в этой очереди',
+    estLine: 'Вероятно: так у всех соседних домов. Не так? Сообщите ниже.', estLegend: 'по соседям', covEst: '{c}: очередь известна для {p}% домов, ещё {e}% — по соседям',
     repOpen: 'Очередь неверная?', repTitle: 'Сообщить о неверной очереди', repRight: 'Правильная очередь', repUnknown: 'не знаю', repComment: 'Комментарий (необязательно)', repSend: 'Отправить', repSending: 'Отправляю…', repDone: 'Спасибо! Заявка №{n} получена, проверим.', repFail: 'Не удалось отправить. Попробуйте позже.', repNeed: 'Выберите правильную очередь или напишите комментарий.',
     covTown: '{c}: очередь известна для {p}% домов', covRegion: 'Дома с известной очередью: {p}%', covTowns: 'По городам',
     soonOff: 'скоро выключат', soonOn: 'скоро включат', lookTitle: 'Вид карты', lookPalette: 'Цвета домов',
@@ -349,11 +352,12 @@ export function createPowerMap(opts) {
   function paintLegend() {
     const P = colors();
     lgHouses.replaceChildren(h('span', 'pm-hl', T.legendHouses));
-    const items = [['on', T.legendOn], ...(look.soon ? [['soonOff', T.soonOff]] : []), ['off', T.legendOff], ...(look.soon ? [['soonOn', T.soonOn]] : []), ['maybe', T.maybe], ['unknown', T.legendUnknown]];
+    const items = [['on', T.legendOn], ...(look.soon ? [['soonOff', T.soonOff]] : []), ['off', T.legendOff], ...(look.soon ? [['soonOn', T.soonOn]] : []), ['maybe', T.maybe], ['est', T.estLegend], ['unknown', T.legendUnknown]];
     for (const [k, text] of items) {
       const it = h('span', 'pm-hl pm-hl-x', text);
-      it.style.setProperty('--sw', P[k]);
+      it.style.setProperty('--sw', k === 'est' ? P.on : P[k]);
       if (k === 'unknown') it.classList.add('pm-hl-unknown');
+      if (k === 'est') it.classList.add('pm-hl-est');
       lgHouses.append(it);
     }
   }
@@ -618,6 +622,12 @@ export function createPowerMap(opts) {
       filter: ['==', ['geometry-type'], 'Polygon'],
       paint: { 'fill-color': houseColor, 'fill-opacity': 0.92 },
     }, before);
+    // Inferred from the neighbours: the same colour, striped, so it never passes for a known group.
+    map.addLayer({
+      id: 'houses-est', type: 'fill', source: 'houses', minzoom: SHAPES_FROM - 0.5,
+      filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['==', ['get', 'e'], 1]],
+      paint: { 'fill-pattern': 'pm-hatch', 'fill-opacity': 0.55 },
+    }, before);
     map.addLayer({
       id: 'houses-edge', type: 'line', source: 'houses', minzoom: SHAPES_FROM - 0.5,
       filter: ['==', ['geometry-type'], 'Polygon'],
@@ -726,7 +736,7 @@ export function createPowerMap(opts) {
     const xs = new Float64Array(n), ys = new Float64Array(n);
     let x = 0, y = 0;
     for (let i = 0; i < n; i++) { x += t.x[i]; y += t.y[i]; xs[i] = ox + x / q; ys[i] = oy + y / q; }
-    return { ...t, xs, ys, key: t.tile[0] + '_' + t.tile[1], used: Date.now() };
+    return { ...t, xs, ys, est: new Set(t.e || []), key: t.tile[0] + '_' + t.tile[1], used: Date.now() };
   }
   async function loadTile(key) {
     let t = tiles.get(key);
@@ -764,7 +774,7 @@ export function createPowerMap(opts) {
     const set = gi >= 0 ? t.groups[gi] : null;
     const [lon, lat] = toLonLat(t.xs[i], t.ys[i]);
     return { x: t.xs[i], y: t.ys[i], lon, lat, city: t.cities[t.c[i]], street: t.streets[t.s[i]], number: t.n[i],
-      region: set ? t.regions[set[0]] : null, groups: set ? set.slice(1) : [] };
+      region: set ? t.regions[set[0]] : null, groups: set ? set.slice(1) : [], est: !!(t.est && t.est.has(i)) };
   }
   // State of each group at the moment on the map.
   // Combined state of several groups at a minute of a day (off wins, then maybe).
@@ -831,7 +841,7 @@ export function createPowerMap(opts) {
           ring.push(ring[0]);
           geometry = { type: 'Polygon', coordinates: [ring] };
         } else geometry = { type: 'Point', coordinates: toLonLat(t.xs[i], t.ys[i]) };
-        feats.push({ type: 'Feature', geometry, properties: { k: t.key, i, s, n: t.n[i] } });
+        feats.push({ type: 'Feature', geometry, properties: { k: t.key, i, s, n: t.n[i], e: t.est && t.est.has(i) ? 1 : 0 } });
       }
     }
     return { type: 'FeatureCollection', features: feats };
@@ -897,7 +907,9 @@ export function createPowerMap(opts) {
     }
     if (!v[0]) { cov.hidden = true; return; }
     const name = city ? city.charAt(0).toUpperCase() + city.slice(1) : nameOf(region);
-    cov.textContent = fill(T.covTown, { c: name, p: Math.round(v[1] / v[0] * 100) });
+    cov.textContent = v[2]
+      ? fill(T.covEst, { c: name, p: Math.round(v[1] / v[0] * 100), e: Math.round(v[2] / v[0] * 100) })
+      : fill(T.covTown, { c: name, p: Math.round(v[1] / v[0] * 100) });
     cov.hidden = false;
   }
   function pick(hit) {
@@ -1841,6 +1853,7 @@ export function createPowerMap(opts) {
     const file = files[house.region];
     const g = house.groups.join(', ');
     panel.append(h('p', 'pm-hg', fill(house.groups.length > 1 ? T.houseGroups : T.houseGroup, { g })));
+    if (house.est) panel.append(h('p', 'pm-est', T.estLine));
     const now = viewNow();
     const day = file && (file.days || []).find((d) => d.date === now.date);
     const fc = forecastLine(house, at || new Date());

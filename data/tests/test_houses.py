@@ -136,3 +136,18 @@ def test_word_ordinals_kind_fallback_and_feeds():
     # A building with two feeds: the first one; an exact number still wins.
     assert best([C(label="11 ввод 2"), C(label="11 ввод 1")], "11", house=True).label == "11 ввод 1"
     assert best([C(label="11"), C(label="11 ввод 2")], "11", house=True).label == "11"
+
+
+def test_infer_from_unanimous_neighbours_only():
+    from collections import namedtuple
+
+    from houses.tiles import infer_from_neighbours
+
+    A = namedtuple("A", "city street region")
+    g41, g82 = ("dnipropetrovsk", ("4.1",)), ("dnipropetrovsk", ("8.2",))
+    same = [(i * 0.02, 0.0, A("КР", "Вул", ""), g41, None) for i in range(4)]
+    tiles = {(0, 0): same + [(0.1, 0.0, A("КР", "Вул", ""), None, None)]}
+    assert infer_from_neighbours(tiles) == {(0.1, 0.0): g41}
+    # Neighbours split between groups: no guess.
+    split = same[:2] + [(0.04, 0.0, A("КР", "Вул", ""), g82, None), (0.06, 0.0, A("КР", "Вул", ""), g82, None)]
+    assert infer_from_neighbours({(0, 0): split + [(0.1, 0.0, A("КР", "Вул", ""), None, None)]}) == {}
