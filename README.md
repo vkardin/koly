@@ -20,8 +20,8 @@ English · <a href="README.uk.md">Українська</a> · <a href="README.ru
 
 ## Download
 
-- **Windows widget:** [koly-widget-1.8.11-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v1.8.12/koly-widget-1.8.12-setup.exe), Windows 10 and 11. Installs for the current user, no admin rights needed.
-- **Android app:** [koly-1.8.11.apk](https://github.com/vkardin/koly/releases/download/android-v1.8.11/koly-1.8.11.apk), Android 8.0 and newer. The first time, Android asks you to allow installs from your browser or file manager.
+- **Windows widget:** [koly-widget-1.8.11-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v1.9.0/koly-widget-1.9.0-setup.exe), Windows 10 and 11. Installs for the current user, no admin rights needed.
+- **Android app:** [koly-1.8.11.apk](https://github.com/vkardin/koly/releases/download/android-v1.9.0/koly-1.9.0.apk), Android 8.0 and newer. The first time, Android asks you to allow installs from your browser or file manager.
 
 Older versions are in [Releases](https://github.com/vkardin/koly/releases).
 
@@ -31,7 +31,7 @@ The installer is not code-signed yet. If SmartScreen warns you, click **More inf
 
 - **Region and group, not addresses.** Choose your region and outage group (`1.1`, `3.2`…) once.
 - **Up to 10 places:** home, work, parents, each with its own region and group.
-- **Power map, down to the building.** Zoomed out, every region is coloured by the share of groups with power right now. Zoom in on a town and each addressed building appears, coloured by its own group's schedule, with house numbers on the buildings. Tap one for its group and a plain forecast ("power on until 14:00 · 2 h left", "no power, back at 16:30"), with today and tomorrow as two bars. Find your house by street and number or with "Where am I" (precise location), and slide the time to see later today and tomorrow. Buildings about to lose or get back power have their own colours; pick standard, high-contrast, colour-blind friendly or your own colours. A wrong group can be reported right from the building's card.
+- **Power map, down to the building.** Zoomed out, every region is coloured by the share of groups with power right now. Zoom in on a town and each addressed building appears, coloured by its own group's schedule, with house numbers on the buildings. Tap one for its group and a plain forecast ("power on until 14:00 · 2 h left", "no power, back at 16:30"), with today and tomorrow as two bars. Find your house by street and number or with "Where am I" (precise location), and slide the time to see later today and tomorrow. Buildings about to lose or get back power have their own colours; pick standard, high-contrast, colour-blind friendly or your own colours. A wrong group can be reported right from the building's card. Buildings missing from the directories get the group of their neighbours when all of them agree, shown striped.
 - **Route for couriers.** Add buildings to a route and see, stop by stop, when you get there on foot, by bike or by car, and whether it will have power at that moment. Shortest order in one tap; the route stays between visits. On the website, in the Android app (full-screen map) and in the widget settings. Save your town for offline use and the map works without internet.
 - **Checked across sources.** Each schedule is compared with other open sources. When they agree, the app says so; when another source shows other hours, both are shown, each with its source and update time.
 - **Status at a glance:** power on, off or maybe off, shown by colour *and* text, with a large countdown to the next change.

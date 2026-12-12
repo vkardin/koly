@@ -214,3 +214,7 @@ html.pm-noscroll,html.pm-noscroll body{overflow:hidden}
 .pm-offline{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--pm-line)}
 .pm-offline .pm-add{justify-self:start;margin-top:0}
 .pm-off-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* Group inferred from the neighbours */
+.pm-est{margin-top:4px!important;font-size:13px;color:var(--pm-muted)}
+.pm-hl-est::before{background:repeating-linear-gradient(45deg,var(--sw) 0 2px,transparent 2px 4px)!important;outline:1px solid var(--sw)}
