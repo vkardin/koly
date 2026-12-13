@@ -288,4 +288,37 @@
     <string name="group_gone">Очереди %1$s у оператора больше нет</string>
     <string name="group_gone_hint">Оператор изменил нумерацию очередей. Откройте «Места» и выберите очередь заново: её видно на сайте оператора по вашему адресу.</string>
     <string name="group_gone_short">Очереди больше нет</string>
+
+    <!-- 1.9.0: guide, clearer home, address lookup -->
+    <string name="guide_title">Как пользоваться</string>
+    <string name="guide_skip">Пропустить</string>
+    <string name="guide_start">Начать</string>
+    <string name="guide_step">Шаг %1$d из %2$d</string>
+    <string name="guide_1_title">Свет сейчас и сколько ждать</string>
+    <string name="guide_1_body">Вверху видно, есть ли свет и сколько осталось до изменения. Ниже написано, во сколько это случится.</string>
+    <string name="guide_2_title">Полоса суток</string>
+    <string name="guide_2_body">Жёлтое — свет есть, тёмное — света нет, в полоску — возможное отключение. Белая черта — это сейчас.</string>
+    <string name="guide_3_title">Места и карта</string>
+    <string name="guide_3_body">Добавьте дом, работу или родителей — до 10 мест. Не знаете очередь? Найдите свой дом на карте: там видна его очередь.</string>
+    <string name="guide_4_title">Уведомления и виджет</string>
+    <string name="guide_4_body">Предупредим перед отключением и перед возвращением света. Виджет на главном экране покажет отсчёт, не открывая приложение.</string>
+    <string name="guide_sample_work">Работа</string>
+    <string name="cd_until_off">до отключения</string>
+    <string name="cd_until_on">до включения</string>
+    <string name="cd_until_maybe">до возможного отключения</string>
+    <string name="unit_h">ч</string>
+    <string name="unit_m">мин</string>
+    <string name="legend_on">свет есть</string>
+    <string name="legend_off">света нет</string>
+    <string name="legend_maybe">возможно отключение</string>
+    <string name="sources_title">Откуда данные</string>
+    <string name="find_by_address">Не знаю свою очередь — найти по адресу</string>
+    <string name="find_on_map_title">Найдите свой дом</string>
+    <string name="find_on_map_hint">Введите адрес в поиске или приблизьте карту и нажмите на свой дом.</string>
+    <string name="picked_from_map">%1$s: очередь %2$s</string>
+    <string name="map_pick_button">Это мой дом</string>
+    <string name="onb_note">Неофициальное приложение. Графики берутся из открытых источников; официальный график — на сайте вашего поставщика.</string>
+    <string name="onb_welcome_body">Покажем, когда выключат свет и когда он вернётся: для вашей очереди, на сегодня и завтра.</string>
+    <string name="onb_group_hint">Очередь (группа) — это номер в графике отключений, например 3.1. Он одинаковый для всего дома.</string>
+    <string name="view_hint">Как показывать график на главном экране</string>
 </resources>

@@ -41,7 +41,9 @@ import io.github.vkardin.koly.core.data.PlaceView
 import io.github.vkardin.koly.core.data.upcomingEvents
 import io.github.vkardin.koly.core.model.PowerState
 import io.github.vkardin.koly.core.model.formatHm
-import io.github.vkardin.koly.core.ui.CountdownStyle
+import io.github.vkardin.koly.core.ui.CountdownText
+import io.github.vkardin.koly.core.ui.DayLegend
+import io.github.vkardin.koly.core.ui.countdownCaption
 import io.github.vkardin.koly.core.ui.DayBar
 import io.github.vkardin.koly.core.ui.DayRing
 import io.github.vkardin.koly.core.ui.KolyCard
@@ -98,19 +100,15 @@ internal fun StatusCard(view: PlaceView, state: HomeState) {
                 StatusLabel(view.status.state)
                 val countdown = countdownOf(view, state)
                 if (countdown != null) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(14.dp))
                     Text(
-                        KolyText.countdownCaption(ctx, view.status),
+                        countdownCaption(view.status.nextState),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.textSecondary,
                     )
-                    Text(
-                        countdown.text,
-                        style = CountdownStyle,
-                        color = c.text,
-                        modifier = Modifier.countdownSemantics(countdown),
-                    )
+                    CountdownText(countdown.duration, modifier = Modifier.countdownSemantics(countdown))
                 }
+                Spacer(Modifier.height(2.dp))
                 Text(
                     KolyText.changeLine(ctx, view.status),
                     style = MaterialTheme.typography.bodyLarge,
@@ -120,7 +118,8 @@ internal fun StatusCard(view: PlaceView, state: HomeState) {
                     Spacer(Modifier.height(6.dp))
                     Text(stringResource(R.string.region_stale), style = MaterialTheme.typography.bodySmall, color = c.maybeText)
                 }
-                OtherSources(view, state.now.date.toString())
+                // Another source showing other hours matters; agreement goes to "Звідки дані" below.
+                OtherSources(view, state.now.date.toString(), onlyDisagreement = true)
                 OperatorNotes(view, state.now.date.toString())
             }
         }
@@ -134,6 +133,8 @@ private fun TodayAndTomorrow(view: PlaceView, state: HomeState) {
     KolyCard {
         SectionTitle(stringResource(R.string.today))
         DayBar(view.status.today, nowMinutes = state.now.minutes)
+        Spacer(Modifier.height(12.dp))
+        DayLegend(view.status.today, view.status.tomorrow)
     }
     Spacer(Modifier.height(12.dp))
     KolyCard {
@@ -214,7 +215,7 @@ internal fun DayRingView(
                 color = c.stateText(selected.status.state),
             )
             if (countdown != null) {
-                Text(countdown.text, style = CountdownStyle.copy(fontSize = 52.sp, lineHeight = 56.sp), color = c.text)
+                CountdownText(countdown.duration, numberSize = 44.sp)
                 Text(
                     KolyText.changeLine(ctx, selected.status),
                     style = MaterialTheme.typography.bodySmall,
@@ -340,11 +341,12 @@ internal fun AllPlacesView(views: List<PlaceView>, state: HomeState) {
 
 /** What other sources say about this place's group today: agreement, or their other hours. */
 @Composable
-private fun OtherSources(view: PlaceView, date: String) {
+internal fun OtherSources(view: PlaceView, date: String, onlyDisagreement: Boolean = false) {
     val region = view.region ?: return
     val c = LocalKolyColors.current
     val other = region.otherVersions(view.place.group, date)
     if (other.isEmpty()) {
+        if (onlyDisagreement) return
         val agree = region.agreeingSources()
         if (agree.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))

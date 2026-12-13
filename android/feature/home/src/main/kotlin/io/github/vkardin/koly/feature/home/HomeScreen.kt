@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,9 +34,11 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,7 +53,6 @@ import io.github.vkardin.koly.core.data.PlaceView
 import io.github.vkardin.koly.core.data.buildPlaceView
 import io.github.vkardin.koly.core.model.HomeView
 import io.github.vkardin.koly.core.model.MAX_PLACES
-import io.github.vkardin.koly.core.model.formatCountdown
 import io.github.vkardin.koly.core.ui.KolyText
 import io.github.vkardin.koly.core.ui.LocalKolyColors
 import io.github.vkardin.koly.core.ui.R
@@ -124,6 +126,7 @@ fun HomeScreen(
                 }
             }
             FreshnessLine(state, selected)
+            if (state.settings.homeView != HomeView.LIST) SourcesFold(selected, state.now.date.toString())
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -220,15 +223,44 @@ private fun FreshnessLine(state: HomeState, selected: PlaceView) {
     )
 }
 
+/** "Звідки дані": which other sources agree with this schedule. Folded: few people need it. */
+@Composable
+private fun SourcesFold(view: PlaceView, date: String) {
+    val region = view.region ?: return
+    if (region.agreeingSources().isEmpty()) return
+    val c = LocalKolyColors.current
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val rotation by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, label = "fold")
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { open = !open }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.sources_title), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+        Spacer(Modifier.width(4.dp))
+        Icon(
+            painterResource(R.drawable.ic_arrow_down),
+            contentDescription = null,
+            tint = c.textSecondary,
+            modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = rotation },
+        )
+    }
+    androidx.compose.animation.AnimatedVisibility(open) {
+        Column { OtherSources(view, date) }
+    }
+}
+
 /** Countdown text and its spoken form for a place, or null when no change is known. */
-internal data class Countdown(val text: String, val description: String)
+internal data class Countdown(val text: String, val description: String, val duration: java.time.Duration)
 
 @Composable
 internal fun countdownOf(view: PlaceView, state: HomeState): Countdown? {
     val ctx = LocalContext.current
     val d = view.status.untilChange(state.now.instant) ?: return null
     if (!view.hasData) return null
-    return Countdown(formatCountdown(d), KolyText.countdownDescription(ctx, d))
+    return Countdown(KolyText.durationWords(ctx, d), KolyText.countdownDescription(ctx, d), d)
 }
 
 internal fun Modifier.countdownSemantics(c: Countdown?): Modifier =
