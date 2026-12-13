@@ -189,8 +189,8 @@ ${asset(context, "maplibre-gl-5.24.1.css")}
 html,body{margin:0;height:100%;overflow:hidden;background:${css(background)};color:${css(text)};font-family:system-ui,sans-serif;-webkit-text-size-adjust:100%}
 #map{position:fixed;inset:0}
 #off{position:fixed;left:12px;right:12px;top:66px;z-index:10;margin:0;padding:8px 12px;border-radius:12px;font-size:13px;background:${css(background)};color:${css(muted)}}
-.pm{--pm-text:${css(text)};--pm-muted:${css(muted)}}
 ${asset(context, "powermap.css")}
+.pm{--pm-text:${css(text)};--pm-muted:${css(muted)}}
 $light
 </style></head><body>
 <p id="off" hidden>${escapeHtml(offline)}</p><div id="map"></div>
