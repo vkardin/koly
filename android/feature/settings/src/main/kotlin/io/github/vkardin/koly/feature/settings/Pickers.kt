@@ -40,9 +40,11 @@ import io.github.vkardin.koly.core.ui.Tag
 object AppLanguage {
     val ALL = listOf("uk", "en", "ru")
 
+    /** The language the app is shown in: the chosen one, else the phone's when we have it, else Ukrainian. */
     fun current(): String {
         val tag = AppCompatDelegate.getApplicationLocales()[0]?.language
-        return tag?.takeIf { it in ALL } ?: "uk"
+            ?: java.util.Locale.getDefault().language
+        return tag.takeIf { it in ALL } ?: "uk"
     }
 
     fun isSet(): Boolean = !AppCompatDelegate.getApplicationLocales().isEmpty

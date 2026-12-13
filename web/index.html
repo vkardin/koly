@@ -15,7 +15,7 @@
 <script src="/family-head.js?v=seo-3"></script><link rel="stylesheet" href="/family.css?v=9">
 <link rel="stylesheet" href="/koly/style.css?v=3">
 <link rel="stylesheet" href="/koly/vendor/maplibre-gl-5.24.1.css">
-<link rel="stylesheet" href="/koly/powermap.css?v=16">
+<link rel="stylesheet" href="/koly/powermap.css?v=17">
 </head>
 <body data-family="koly" style="--family-accent:#ffc24a">
 <a class="family-skip" href="#family-content" data-family-word="skip">Skip to content</a><nav class="family-nav" aria-label="vkardin projects"><div class="family-nav-inner"><a class="family-brand" href="/"><span class="family-brand-by">by</span><span class="family-brand-name"><span class="family-brand-v">v</span>Kardin</span></a><div class="family-nav-links"><a href="/video-glow/">Video Glow</a><a href="/leveler/">Leveler</a><a href="/snapt/">Snapt</a><a href="/video-drift/">Video Drift</a><a href="/koly/" aria-current="page">Коли Є</a><a href="/blackoutmode/">BlackoutMode</a><a href="/tukk/">Tukk</a><a href="/uni-homebot/">UNI</a></div></div></nav>
@@ -48,13 +48,13 @@
 
 <section id="map" class="block"><div class="wrap">
  <h2>Power map</h2>
- <p class="sub">Where the power is on right now: regions by the share of groups with power, and in towns every building by its own group. Tap a building for its forecast, add buildings to a courier route, open the map full screen.</p>
+ <p class="sub">Where the power is on right now: regions by the share of groups with power, and in towns every building on its own. Find your address, tap the building and see its group and schedule. The slider under the map shows how it will be later.</p>
  <div id="power-map" class="map-host"><p class="map-nojs">Turn on JavaScript to see the map.</p></div>
 </div></section>
 
 <section id="features" class="block"><div class="wrap">
  <h2>Everything the widget does</h2>
- <ul class="feats"><li><h3>Region and group, not addresses</h3><p>Choose your region and outage group once, for example 1.1 or 3.2.</p></li><li><h3>Up to 10 places</h3><p>Home, work, parents: each with its own region and group.</p></li><li><h3>Status at a glance</h3><p>Power on, off or maybe off, shown by colour and text, with a large countdown to the next change.</p></li><li><h3>Today and tomorrow</h3><p>A 24-hour strip labelled with the real switch times, not an even scale.</p></li><li><h3>Three views</h3><p>Strip, Card and Ring. On top of all windows or on the desktop under them.</p></li><li><h3>Notifications</h3><p>Before an outage, before power returns, when the schedule changes and when tomorrow is published. Quiet hours at night.</p></li><li><h3>Works offline</h3><p>The last schedule is kept and marked with how old it is.</p></li><li><h3>Light and tiny</h3><p>An installer of a couple of megabytes. Ukrainian, English and Russian.</p></li></ul>
+ <ul class="feats"><li><h3>Your group by address</h3><p>Pick your region and group, for example 1.1 or 3.2. Don’t know yours? Find your building on the map.</p></li><li><h3>Up to 10 places</h3><p>Home, work, parents: each with its own region and group.</p></li><li><h3>Status at a glance</h3><p>Power on, off or maybe off, shown by colour and text, with a large countdown to the next change.</p></li><li><h3>Today and tomorrow</h3><p>A 24-hour strip labelled with the real switch times, not an even scale.</p></li><li><h3>Three views</h3><p>Strip, Card and Ring. On top of all windows or on the desktop under them.</p></li><li><h3>Notifications</h3><p>Before an outage, before power returns, when the schedule changes and when tomorrow is published. Quiet hours at night.</p></li><li><h3>Works offline</h3><p>The last schedule is kept and marked with how old it is.</p></li><li><h3>Light and tiny</h3><p>An installer of a couple of megabytes. Ukrainian, English and Russian.</p></li></ul>
 </div></section>
 
 <section id="how" class="block"><div class="wrap">
@@ -89,7 +89,7 @@
 <script id="koly-text" type="application/json">{"w_region": "Region", "w_group": "Group", "w_loading": "Loading schedules…", "w_nojs": "Turn on JavaScript to see the live schedule here, or download the widget.", "w_on": "Power on", "w_off": "No power", "w_maybe": "Possible outage", "w_until_off": "Off in {t}", "w_until_on": "Back in {t}", "w_until_maybe": "Possible outage in {t}", "w_maybe_end": "Possible outage until {at}", "w_none": "No outages in the schedule for today and tomorrow", "w_today": "Today", "w_tomorrow": "Tomorrow", "w_off_list": "No power: {list}", "w_maybe_list": "Possible: {list}", "w_day_clear": "No outages", "w_day_none": "Not published yet", "w_updated": "Schedule updated at {at}.", "w_source": "Supplier's website", "w_stale": "This schedule may be out of date: the source has not answered for a while.", "w_noschedules": "The supplier has not published schedules for this region yet.", "w_emergency": "Emergency outages are in effect. Planned schedules may not apply right now.", "w_error": "Could not load the schedules. Check your connection and try again.", "w_retry": "Try again", "h": "h", "m": "min", "st": {"ok": "Up to date", "stale": "May be out of date", "no_schedules": "No schedules published", "error": "Source unavailable"}, "w_view_short": "Short", "w_view_full": "Detailed", "d_summary": "No power {off} · power on {on}", "d_longest": "longest with power {len}", "d_none": "No outages in the schedule", "d_next": "next", "d_past": "done", "d_maybe": "possible", "d_sources": "Where it comes from", "d_main": "Main source: {host}, updated {at}", "d_checks": "Matches {n} of {total} other sources", "d_nochecks": "No other sources to compare with yet", "d_same": "matches", "d_different": "differs", "d_older": "behind", "d_failed": "no answer", "d_week": "Schedule of possible outages", "d_now": "now"}</script>
 <script src="/koly/app.js?v=2"></script>
 <script src="/koly/vendor/maplibre-gl-5.24.1.js" defer></script>
-<script type="module" src="/koly/map-init.js?v=17"></script>
+<script type="module" src="/koly/map-init.js?v=18"></script>
 <script src="/family.js?v=seo-3"></script>
 </body>
 </html>

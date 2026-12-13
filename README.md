@@ -29,12 +29,13 @@ The installer is not code-signed yet. If SmartScreen warns you, click **More inf
 
 ## Features
 
-- **Region and group, not addresses.** Choose your region and outage group (`1.1`, `3.2`…) once.
+- **Your group by address.** Pick your region and group (`1.1`, `3.2`…), or find your building on the map and the group is filled in for you.
 - **Up to 10 places:** home, work, parents, each with its own region and group.
 - **Power map, down to the building.** Zoomed out, every region is coloured by the share of groups with power right now. Zoom in on a town and each addressed building appears, coloured by its own group's schedule, with house numbers on the buildings. Tap one for its group and a plain forecast ("power on until 14:00 · 2 h left", "no power, back at 16:30"), with today and tomorrow as two bars. Find your house by street and number or with "Where am I" (precise location), and slide the time to see later today and tomorrow. Buildings about to lose or get back power have their own colours; pick standard, high-contrast, colour-blind friendly or your own colours. A wrong group can be reported right from the building's card. Buildings missing from the directories get the group of their neighbours when all of them agree, shown striped.
-- **Route for couriers.** Add buildings to a route and see, stop by stop, when you get there on foot, by bike or by car, and whether it will have power at that moment. Shortest order in one tap; the route stays between visits. On the website, in the Android app (full-screen map) and in the widget settings. Save your town for offline use and the map works without internet.
+- **Map without internet.** Save your town and the map, buildings and schedules work offline.
+- **A short guide** on first launch; open it again any time from settings ("How it works").
 - **Checked across sources.** Each schedule is compared with other open sources. When they agree, the app says so; when another source shows other hours, both are shown, each with its source and update time.
-- **Status at a glance:** power on, off or maybe off, shown by colour *and* text, with a large countdown to the next change.
+- **Status at a glance:** power on, off or maybe off, shown by colour *and* text, with a large countdown to the next change in hours and minutes ("2 h 14 min").
 - **Today and tomorrow:** a 24-hour strip labelled with the real switch times, not an even scale.
 - **Three widget views:** Strip, Card and Ring. Stay on top of all windows or sit on the desktop under them.
 - **Notifications** before an outage and before power returns, when the schedule changes and when tomorrow's schedule is published. Quiet hours at night.

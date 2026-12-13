@@ -3,10 +3,18 @@
 ## android 1.9.0 — 2026-12-12
 
 - Buildings without a group in the operators' directories get one from their neighbours when all of them agree (striped on the map, "likely" in the card). On the published data this is right 99.5% of the time; Kryvyi Rih goes from 73% to about 93%, Dnipro from 70% to 85%, Kyiv from 44% to 55%.
+- Clearer interface. The countdown says its units ("2 h 14 min" instead of "2:14"), the day strip has a legend, and which other sources agree moved into a small "Where the data comes from" fold.
+- Setup is four steps: language, region, group, notifications. Don't know your group? "Find it by address" opens the map: tap your building and its group is picked. The same button is in "Add place".
+- A short guide (four screens) after setup, shown once to everyone updating too; "How it works" at the top of settings opens it again.
+- Map: a three-line guide on the first visit, a legend of only the colours on screen, a labelled time slider ("now", "tomorrow"), and a calmer building card: status, the day strip with hours, the outages, then "Add to my places". Coverage numbers moved into a fold of the region card.
+- The courier route is gone from this app, with its warnings and its widget: it becomes a separate app for couriers.
 
 ## desktop 1.9.0 — 2026-12-12
 
 - The same group-from-neighbours buildings on the widget's map.
+- The countdown says its units ("2 h 14 min" instead of "2:14"); labels under the day strip no longer run into each other.
+- First launch: a welcome with "Find my building on the map", and a new "How it works" page at the bottom of the settings list.
+- The same clearer map as on Android and the website.
 
 ## desktop 1.8.12 — 2026-12-10
 

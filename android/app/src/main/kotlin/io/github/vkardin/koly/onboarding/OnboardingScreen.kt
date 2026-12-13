@@ -195,10 +195,15 @@ fun OnboardingScreen(viewModel: OnboardingViewModel = hiltViewModel()) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     when (current) {
                         0 -> {
-                            Spacer(Modifier.height(24.dp))
-                            io.github.vkardin.koly.core.ui.LogoMark(size = 72.dp)
+                            Spacer(Modifier.height(32.dp))
+                            io.github.vkardin.koly.core.ui.LogoMark(size = 64.dp)
                             Spacer(Modifier.height(20.dp))
-                            Wordmark()
+                            Text(
+                                stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.displaySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                                color = c.text,
+                                modifier = Modifier.semantics { heading() },
+                            )
                             Spacer(Modifier.height(10.dp))
                             Text(stringResource(R.string.onb_welcome_body), style = MaterialTheme.typography.bodyLarge, color = c.text)
                             Spacer(Modifier.height(32.dp))

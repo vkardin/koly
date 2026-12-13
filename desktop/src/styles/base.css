@@ -230,6 +230,18 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+.cd-u {
+  margin-left: 0.12em;
+  font-size: 0.5em;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 0.7;
+}
+
+.cd-n + .cd-u + .cd-n {
+  margin-left: 0;
+}
+
 .lbl-muted {
   transform: none;
   color: var(--text-2);
@@ -284,6 +296,10 @@ button {
   font-weight: 700;
   font-size: 34px;
   fill: currentColor;
+}
+
+text .cd-u {
+  font-size: 15px;
 }
 
 .ring-sub {
