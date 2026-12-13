@@ -46,6 +46,7 @@ import io.github.vkardin.koly.core.ui.DayLegend
 import io.github.vkardin.koly.core.ui.countdownCaption
 import io.github.vkardin.koly.core.ui.DayBar
 import io.github.vkardin.koly.core.ui.drawHatch
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.foundation.layout.fillMaxHeight
 import io.github.vkardin.koly.core.ui.DayRing
 import io.github.vkardin.koly.core.ui.KolyCard
@@ -495,7 +496,7 @@ private fun AgendaRow(item: AgendaItem) {
                     val clip = androidx.compose.ui.graphics.Path().apply {
                         addRoundRect(androidx.compose.ui.geometry.RoundRect(androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size), r))
                     }
-                    androidx.compose.ui.graphics.drawscope.clipPath(clip) {
+                    clipPath(clip) {
                         drawHatch(androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size), c.maybeBase, c.maybeStripe, 4.dp.toPx())
                     }
                 }
