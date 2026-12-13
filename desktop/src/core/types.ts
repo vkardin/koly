@@ -53,7 +53,7 @@ export interface SourceCheck {
   result: "same" | "different" | "older" | "failed";
 }
 
-export type WidgetView = "strip" | "card" | "ring" | "details";
+export type WidgetView = "strip" | "card" | "ring" | "details" | "mini" | "agenda";
 export type WindowMode = "top" | "desktop";
 export type Theme = "system" | "dark" | "light";
 

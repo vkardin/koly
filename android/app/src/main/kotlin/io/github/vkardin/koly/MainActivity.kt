@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,6 +44,7 @@ import io.github.vkardin.koly.core.data.AppUpdater
 import io.github.vkardin.koly.core.data.SettingsRepository
 import io.github.vkardin.koly.core.data.UpdateState
 import io.github.vkardin.koly.core.model.AppSettings
+import io.github.vkardin.koly.core.ui.KolyGuide
 import io.github.vkardin.koly.core.ui.KolyTheme
 import io.github.vkardin.koly.feature.home.HomeScreen
 import io.github.vkardin.koly.feature.places.PlacesScreen
@@ -60,14 +62,16 @@ import io.github.vkardin.koly.core.ui.R as UiR
 
 @HiltViewModel
 class RootViewModel @Inject constructor(
-    settings: SettingsRepository,
+    private val repo: SettingsRepository,
     val notifier: Notifier,
     val updater: AppUpdater,
 ) : ViewModel() {
     fun install() = viewModelScope.launch { updater.install() }
 
+    fun guideSeen() = viewModelScope.launch { repo.setGuideSeen() }
+
     /** Null until the stored settings are read. */
-    val settings: StateFlow<AppSettings?> = settings.settings
+    val settings: StateFlow<AppSettings?> = repo.settings
         .map<AppSettings, AppSettings?> { it }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 }
@@ -85,8 +89,16 @@ class MainActivity : AppCompatActivity() {
                 if (!s.onboardingDone) {
                     OnboardingScreen()
                 } else {
-                    MainNavigation(onTestNotification = root.notifier::showTest)
-                    UpdatePrompt(root)
+                    var guide by rememberSaveable { mutableStateOf(false) }
+                    MainNavigation(onTestNotification = root.notifier::showTest, onOpenGuide = { guide = true })
+                    if (guide || !s.guideSeen) {
+                        KolyGuide(onDone = {
+                            guide = false
+                            root.guideSeen()
+                        })
+                    } else {
+                        UpdatePrompt(root)
+                    }
                 }
             }
         }
@@ -102,7 +114,7 @@ private enum class Tab(val route: String, val label: Int, val icon: Int) {
 private const val ROUTE_PLACES = "places?add={add}"
 
 @Composable
-private fun MainNavigation(onTestNotification: () -> Unit) {
+private fun MainNavigation(onTestNotification: () -> Unit, onOpenGuide: () -> Unit) {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val entry by nav.currentBackStackEntryAsState()
@@ -138,12 +150,19 @@ private fun MainNavigation(onTestNotification: () -> Unit) {
             }
             composable(Tab.MAP.route) { MapScreen() }
             composable(Tab.SETTINGS.route) {
-                SettingsScreen(onOpenPlaces = { nav.navigate("places?add=false") }, onTestNotification = onTestNotification)
+                SettingsScreen(
+                    onOpenPlaces = { nav.navigate("places?add=false") },
+                    onTestNotification = onTestNotification,
+                    onOpenGuide = onOpenGuide,
+                )
             }
             composable(ROUTE_PLACES) { e ->
                 PlacesScreen(
                     onBack = { nav.popBackStack() },
                     startWithEditor = e.arguments?.getString("add") == "true",
+                    addressPicker = { region, close, picked ->
+                        io.github.vkardin.koly.onboarding.AddressPicker(regionId = region, onDismiss = close, onPick = picked)
+                    },
                 )
             }
         }

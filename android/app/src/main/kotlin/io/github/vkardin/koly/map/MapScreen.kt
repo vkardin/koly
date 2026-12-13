@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.vkardin.koly.core.data.RouteStore
 import io.github.vkardin.koly.core.ui.R as UiR
 
 /** The published data; the page gets this origin so its requests for the schedule files are same-origin. */
@@ -59,11 +58,6 @@ class MapViewModel @Inject constructor(
     val home: StateFlow<String?> = settings.settings.map { it.mainPlace?.regionId }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    fun saveRoute(json: String) {
-        RouteStore.save(context, json)
-        viewModelScope.launch { sync.refreshLocal() }
-    }
-
     /** A building picked on the map becomes a place; false when the list is full. */
     fun addPlace(label: String, regionId: String, group: String): Boolean {
         val added = runBlocking { settings.addPlace(label, regionId, group) } != null
@@ -73,14 +67,22 @@ class MapViewModel @Inject constructor(
 }
 
 /** What the map page may ask of the app. Only our own page is ever loaded in this WebView. */
-private class MapBridge(private val vm: MapViewModel) {
+private class MapBridge(
+    private val vm: MapViewModel,
+    private val context: Context,
+    private val onPick: () -> ((regionId: String, group: String, label: String) -> Unit)?,
+) {
     @JavascriptInterface
-    fun addPlace(regionId: String, group: String, label: String): Boolean =
-        regionId.length in 1..40 && group.length in 1..10 && vm.addPlace(label.take(60), regionId, group)
-
-    /** The route on the map changed: kept for route warnings and the route widget. */
-    @JavascriptInterface
-    fun saveRoute(json: String) = vm.saveRoute(json)
+    fun addPlace(regionId: String, group: String, label: String): Boolean {
+        if (regionId.length !in 1..40 || group.length !in 1..10) return false
+        val pick = onPick()
+        if (pick != null) {
+            // Picking a building during setup: hand it back on the main thread, add nothing yet.
+            ContextCompat.getMainExecutor(context).execute { pick(regionId, group, label.take(60)) }
+            return true
+        }
+        return vm.addPlace(label.take(60), regionId, group)
+    }
 }
 
 /**
@@ -89,9 +91,18 @@ private class MapBridge(private val vm: MapViewModel) {
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun MapScreen(vm: MapViewModel = hiltViewModel()) {
+fun MapScreen(
+    vm: MapViewModel = hiltViewModel(),
+    /** Region to open on when the location is not known; the main place's region by default. */
+    focusRegion: String? = null,
+    /** Set while choosing a building during setup: the building's button picks it instead of adding a place. */
+    onPick: ((regionId: String, group: String, label: String) -> Unit)? = null,
+) {
     val context = LocalContext.current
-    val home by vm.home.collectAsStateWithLifecycle()
+    val mainHome by vm.home.collectAsStateWithLifecycle()
+    val home = focusRegion ?: mainHome
+    val pickNow = androidx.compose.runtime.rememberUpdatedState(onPick)
+    val pickLabel = if (onPick != null) stringResource(UiR.string.map_pick_button) else null
     // "Where am I": the page asks for the location, Android asks the user once.
     val pending = remember { arrayOfNulls<Pair<String, GeolocationPermissions.Callback>>(1) }
     // Precise location: with only the approximate one Android moves the point by up to a couple of km.
@@ -104,8 +115,8 @@ fun MapScreen(vm: MapViewModel = hiltViewModel()) {
     val dark = colors.background.luminance() < 0.5f
     val lang = LocalConfiguration.current.locales[0].language.let { if (it in setOf("uk", "en", "ru")) it else "uk" }
     val offline = stringResource(UiR.string.map_offline)
-    val html = remember(dark, lang, colors.background, colors.onBackground, offline, home) {
-        page(context, lang, dark, colors.background, colors.onBackground, colors.onSurfaceVariant, offline, home)
+    val html = remember(dark, lang, colors.background, colors.onBackground, offline, home, pickLabel) {
+        page(context, lang, dark, colors.background, colors.onBackground, colors.onSurfaceVariant, offline, home, pickLabel)
     }
     AndroidView(
         modifier = Modifier.fillMaxSize(),
@@ -113,11 +124,11 @@ fun MapScreen(vm: MapViewModel = hiltViewModel()) {
             WebView(it).apply {
                 setBackgroundColor(AndroidColor.TRANSPARENT)
                 settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true // the courier route is kept between visits
+                settings.domStorageEnabled = true // the map look and the last view are kept between visits
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 settings.setGeolocationEnabled(true)
-                addJavascriptInterface(MapBridge(vm), "KolyApp")
+                addJavascriptInterface(MapBridge(vm, context) { pickNow.value }, "KolyApp")
                 webChromeClient = object : WebChromeClient() {
                     override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
                         val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -159,12 +170,13 @@ private fun escapeHtml(text: String): String =
 private fun page(
     context: Context, lang: String, dark: Boolean, background: Color, text: Color, muted: Color, offline: String,
     home: String?,
+    pickLabel: String?,
 ): String {
     val homeJs = home?.takeIf { it.matches(Regex("[a-z-]{2,40}")) }?.let { "'$it'" } ?: "null"
     // Panels follow the app theme; the map itself has a dark and a light basemap.
     val light = if (dark) "" else """
-        .pm{--pm-card:#ffffff;--pm-card2:#eef0f6;--pm-line:rgba(20,26,43,.12);--pm-sea:#e9ecf3;--pm-nodata:#c3c9d8;--pm-border:#ffffff;--pm-warn:#a8530a;--pm-h-on:#f2ad1d;--pm-h-maybe:#e0701a;--pm-h-off:#9aa1ae;--pm-h-unknown:#3b4150}
-        .pm-g[data-state="off"]{background:#3a4463;color:#fff}
+        .pm{--pm-card:#ffffff;--pm-card2:#eef0f6;--pm-line:rgba(20,26,43,.12);--pm-sea:#e9ecf3;--pm-nodata:#c3c9d8;--pm-border:#ffffff;--pm-warn:#a8530a;--pm-amber:#e9a10f;--pm-h-on:#f2ad1d;--pm-h-maybe:#e0701a;--pm-h-off:#9aa1ae;--pm-h-unknown:#3b4150;--pm-off:#8d95a5;--pm-shadow:0 8px 24px rgba(20,26,43,.14)}
+        .pm-status[data-state="on"] b,.pm.is-future .pm-time-text,.pm-intro-ic{color:#8a5a00}
         .pm-lg-occ::before{background:repeating-linear-gradient(45deg,#d5d9e3 0 3px,#b4bbcb 3px 5px)}
     """
     val theme = if (dark) "dark" else "light"
@@ -177,8 +189,8 @@ ${asset(context, "maplibre-gl-5.24.1.css")}
 html,body{margin:0;height:100%;overflow:hidden;background:${css(background)};color:${css(text)};font-family:system-ui,sans-serif;-webkit-text-size-adjust:100%}
 #map{position:fixed;inset:0}
 #off{position:fixed;left:12px;right:12px;top:66px;z-index:10;margin:0;padding:8px 12px;border-radius:12px;font-size:13px;background:${css(background)};color:${css(muted)}}
-.pm{--pm-text:${css(text)};--pm-muted:${css(muted)}}
 ${asset(context, "powermap.css")}
+.pm{--pm-text:${css(text)};--pm-muted:${css(muted)}}
 $light
 </style></head><body>
 <p id="off" hidden>${escapeHtml(offline)}</p><div id="map"></div>
@@ -190,7 +202,7 @@ const map = createPowerMap({
   regions, lang: document.documentElement.lang, theme: '$theme', layout: 'full', locateOnStart: true, appName: 'android $version',
   housesBase: '${DATA_BASE}houses/', home: $homeJs,
   onAddPlace: (p) => window.KolyApp ? KolyApp.addPlace(p.regionId, p.group, p.label) : false,
-  onRouteChange: (r) => { if (window.KolyApp) KolyApp.saveRoute(JSON.stringify(r)); },
+  addLabel: ${pickLabel?.let { org.json.JSONObject.quote(it) } ?: "null"},
 });
 document.getElementById('map').append(map.root);
 map.resize();

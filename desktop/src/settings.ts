@@ -19,7 +19,7 @@ import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "@web/powermap.css";
 
-type Section = "appearance" | "places" | "map" | "notifications" | "general" | "about";
+type Section = "appearance" | "places" | "map" | "notifications" | "general" | "about" | "guide";
 const SECTIONS: Array<{ id: Section; key: StringKey; icon: string }> = [
   { id: "appearance", key: "secAppearance", icon: "M4 5h16v10H4zM9 19h6M12 15v4" },
   { id: "places", key: "secPlaces", icon: "M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" },
@@ -27,6 +27,8 @@ const SECTIONS: Array<{ id: Section; key: StringKey; icon: string }> = [
   { id: "notifications", key: "secNotifications", icon: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Zm4 4h4" },
   { id: "general", key: "secGeneral", icon: "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4" },
   { id: "about", key: "secAbout", icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v6m0-9.5v.5" },
+  // Help sits at the bottom of the list, apart from the settings.
+  { id: "guide", key: "secGuide", icon: "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 18v.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" },
 ];
 
 const PROJECT_URL = "https://github.com/vkardin/koly";
@@ -131,6 +133,10 @@ function viewIcon(view: string): string {
     return `<svg viewBox="0 0 80 48"><rect x="4" y="16" width="72" height="16" rx="8" class="vi-card"/><circle cx="14" cy="24" r="3" class="vi-on"/><rect x="22" y="21" width="22" height="3" rx="1.5" class="vi-line"/><rect x="56" y="19" width="14" height="10" rx="2" class="vi-on"/></svg>`;
   if (view === "card")
     return `<svg viewBox="0 0 80 48"><rect x="12" y="4" width="56" height="40" rx="6" class="vi-card"/><rect x="18" y="10" width="20" height="3" rx="1.5" class="vi-line"/><rect x="18" y="19" width="44" height="4" rx="2" class="vi-on"/><rect x="34" y="19" width="10" height="4" class="vi-off"/><rect x="18" y="31" width="44" height="4" rx="2" class="vi-on"/><rect x="46" y="31" width="12" height="4" class="vi-off"/></svg>`;
+  if (view === "mini")
+    return `<svg viewBox="0 0 80 48"><rect x="18" y="17" width="44" height="14" rx="7" class="vi-card"/><circle cx="27" cy="24" r="3" class="vi-on"/><rect x="34" y="21" width="20" height="6" rx="2" class="vi-line"/></svg>`;
+  if (view === "agenda")
+    return `<svg viewBox="0 0 80 48"><rect x="14" y="2" width="52" height="44" rx="6" class="vi-card"/><rect x="20" y="9" width="8" height="3" rx="1.5" class="vi-line"/><rect x="31" y="7" width="3" height="8" rx="1.5" class="vi-on"/><rect x="38" y="9" width="20" height="3" rx="1.5" class="vi-line"/><rect x="20" y="20" width="8" height="3" rx="1.5" class="vi-line"/><rect x="31" y="18" width="3" height="8" rx="1.5" class="vi-off"/><rect x="38" y="20" width="16" height="3" rx="1.5" class="vi-line"/><rect x="20" y="31" width="8" height="3" rx="1.5" class="vi-line"/><rect x="31" y="29" width="3" height="8" rx="1.5" class="vi-on"/><rect x="38" y="31" width="22" height="3" rx="1.5" class="vi-line"/></svg>`;
   if (view === "details")
     return `<svg viewBox="0 0 80 48"><rect x="14" y="2" width="52" height="44" rx="6" class="vi-card"/><rect x="20" y="8" width="18" height="3" rx="1.5" class="vi-line"/><rect x="20" y="16" width="40" height="4" rx="2" class="vi-on"/><rect x="34" y="16" width="9" height="4" class="vi-off"/><circle cx="23" cy="28" r="2" class="vi-off"/><rect x="29" y="27" width="22" height="2.5" rx="1.2" class="vi-line"/><circle cx="23" cy="35" r="2" class="vi-off"/><rect x="29" y="34" width="26" height="2.5" rx="1.2" class="vi-line"/></svg>`;
   return `<svg viewBox="0 0 80 48"><rect x="18" y="2" width="44" height="44" rx="8" class="vi-card"/><circle cx="40" cy="24" r="13" fill="none" stroke-width="5" class="vi-ring"/><path d="M40 11a13 13 0 0 1 12.4 9" fill="none" stroke-width="5" class="vi-ring-off"/></svg>`;
@@ -142,6 +148,8 @@ function renderAppearance(): string {
     ["card", "viewCard"],
     ["ring", "viewRing"],
     ["details", "viewDetails"],
+    ["agenda", "viewAgenda"],
+    ["mini", "viewMini"],
   ];
   return `<h1>${esc(t("secAppearance"))}</h1>
   <section class="group">
@@ -181,6 +189,7 @@ function placeForm(place: Place | null): string {
       <select name="group" required ${groups.length ? "" : "disabled"}><option value="">${esc(t("chooseGroup"))}</option>
       ${groups.map((g) => `<option ${g === place?.group ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
     <div class="form-actions">
+      ${settings.places.length ? `<button type="button" class="linkbtn" data-section="map">${esc(t("findOnMap"))}</button>` : ""}
       <a href="#" data-link="${esc(help ?? SITE_URL)}" class="link">${esc(t("howToFindGroup"))}</a>
       <span class="spacer"></span>
       ${place ? `<button type="button" class="btn ghost" data-action="cancel-edit">${esc(t("cancel"))}</button>` : ""}
@@ -207,11 +216,51 @@ function renderPlaces(): string {
     .join("");
   const full = settings.places.length >= MAX_PLACES;
   return `${undoBar()}<h1>${esc(t("secPlaces"))} <span class="counter">${esc(t("placesCount", { n: settings.places.length, max: MAX_PLACES }))}</span></h1>
-  ${settings.places.length ? `<ul class="place-list">${list}</ul><p class="hint">${esc(t("dragHint"))}</p>` : ""}
+  ${settings.places.length ? `<ul class="place-list">${list}</ul><p class="hint">${esc(t("dragHint"))}</p>` : welcomeCard()}
   <section class="group">
     <div class="group-title">${esc(t("addPlace"))}</div>
     ${full ? `<p class="hint">${esc(t("limitReached"))}</p>` : editingId ? "" : placeForm(null)}
   </section>`;
+}
+
+/** First run: what the widget needs and the two ways to give it. */
+function welcomeCard(): string {
+  return `<section class="welcome">
+    <div class="welcome-mark">${logoMark(34)}</div>
+    <div>
+      <h2>${esc(t("welcomeTitle"))}</h2>
+      <p>${esc(t("welcomeText"))}</p>
+      <div class="welcome-actions">
+        <button type="button" class="btn ghost" data-section="map">${esc(t("findOnMap"))}</button>
+        <button type="button" class="linkbtn" data-section="guide">${esc(t("openGuide"))}</button>
+      </div>
+    </div>
+  </section>`;
+}
+
+/** "How it works": four steps, in the order a new user meets them. */
+function renderGuide(): string {
+  const steps: Array<[StringKey, StringKey]> = [["guide1Title", "guide1"], ["guide2Title", "guide2"], ["guide3Title", "guide3"], ["guide4Title", "guide4"]];
+  const legend = `<div class="guide-legend" aria-hidden="true">
+      <span><i class="sw sw-on"></i>${esc(t("lightOn"))}</span>
+      <span><i class="sw sw-off"></i>${esc(t("lightOff"))}</span>
+      <span><i class="sw sw-maybe"></i>${esc(t("lightMaybe"))}</span>
+    </div>`;
+  return `<h1>${esc(t("secGuide"))}</h1>
+  <p class="guide-lead">${esc(t("guideLead"))}</p>
+  <ol class="guide">
+    ${steps
+      .map(
+        ([title, body], i) => `<li>
+      <span class="guide-n" aria-hidden="true">${i + 1}</span>
+      <div><h2>${esc(t(title))}</h2><p>${esc(t(body))}</p>
+      ${i === 0 ? `<div class="guide-actions"><button type="button" class="btn sm" data-section="places">${esc(t("addPlace"))}</button><button type="button" class="btn ghost sm" data-section="map">${esc(t("findOnMap"))}</button></div>` : ""}
+      ${i === 1 ? legend : ""}
+      ${i === 3 ? `<div class="guide-actions"><button type="button" class="btn ghost sm" data-section="notifications">${esc(t("secNotifications"))}</button></div>` : ""}</div>
+    </li>`,
+      )
+      .join("")}
+  </ol>`;
 }
 
 function renderNotifications(): string {
@@ -415,6 +464,7 @@ const renderers: Record<Section, () => string> = {
   general: renderGeneral,
   about: renderAbout,
   map: renderMap,
+  guide: renderGuide,
 };
 
 /** A selector that finds the same control again after the page is re-rendered. */

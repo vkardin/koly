@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -149,6 +150,7 @@ private fun openUrl(ctx: Context, url: String) {
 fun SettingsScreen(
     onOpenPlaces: () -> Unit,
     onTestNotification: () -> Unit,
+    onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -172,28 +174,19 @@ fun SettingsScreen(
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(12.dp))
 
-        Section(R.string.sec_appearance) {
-            Label(R.string.home_view)
-            HomeViewPicker(s.homeView, viewModel::setHomeView)
-            Spacer(Modifier.height(16.dp))
-            Label(R.string.theme)
-            ChipRow(
-                options = listOf(ThemeMode.SYSTEM to R.string.theme_system, ThemeMode.LIGHT to R.string.theme_light, ThemeMode.DARK to R.string.theme_dark),
-                selected = s.theme,
-                onSelect = viewModel::setTheme,
-            )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                SwitchRow(R.string.dynamic_color, s.dynamicColor, viewModel::setDynamic, hint = R.string.dynamic_color_hint)
+        // "How it works" stays at the top: whoever opens settings looking for help finds it first.
+        KolyCard {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onOpenGuide),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.guide_title), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Icon(painterResource(R.drawable.ic_arrow_down), contentDescription = null, tint = c.textSecondary, modifier = Modifier.size(18.dp).rotate(-90f))
             }
-            Spacer(Modifier.height(16.dp))
-            Label(R.string.widget_theme)
-            ChipRow(
-                options = listOf(ThemeMode.DARK to R.string.widget_theme_dark, ThemeMode.LIGHT to R.string.widget_theme_light, ThemeMode.SYSTEM to R.string.widget_theme_system),
-                selected = s.widgetTheme,
-                onSelect = viewModel::setWidgetTheme,
-            )
-            Text(stringResource(R.string.widget_theme_hint), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
         }
+        Spacer(Modifier.height(16.dp))
 
         Section(R.string.sec_places) {
             Row(
@@ -255,6 +248,30 @@ fun SettingsScreen(
                 }
             }
             OutlinedButton(onClick = onTestNotification) { Text(stringResource(R.string.test_notification)) }
+        }
+
+        Section(R.string.sec_appearance) {
+            Label(R.string.home_view)
+            Text(stringResource(R.string.view_hint), style = MaterialTheme.typography.bodySmall, color = c.textSecondary, modifier = Modifier.padding(bottom = 8.dp))
+            HomeViewPicker(s.homeView, viewModel::setHomeView)
+            Spacer(Modifier.height(16.dp))
+            Label(R.string.theme)
+            ChipRow(
+                options = listOf(ThemeMode.SYSTEM to R.string.theme_system, ThemeMode.LIGHT to R.string.theme_light, ThemeMode.DARK to R.string.theme_dark),
+                selected = s.theme,
+                onSelect = viewModel::setTheme,
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                SwitchRow(R.string.dynamic_color, s.dynamicColor, viewModel::setDynamic, hint = R.string.dynamic_color_hint)
+            }
+            Spacer(Modifier.height(16.dp))
+            Label(R.string.widget_theme)
+            ChipRow(
+                options = listOf(ThemeMode.DARK to R.string.widget_theme_dark, ThemeMode.LIGHT to R.string.widget_theme_light, ThemeMode.SYSTEM to R.string.widget_theme_system),
+                selected = s.widgetTheme,
+                onSelect = viewModel::setWidgetTheme,
+            )
+            Text(stringResource(R.string.widget_theme_hint), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
         }
 
         Section(R.string.sec_general) {
