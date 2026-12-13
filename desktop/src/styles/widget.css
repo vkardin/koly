@@ -472,3 +472,92 @@ body:not(.locked) .widget {
 .chip-older {
   opacity: 0.75;
 }
+
+/* Mini: a dot and the countdown, nothing else */
+.mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem 0.375rem 0.75rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.mini .count {
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.mini-text {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Coming up: a timeline of today and tomorrow */
+.agenda .ag-title {
+  margin: 0.75rem 0 0.25rem;
+}
+
+.ag {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.ag-row {
+  display: grid;
+  grid-template-columns: 3.25rem 0.25rem 1fr;
+  align-items: stretch;
+  gap: 0.625rem;
+  min-height: 2.25rem;
+}
+
+.ag-time {
+  align-self: center;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.ag-time.now {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ag-line {
+  margin: 0.2rem 0;
+  border-radius: 2px;
+  background: var(--off);
+}
+
+.ag-on {
+  background: var(--on);
+}
+
+.ag-maybe {
+  background: repeating-linear-gradient(45deg, var(--maybe-a) 0 3px, var(--maybe-b) 3px 6px);
+}
+
+.ag-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.25rem 0;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.ag-text .muted {
+  font-size: 0.75rem;
+}
+
+.ag-day {
+  margin: 0.5rem 0 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.ag-note {
+  margin-top: 0.375rem;
+}

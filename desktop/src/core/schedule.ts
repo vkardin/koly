@@ -54,6 +54,12 @@ export function formatHm(minutes: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
+/** Hours and minutes left, rounded up to the next minute. */
+export function countdownParts(minutes: number): { h: number; m: number } {
+  const total = Math.max(0, Math.ceil(minutes - 1e-6));
+  return { h: Math.floor(total / 60), m: total % 60 };
+}
+
 /** Countdown text like "2:14" (hours:minutes), rounded up to the next minute. */
 export function formatCountdown(minutes: number): string {
   const total = Math.max(0, Math.ceil(minutes - 1e-6));

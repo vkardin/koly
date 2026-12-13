@@ -51,6 +51,18 @@ object KolyText {
         countdown,
     )
 
+    /** "2 год 14 хв", "46 хв", "3 год". */
+    fun durationWords(ctx: Context, duration: Duration): String {
+        val total = ((duration.seconds.coerceAtLeast(0) + 59) / 60).toInt()
+        val h = total / 60
+        val m = total % 60
+        return when {
+            h == 0 -> ctx.getString(R.string.duration_m, m)
+            m == 0 -> ctx.getString(R.string.duration_h, h)
+            else -> ctx.getString(R.string.duration_hm, h, m)
+        }
+    }
+
     fun countdownDescription(ctx: Context, duration: Duration): String {
         val total = ((duration.seconds.coerceAtLeast(0) + 59) / 60).toInt()
         return ctx.getString(R.string.countdown_description, total / 60, total % 60)

@@ -12,8 +12,8 @@ data class Place(
     val group: String,
 )
 
-/** Layout of the home screen: A "card and bar", B "day ring", C "all places", D "detailed". */
-enum class HomeView { CARD, RING, LIST, DETAILS }
+/** Layout of the home screen: A "card and bar", B "day ring", C "all places", D "detailed", E "coming up". */
+enum class HomeView { CARD, RING, LIST, DETAILS, AGENDA }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -33,6 +33,8 @@ data class NotifySettings(
 
 data class AppSettings(
     val onboardingDone: Boolean = false,
+    /** The short "how it works" guide was shown (once after onboarding, and once after updating to 1.9.0). */
+    val guideSeen: Boolean = false,
     val homeView: HomeView = HomeView.CARD,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,

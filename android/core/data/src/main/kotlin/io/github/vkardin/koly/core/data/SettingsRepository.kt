@@ -35,6 +35,8 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setOnboardingDone() = store.edit { it[ONBOARDING] = true }
 
+    suspend fun setGuideSeen(seen: Boolean = true) = store.edit { it[GUIDE_SEEN] = seen }
+
     suspend fun setHomeView(view: HomeView) = store.edit { it[HOME_VIEW] = view.name }
 
     suspend fun setTheme(mode: ThemeMode) = store.edit { it[THEME] = mode.name }
@@ -95,6 +97,7 @@ class SettingsRepository @Inject constructor(
 
     private fun read(prefs: Preferences): AppSettings = AppSettings(
         onboardingDone = prefs[ONBOARDING] ?: false,
+        guideSeen = prefs[GUIDE_SEEN] ?: false,
         homeView = enumOr(prefs[HOME_VIEW], HomeView.CARD),
         theme = enumOr(prefs[THEME], ThemeMode.SYSTEM),
         dynamicColor = prefs[DYNAMIC_COLOR] ?: false,
@@ -133,6 +136,7 @@ class SettingsRepository @Inject constructor(
     private companion object {
         val PLACE_LIST = ListSerializer(Place.serializer())
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
+        val GUIDE_SEEN = booleanPreferencesKey("guide_seen_1_9")
         val HOME_VIEW = stringPreferencesKey("home_view")
         val THEME = stringPreferencesKey("theme")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")

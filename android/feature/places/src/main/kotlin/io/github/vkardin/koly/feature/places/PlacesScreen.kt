@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -58,6 +59,8 @@ import io.github.vkardin.koly.core.data.regionName
 fun PlacesScreen(
     onBack: () -> Unit,
     startWithEditor: Boolean = false,
+    /** The power map in "pick a building" mode; given by the app, which owns the map. */
+    addressPicker: AddressPickerSlot? = null,
     viewModel: PlacesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -144,6 +147,7 @@ fun PlacesScreen(
             state = state,
             onEnsureRegions = viewModel::ensureRegions,
             onLoadSource = viewModel::loadSource,
+            addressPicker = addressPicker,
             onDismiss = {
                 adding = false
                 editing = null
@@ -177,9 +181,11 @@ private fun PlaceEditorDialog(
     state: PlacesState,
     onEnsureRegions: () -> Unit,
     onLoadSource: (String) -> Unit,
+    addressPicker: AddressPickerSlot?,
     onDismiss: () -> Unit,
     onSave: (String, String, String) -> Unit,
 ) {
+    var picking by rememberSaveable { mutableStateOf(false) }
     val defaultLabel = stringResource(R.string.default_place_label)
     var label by rememberSaveable { mutableStateOf(existing?.label ?: if (state.places.isEmpty()) defaultLabel else "") }
     var regionId by rememberSaveable { mutableStateOf(existing?.regionId) }
@@ -216,6 +222,14 @@ private fun PlaceEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(16.dp))
+                if (addressPicker != null) {
+                    OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(painterResource(R.drawable.ic_map), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.find_by_address))
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
                 when {
                     state.regions.isNotEmpty() -> {
                         RegionDropdown(state.regions, regionId, onSelect = {
@@ -244,4 +258,15 @@ private fun PlaceEditorDialog(
             }
         }
     }
+    if (picking && addressPicker != null) {
+        addressPicker(regionId, { picking = false }) { r, g, address ->
+            regionId = r
+            group = g
+            if (label.isBlank()) label = address.take(30)
+            picking = false
+        }
+    }
 }
+
+/** Shows the map to pick a building: (region to open on, close, picked(region, group, address)). */
+typealias AddressPickerSlot = @Composable (String?, () -> Unit, (String, String, String) -> Unit) -> Unit

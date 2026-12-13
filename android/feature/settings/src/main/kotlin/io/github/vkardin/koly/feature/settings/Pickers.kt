@@ -3,6 +3,7 @@ package io.github.vkardin.koly.feature.settings
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -40,9 +42,11 @@ import io.github.vkardin.koly.core.ui.Tag
 object AppLanguage {
     val ALL = listOf("uk", "en", "ru")
 
+    /** The language the app is shown in: the chosen one, else the phone's when we have it, else Ukrainian. */
     fun current(): String {
         val tag = AppCompatDelegate.getApplicationLocales()[0]?.language
-        return tag?.takeIf { it in ALL } ?: "uk"
+            ?: java.util.Locale.getDefault().language
+        return tag.takeIf { it in ALL } ?: "uk"
     }
 
     fun isSet(): Boolean = !AppCompatDelegate.getApplicationLocales().isEmpty
@@ -87,6 +91,7 @@ fun homeViewName(view: HomeView): String = stringResource(
         HomeView.RING -> R.string.view_b
         HomeView.LIST -> R.string.view_c
         HomeView.DETAILS -> R.string.view_d
+        HomeView.AGENDA -> R.string.view_e
     },
 )
 
@@ -94,7 +99,8 @@ fun homeViewName(view: HomeView): String = stringResource(
 @Composable
 fun HomeViewPicker(selected: HomeView, onSelect: (HomeView) -> Unit, modifier: Modifier = Modifier) {
     val c = LocalKolyColors.current
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Five views do not fit side by side on a phone: the row scrolls, each card keeps a readable width.
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (view in HomeView.entries) {
             val isSelected = view == selected
             Surface(
@@ -102,7 +108,7 @@ fun HomeViewPicker(selected: HomeView, onSelect: (HomeView) -> Unit, modifier: M
                 color = c.card,
                 border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) MaterialTheme.colorScheme.primary else c.track),
                 modifier = Modifier
-                    .weight(1f)
+                    .width(96.dp)
                     .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(view) },
             ) {
                 Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -152,6 +158,17 @@ private fun MiniIcon(view: HomeView) {
                     drawCircle(if (i == 1) c.off else c.on, 2.5.dp.toPx(), Offset(6.dp.toPx(), y + 6.dp.toPx()))
                     drawRoundRect(c.on, Offset(4.dp.toPx(), y + 11.dp.toPx()), Size(w * 0.55f, 3.dp.toPx()), r)
                     drawRoundRect(c.off, Offset(4.dp.toPx() + w * 0.55f, y + 11.dp.toPx()), Size(w * 0.3f, 3.dp.toPx()), r)
+                }
+            }
+            HomeView.AGENDA -> {
+                // A timeline: times on the left, a coloured line, the state on the right.
+                val states = listOf(c.on, c.off, c.on, c.off)
+                for (i in 0 until 4) {
+                    val y = i * size.height / 4f
+                    val hgt = size.height / 4f - 2.dp.toPx()
+                    drawRoundRect(c.text.copy(alpha = 0.45f), Offset(0f, y + 3.dp.toPx()), Size(w * 0.22f, 3.dp.toPx()), r)
+                    drawRoundRect(states[i], Offset(w * 0.3f, y), Size(4.dp.toPx(), hgt), r)
+                    drawRoundRect(c.text.copy(alpha = 0.7f), Offset(w * 0.42f, y + 3.dp.toPx()), Size(w * 0.45f, 3.dp.toPx()), r)
                 }
             }
             HomeView.DETAILS -> {
