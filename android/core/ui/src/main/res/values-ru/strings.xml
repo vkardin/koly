@@ -321,4 +321,18 @@
     <string name="onb_welcome_body">Покажем, когда выключат свет и когда он вернётся: для вашей очереди, на сегодня и завтра.</string>
     <string name="onb_group_hint">Очередь (группа) — это номер в графике отключений, например 3.1. Он одинаковый для всего дома.</string>
     <string name="view_hint">Как показывать график на главном экране</string>
+    <string name="widget_next">Следующее изменение</string>
+    <string name="widget_next_description">Когда следующее отключение или включение и на сколько</string>
+    <string name="widget_two_days">Сегодня и завтра</string>
+    <string name="widget_two_days_description">Статус, отсчёт и график на двое суток</string>
+    <string name="next_off">Выключат в %1$s</string>
+    <string name="next_on">Включат в %1$s</string>
+    <string name="next_maybe">Возможно отключение в %1$s</string>
+    <string name="next_for">на %1$s</string>
+    <string name="next_in">через %1$s</string>
+    <string name="at_time">в %1$s</string>
+    <string name="widget_preview_next_sub">на 4 ч · через 2 ч 14 мин</string>
+    <string name="view_e">Что дальше</string>
+    <string name="two_days_next">Сегодня и завтра</string>
+    <string name="two_days_none">Изменений по графику больше нет</string>
 </resources>

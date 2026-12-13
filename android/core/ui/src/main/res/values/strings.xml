@@ -339,4 +339,18 @@
     <string name="onb_welcome_body">Покажемо, коли вимкнуть світло і коли воно повернеться: для вашої черги, на сьогодні й завтра.</string>
     <string name="onb_group_hint">Черга (група) — це номер у графіку відключень, наприклад 3.1. Він однаковий для всього будинку.</string>
     <string name="view_hint">Як показувати графік на головному екрані</string>
+    <string name="widget_next">Наступна зміна</string>
+    <string name="widget_next_description">Коли наступне відключення чи увімкнення і на скільки</string>
+    <string name="widget_two_days">Сьогодні й завтра</string>
+    <string name="widget_two_days_description">Статус, відлік і графік на дві доби</string>
+    <string name="next_off">Вимкнуть о %1$s</string>
+    <string name="next_on">Увімкнуть о %1$s</string>
+    <string name="next_maybe">Можливе відключення о %1$s</string>
+    <string name="next_for">на %1$s</string>
+    <string name="next_in">через %1$s</string>
+    <string name="at_time">о %1$s</string>
+    <string name="widget_preview_next_sub">на 4 год · через 2 год 14 хв</string>
+    <string name="view_e">Що далі</string>
+    <string name="two_days_next">Сьогодні й завтра</string>
+    <string name="two_days_none">Змін за графіком більше немає</string>
 </resources>

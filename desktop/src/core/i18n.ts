@@ -71,7 +71,7 @@ const uk = {
   detDifferent: "відрізняється",
   detOlder: "відстає",
   detFailed: "не відповіло",
-  viewHint: "Смужка, Кільце і Докладно показують головне місце; Картка — усі додані.",
+  viewHint: "Картка показує всі додані місця, решта видів — головне.",
   placement: "Розташування",
   placementTop: "Поверх усіх вікон",
   placementDesktop: "На робочому столі",
@@ -177,6 +177,11 @@ const uk = {
   welcomeText: "Віджет покаже світло для черги, яку ви оберете. Знаєте чергу — заповніть поля нижче. Не знаєте — знайдіть свій будинок на карті.",
   findOnMap: "Знайти будинок на карті",
   openGuide: "Як користуватися",
+  viewMini: "Мінімал",
+  viewAgenda: "Що далі",
+  agendaTitle: "Сьогодні й завтра",
+  agendaNone: "Змін за графіком більше немає",
+  agendaNotPublished: "Графік на завтра ще не опубліковано",
 };
 
 export type StringKey = keyof typeof uk;
@@ -253,7 +258,7 @@ const en: Dict = {
   detDifferent: "differs",
   detOlder: "behind",
   detFailed: "no answer",
-  viewHint: "Strip, Ring and Detailed show the main place; Card shows all of them.",
+  viewHint: "Card shows all your places; the other views show the main one.",
   placement: "Placement",
   placementTop: "Always on top",
   placementDesktop: "On the desktop",
@@ -359,6 +364,11 @@ const en: Dict = {
   welcomeText: "The widget shows the power for the group you choose. Know your group? Fill in the fields below. Don’t know it? Find your building on the map.",
   findOnMap: "Find my building on the map",
   openGuide: "How it works",
+  viewMini: "Mini",
+  viewAgenda: "Coming up",
+  agendaTitle: "Today and tomorrow",
+  agendaNone: "No more changes in the schedule",
+  agendaNotPublished: "Tomorrow's schedule is not published yet",
 };
 
 const ru: Dict = {
@@ -432,7 +442,7 @@ const ru: Dict = {
   detDifferent: "отличается",
   detOlder: "отстаёт",
   detFailed: "не ответил",
-  viewHint: "Полоска, Кольцо и Подробно показывают главное место; Карточка — все добавленные.",
+  viewHint: "Карточка показывает все добавленные места, остальные виды — главное.",
   placement: "Расположение",
   placementTop: "Поверх всех окон",
   placementDesktop: "На рабочем столе",
@@ -538,6 +548,11 @@ const ru: Dict = {
   welcomeText: "Виджет покажет свет для очереди, которую вы выберете. Знаете очередь — заполните поля ниже. Не знаете — найдите свой дом на карте.",
   findOnMap: "Найти дом на карте",
   openGuide: "Как пользоваться",
+  viewMini: "Мини",
+  viewAgenda: "Что дальше",
+  agendaTitle: "Сегодня и завтра",
+  agendaNone: "Изменений по графику больше нет",
+  agendaNotPublished: "График на завтра ещё не опубликован",
 };
 
 const dicts: Record<Lang, Dict> = { uk, en, ru };
@@ -593,6 +608,8 @@ export function trayLabels(): Record<string, string> {
     viewCard: t("viewCard"),
     viewRing: t("viewRing"),
     viewDetails: t("viewDetails"),
+    viewMini: t("viewMini"),
+    viewAgenda: t("viewAgenda"),
     map: t("trayMap"),
     settings: t("traySettings"),
     quit: t("trayQuit"),
