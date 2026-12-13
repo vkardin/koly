@@ -49,7 +49,6 @@ import io.github.vkardin.koly.core.data.PlaceView
 import io.github.vkardin.koly.core.model.KyivNow
 import io.github.vkardin.koly.core.model.PowerState
 import io.github.vkardin.koly.core.model.Segment
-import io.github.vkardin.koly.core.model.formatCountdown
 import io.github.vkardin.koly.core.model.formatHm
 import io.github.vkardin.koly.core.ui.KolyText
 import java.time.Instant
@@ -58,7 +57,7 @@ import io.github.vkardin.koly.core.ui.R as UiR
 /** Refreshes every widget of the app and keeps the minute tick going while widgets exist. */
 object KolyWidgets {
     suspend fun updateAll(context: Context) {
-        for (w in listOf(CardsSmallWidget(), CardsMediumWidget(), CardsLargeWidget(), RingWidget(), PillWidget(), TextWidget(), RouteWidget())) {
+        for (w in listOf(CardsSmallWidget(), CardsMediumWidget(), CardsLargeWidget(), RingWidget(), PillWidget(), TextWidget(), NextWidget(), TwoDaysWidget(), RouteWidget())) {
             runCatching { w.updateAll(context) }
         }
         WidgetTicker.schedule(context)
@@ -158,23 +157,70 @@ private fun minutesLeft(v: PlaceView): Int? {
     return ((d.seconds.coerceAtLeast(0) + 59) / 60).toInt()
 }
 
-/** "2:18", refreshed every minute. */
-private fun shortCountdown(v: PlaceView): String? =
-    v.status.untilChange(Instant.now())?.takeIf { v.hasData }?.let(::formatCountdown)
-
-/** "до відключення 2 год 18 хв". */
-private fun untilChangeText(context: Context, v: PlaceView): String? {
+/** "до відключення · о 18:00": what the countdown counts to, and when. */
+private fun countdownCaption(context: Context, v: PlaceView): String? {
     if (!v.hasData) return null
-    val left = minutesLeft(v) ?: return context.getString(UiR.string.no_changes_today)
-    val text = duration(context, left)
+    val at = v.status.changeAtMinutes ?: return context.getString(UiR.string.no_changes_today)
+    val what = context.getString(
+        when (v.status.nextState) {
+            PowerState.OFF -> UiR.string.cd_until_off
+            PowerState.MAYBE -> UiR.string.cd_until_maybe
+            else -> UiR.string.cd_until_on
+        },
+    )
+    return what + " · " + context.getString(UiR.string.at_time, formatHm(at))
+}
+
+/** "Вимкнуть о 18:00", or null when nothing changes before the end of the published days. */
+private fun nextText(context: Context, v: PlaceView): String? {
+    val at = v.status.changeAtMinutes?.takeIf { v.hasData } ?: return null
     return context.getString(
         when (v.status.nextState) {
-            PowerState.OFF -> UiR.string.w_until_off
-            PowerState.MAYBE -> UiR.string.w_until_maybe
-            else -> UiR.string.w_until_on
+            PowerState.OFF -> UiR.string.next_off
+            PowerState.MAYBE -> UiR.string.next_maybe
+            else -> UiR.string.next_on
         },
-        text,
+        formatHm(at),
     )
+}
+
+/** "на 4 год · через 2 год 14 хв". */
+private fun nextDetails(context: Context, v: PlaceView): String? {
+    val at = v.status.changeAtMinutes ?: return null
+    val left = minutesLeft(v) ?: return null
+    val parts = mutableListOf<String>()
+    v.status.nextStateEnd?.let { end ->
+        val len = ((end - at) + 24 * 60) % (24 * 60)
+        if (len > 0) parts += context.getString(UiR.string.next_for, duration(context, len))
+    }
+    parts += context.getString(UiR.string.next_in, duration(context, left))
+    return parts.joinToString(" · ")
+}
+
+/**
+ * The countdown with its units: big digits, small "год" and "хв". "2:18" alone reads like a clock time.
+ * Draws nothing when no change is known.
+ */
+@Composable
+private fun CountdownRow(v: PlaceView, color: ColorProvider, size: TextUnit) {
+    val left = minutesLeft(v)?.takeIf { v.hasData } ?: return
+    val ctx = LocalContext.current
+    val h = left / 60
+    val m = left % 60
+    val num = style(color, size, true)
+    val unit = style(color, size * 0.42f, true)
+    val lift = GlanceModifier.padding(start = 2.dp, bottom = (size.value * 0.14f).dp)
+    Row(verticalAlignment = Alignment.Bottom) {
+        if (h > 0) {
+            Text("$h", style = num, maxLines = 1)
+            Text(ctx.getString(UiR.string.unit_h), style = unit, maxLines = 1, modifier = lift)
+        }
+        if (m > 0 || h == 0) {
+            if (h > 0) Spacer(GlanceModifier.width((size.value * 0.22f).dp))
+            Text("$m", style = num, maxLines = 1)
+            Text(ctx.getString(UiR.string.unit_m), style = unit, maxLines = 1, modifier = lift)
+        }
+    }
 }
 
 private fun stateText(context: Context, v: PlaceView): String = when {
@@ -370,11 +416,11 @@ private fun PlaceCard(model: WidgetModel) {
                     }
                     Text(stateText(ctx, v), style = style(if (v.hasData) s.state(v.status.state) else s.text, sc.sp(14f), true), maxLines = 1)
                 }
-                (untilChangeText(ctx, v) ?: untilText(ctx, v))?.let {
+                (countdownCaption(ctx, v) ?: untilText(ctx, v))?.let {
                     Text(it, style = style(s.secondary, sc.sp(11f)), maxLines = 2)
                 }
             }
-            shortCountdown(v)?.let { Text(it, style = style(s.text, sc.sp(28f), true), maxLines = 1) }
+            CountdownRow(v, ColorProvider(s.text), sc.sp(28f))
         }
         if (v.hasData) {
             Column(GlanceModifier.fillMaxWidth()) {
@@ -445,9 +491,9 @@ class CardsLargeWidget : KolyWidget() {
                                 Spacer(GlanceModifier.width(sc.dp(6f)))
                                 Badge(v.place.group, s, sc)
                             }
-                            Text(untilChangeText(ctx, v) ?: stateText(ctx, v), style = style(s.secondary, sc.sp(11f)), maxLines = 1)
+                            Text(countdownCaption(ctx, v) ?: stateText(ctx, v), style = style(s.secondary, sc.sp(11f)), maxLines = 1)
                         }
-                        shortCountdown(v)?.let { Text(it, style = style(s.state(v.status.state), sc.sp(18f), true)) }
+                        CountdownRow(v, ColorProvider(s.state(v.status.state)), sc.sp(18f))
                     }
                     if (v.hasData) {
                         Box(GlanceModifier.padding(top = sc.dp(3f))) { DayImage(v.status.today, model.now.minutes, inner, sc.px(7f), s.palette) }
@@ -528,9 +574,8 @@ class RingWidget : KolyWidget() {
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (!wide) Text(v.place.label, style = style(variant, 11.sp), maxLines = 1)
-                        val cd = shortCountdown(v)
-                        if (cd != null) {
-                            Text(cd, style = style(onSurface, if (side >= 140) 32.sp else 22.sp, true), maxLines = 1)
+                        if (v.hasData && minutesLeft(v) != null) {
+                            CountdownRow(v, onSurface, if (side >= 140) 30.sp else 20.sp)
                         } else {
                             Text(stateText(ctx, v), style = style(onSurface, 12.sp), maxLines = 2)
                         }
@@ -559,7 +604,7 @@ class RingWidget : KolyWidget() {
                             }
                             Text(stateText(ctx, v), style = style(onSurface, 15.sp, true), maxLines = 1)
                         }
-                        untilChangeText(ctx, v)?.let { Text(it, style = style(onSurface, 12.sp), maxLines = 1) }
+                        countdownCaption(ctx, v)?.let { Text(it, style = style(onSurface, 12.sp), maxLines = 1) }
                         staleNote(ctx, model, v)?.let { Text(it, style = style(Color(0xFFFF8A65), 11.sp, true), maxLines = 1) }
                         if (v.hasData && h >= 130) {
                             val outages = v.status.today.filter { it.state != PowerState.ON && it.end > model.now.minutes }
@@ -609,11 +654,11 @@ class PillWidget : KolyWidget() {
                         Spacer(GlanceModifier.width(sc.dp(8f)))
                     }
                     Text(v.place.label + " · " + stateText(ctx, v), style = style(onSurface, sc.sp(14f), true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
-                    shortCountdown(v)?.let { Text(it, style = style(onSurface, sc.sp(18f), true)) }
+                    CountdownRow(v, onSurface, sc.sp(18f))
                 }
                 if (!oneLine && v.hasData) {
                     val note = staleNote(ctx, model, v)
-                    (note ?: untilChangeText(ctx, v))?.let { Text(it, style = style(if (note != null) ColorProvider(Color(0xFFFF8A65)) else variant, sc.sp(12f)), maxLines = 1) }
+                    (note ?: countdownCaption(ctx, v))?.let { Text(it, style = style(if (note != null) ColorProvider(Color(0xFFFF8A65)) else variant, sc.sp(12f)), maxLines = 1) }
                     Box(GlanceModifier.padding(top = sc.dp(6f))) {
                         DayImage(v.status.today, model.now.minutes, w - 2 * sc.px(16f), sc.px(8f), mc.palette)
                     }
@@ -644,7 +689,7 @@ class TextWidget : KolyWidget() {
                         Dot(v.status.state, sc.dp(12f))
                         Spacer(GlanceModifier.width(sc.dp(8f)))
                     }
-                    Text(stateText(ctx, v) + (shortCountdown(v)?.let { " · $it" } ?: ""), style = style(white, sc.sp(20f), true), maxLines = 1)
+                    Text(stateText(ctx, v) + (minutesLeft(v)?.takeIf { v.hasData }?.let { " · " + duration(ctx, it) } ?: ""), style = style(white, sc.sp(20f), true), maxLines = 1)
                 }
                 Text(
                     listOfNotNull(v.place.label + " · " + ctx.getString(UiR.string.group_value, v.place.group), untilText(ctx, v)).joinToString(" · "),
@@ -661,6 +706,121 @@ class TextWidget : KolyWidget() {
                         )
                     }
                     if (outages.isEmpty()) Text(ctx.getString(UiR.string.no_more_outages), style = style(soft, sc.sp(12f)), maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- «Наступна зміна»
+
+/** One glance: what happens next, when, and for how long. Wallpaper colours like the pill; designed for 250×64 dp. */
+class NextWidget : KolyWidget() {
+    @Composable
+    override fun Content(model: WidgetModel) {
+        GlanceTheme {
+            val ctx = LocalContext.current
+            val size = LocalSize.current
+            val v = model.chosen ?: return@GlanceTheme NoPlace(if (isNight(ctx)) CardStyle.DARK else CardStyle.LIGHT)
+            val w = size.width.value
+            val h = size.height.value
+            val sc = scaleFor(w, h, 250f, 64f, min = 0.75f, max = 1.5f)
+            val mc = minimalColors(model)
+            Row(
+                GlanceModifier.fillMaxSize().background(mc.background).cornerRadius(minOf(h / 2, 28f).dp)
+                    .padding(horizontal = sc.dp(18f), vertical = sc.dp(6f)).openOnClick(ctx),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (v.hasData) {
+                    Dot(v.status.nextState ?: v.status.state, sc.dp(12f))
+                    Spacer(GlanceModifier.width(sc.dp(12f)))
+                }
+                Column(GlanceModifier.defaultWeight()) {
+                    Text(
+                        v.place.label + " · " + ctx.getString(UiR.string.group_value, v.place.group),
+                        style = style(mc.secondary, sc.sp(11f)),
+                        maxLines = 1,
+                    )
+                    Text(
+                        nextText(ctx, v) ?: stateText(ctx, v),
+                        style = style(mc.text, sc.sp(16f), true),
+                        maxLines = 1,
+                    )
+                    val note = staleNote(ctx, model, v)
+                    val sub = note ?: nextDetails(ctx, v) ?: if (v.hasData) ctx.getString(UiR.string.no_changes_today) else null
+                    sub?.let {
+                        Text(it, style = if (note != null) style(Color(0xFFFF8A65), sc.sp(11f), true) else style(mc.secondary, sc.sp(12f)), maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- «Сьогодні й завтра»
+
+/** Status with the countdown over both days' strips and an hour scale; designed for 250×150 dp. */
+class TwoDaysWidget : KolyWidget() {
+    @Composable
+    override fun Content(model: WidgetModel) {
+        val ctx = LocalContext.current
+        val size = LocalSize.current
+        val s = CardStyle.of(ctx, model.theme)
+        val v = model.chosen ?: return NoPlace(s)
+        val w = size.width.value
+        val h = size.height.value
+        val sc = scaleFor(w, h, 250f, 150f, min = 0.72f, max = 1.4f)
+        val pad = sc.px(14f)
+        val inner = w - 2 * pad
+        val label = sc.px(64f).coerceAtMost(inner * 0.3f)
+        val bar = inner - label
+        Column(GlanceModifier.fillMaxSize().background(ImageProvider(s.background)).padding(pad.dp).openOnClick(ctx)) {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(v.place.label, style = style(s.text, sc.sp(15f), true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                Badge(ctx.getString(UiR.string.group_value, v.place.group), s, sc)
+            }
+            Row(GlanceModifier.fillMaxWidth().padding(top = sc.dp(6f)), verticalAlignment = Alignment.CenterVertically) {
+                Column(GlanceModifier.defaultWeight()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (v.hasData) {
+                            Dot(v.status.state, sc.dp(10f))
+                            Spacer(GlanceModifier.width(sc.dp(6f)))
+                        }
+                        Text(stateText(ctx, v), style = style(if (v.hasData) s.state(v.status.state) else s.text, sc.sp(14f), true), maxLines = 1)
+                    }
+                    val note = staleNote(ctx, model, v)
+                    (note ?: countdownCaption(ctx, v))?.let {
+                        Text(it, style = style(if (note != null) s.warn else s.secondary, sc.sp(11f), note != null), maxLines = 1)
+                    }
+                }
+                CountdownRow(v, ColorProvider(s.text), sc.sp(24f))
+            }
+            if (v.hasData) {
+                Spacer(GlanceModifier.height(sc.dp(8f)))
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(ctx.getString(UiR.string.today), style = style(s.secondary, sc.sp(11f)), maxLines = 1, modifier = GlanceModifier.width(label.dp))
+                    DayImage(v.status.today, model.now.minutes, bar, sc.px(10f), s.palette)
+                }
+                Spacer(GlanceModifier.height(sc.dp(6f)))
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(ctx.getString(UiR.string.tomorrow), style = style(s.secondary, sc.sp(11f)), maxLines = 1, modifier = GlanceModifier.width(label.dp))
+                    val tomorrow = v.status.tomorrow
+                    if (tomorrow != null) {
+                        DayImage(tomorrow, null, bar, sc.px(10f), s.palette)
+                    } else {
+                        Text(ctx.getString(UiR.string.tomorrow_not_published), style = style(s.secondary, sc.sp(11f)), maxLines = 1)
+                    }
+                }
+                // Hour scale under the strips.
+                Row(GlanceModifier.fillMaxWidth().padding(top = sc.dp(3f))) {
+                    Spacer(GlanceModifier.width(label.dp))
+                    Row(GlanceModifier.width(bar.dp)) {
+                        val hours = listOf("00", "06", "12", "18", "24")
+                        hours.forEachIndexed { i, t ->
+                            Text(t, style = style(s.secondary, sc.sp(9f)), maxLines = 1)
+                            if (i < hours.lastIndex) Spacer(GlanceModifier.defaultWeight())
+                        }
+                    }
                 }
             }
         }
@@ -761,6 +921,14 @@ class PillReceiver : KolyWidgetReceiver() {
 
 class TextReceiver : KolyWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = TextWidget()
+}
+
+class NextReceiver : KolyWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = NextWidget()
+}
+
+class TwoDaysReceiver : KolyWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = TwoDaysWidget()
 }
 
 class RouteReceiver : KolyWidgetReceiver() {

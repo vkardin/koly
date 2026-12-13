@@ -8,6 +8,8 @@
 - A short guide (four screens) after setup, shown once to everyone updating too; "How it works" at the top of settings opens it again.
 - Map: a three-line guide on the first visit, a legend of only the colours on screen, a labelled time slider ("now", "tomorrow"), and a calmer building card: status, the day strip with hours, the outages, then "Add to my places". Coverage numbers moved into a fold of the region card.
 - The courier route is gone from this app, with its warnings and its widget: it becomes a separate app for couriers.
+- New home screen view «Coming up»: every change still ahead today and tomorrow as a timeline, with how long each lasts.
+- New widgets: «Next change» (what happens next, when and for how long) and «Today and tomorrow» (status, countdown and both days' strips with an hour scale).
 
 ## desktop 1.9.0 — 2026-12-12
 
@@ -15,6 +17,7 @@
 - The countdown says its units ("2 h 14 min" instead of "2:14"); labels under the day strip no longer run into each other.
 - First launch: a welcome with "Find my building on the map", and a new "How it works" page at the bottom of the settings list.
 - The same clearer map as on Android and the website.
+- Two new widget views: «Mini», just a dot and the countdown, and «Coming up», a timeline of today and tomorrow.
 
 ## desktop 1.8.12 — 2026-12-10
 

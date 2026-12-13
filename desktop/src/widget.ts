@@ -283,7 +283,86 @@ function renderDetails(): string {
   </div>`;
 }
 
-const renderers: Record<WidgetView, () => string> = { strip: renderStrip, card: renderCard, ring: renderRingView, details: renderDetails };
+/** «Мінімал»: the smallest view, a dot and the countdown; the full sentence is in the tooltip. */
+function renderMini(): string {
+  const place = mainPlace();
+  if (!place) return `<div class="widget mini">${emptyState()}</div>`;
+  const now = kyivNow();
+  const issue = placeIssue(place);
+  const ps = placeStatus(data.regions[place.regionId], place.group, now);
+  const tip = spokenStatus(place, ps, issue);
+  const body = issue ? `<span class="mini-text">${esc(issue)}</span>` : ps.untilChange != null ? `<b class="count state-${ps.state}">${countdownHtml(ps.untilChange)}</b>` : `<span class="mini-text">${esc(stateLabel(ps.state))}</span>`;
+  return `<div class="widget mini" role="group" aria-label="${esc(tip)}" title="${esc(tip)}">
+    <span class="dot state-${issue ? "none" : ps.state}" aria-hidden="true"></span>${body}
+  </div>`;
+}
+
+interface AgendaItem { start: number; end: number; state: PlaceStatus["state"]; current: boolean }
+
+/** Today from now on and tomorrow as one list; a state that runs over midnight stays one stretch. */
+function agendaItems(ps: PlaceStatus, now: number): AgendaItem[] {
+  const raw: AgendaItem[] = [];
+  for (const s of ps.today) {
+    if (s.end <= now) continue;
+    const current = s.start <= now;
+    raw.push({ start: current ? now : s.start, end: s.end, state: s.state, current });
+  }
+  for (const s of ps.tomorrow ?? []) raw.push({ start: s.start + 1440, end: s.end + 1440, state: s.state, current: false });
+  const out: AgendaItem[] = [];
+  for (const i of raw) {
+    const last = out[out.length - 1];
+    if (last && last.state === i.state && last.end === i.start) last.end = i.end;
+    else out.push({ ...i });
+  }
+  return out;
+}
+
+/** «Що далі»: the status, then every change still ahead today and tomorrow as a timeline. */
+function renderAgenda(): string {
+  const place = mainPlace();
+  if (!place) return `<div class="widget agenda">${emptyState()}</div>`;
+  const now = kyivNow();
+  const issue = placeIssue(place);
+  const ps = placeStatus(data.regions[place.regionId], place.group, now);
+  const spoken = spokenStatus(place, ps, issue);
+  const hm = (m: number) => (m % 1440 === 0 && m > 0 ? "24:00" : formatHm(m % 1440));
+  let rows = "";
+  if (!issue) {
+    const items = agendaItems(ps, now.minutes);
+    let tomorrowShown = false;
+    rows = items
+      .map((it) => {
+        const head = it.start >= 1440 && !tomorrowShown ? ((tomorrowShown = true), `<li class="ag-day">${esc(t("tomorrow"))}</li>`) : "";
+        const over = it.start < 1440 && it.end > 1440 ? `${t("tomorrow").toLowerCase()} ` : "";
+        const until = t("untilTime", { time: over + hm(it.end) });
+        const len = it.current ? "" : ` · ${durationText(it.end - it.start)}`;
+        return `${head}<li class="ag-row">
+          <span class="ag-time${it.current ? " now" : ""}">${it.current ? esc(t("now")) : hm(it.start)}</span>
+          <i class="ag-line ag-${it.state}" aria-hidden="true"></i>
+          <span class="ag-text"><b class="state-${it.state}">${esc(stateLabel(it.state))}</b><span class="muted">${esc(until + len)}</span></span>
+        </li>`;
+      })
+      .join("");
+    if (!items.length) rows = `<li class="muted small">${esc(t("agendaNone"))}</li>`;
+    if (!ps.tomorrow) rows += `<li class="muted small ag-note">${esc(t("agendaNotPublished"))}</li>`;
+  }
+  return `<div class="widget card agenda">
+    <div class="card-head">
+      <div class="brand">${logoMark(20)}<span>Коли <em>Є</em></span></div>
+      <div class="head-right"><span class="muted small">${esc(agoText(data.checkedAt))}</span>${refreshButton()}${settingsButton()}</div>
+    </div>
+    ${emergencyBanner([place])}
+    <div class="place-head" role="group" aria-label="${esc(spoken)}" title="${esc(spoken)}">
+      <span class="dot state-${issue ? "none" : ps.state}" aria-hidden="true"></span>
+      <span class="place-label">${esc(place.label)}</span>
+      <span class="place-count">${issue ? `<span class="muted">${esc(issue)}</span>` : ps.untilChange != null ? `<span class="muted">${esc(inText(ps))}</span> <b class="count-sm state-${ps.state}">${countdownHtml(ps.untilChange)}</b>` : `<span class="muted">${esc(t("noChangesToday"))}</span>`}</span>
+    </div>
+    ${issue ? "" : `<div class="ag-title muted small">${esc(t("agendaTitle"))}</div><ul class="ag">${rows}</ul>`}
+    <div class="card-foot muted small">${statusFooter()} · ${esc(t("unofficial"))}</div>
+  </div>`;
+}
+
+const renderers: Record<WidgetView, () => string> = { strip: renderStrip, card: renderCard, ring: renderRingView, details: renderDetails, mini: renderMini, agenda: renderAgenda };
 
 let lastSize = "";
 let lastHtml = "";
@@ -391,6 +470,8 @@ async function showContextMenu() {
     ["card", "viewCard"],
     ["ring", "viewRing"],
     ["details", "viewDetails"],
+    ["agenda", "viewAgenda"],
+    ["mini", "viewMini"],
   ];
   const modes: Array<[WindowMode, StringKey]> = [
     ["top", "placementTop"],

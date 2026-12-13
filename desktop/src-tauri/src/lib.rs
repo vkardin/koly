@@ -122,6 +122,8 @@ fn build_menu<R: Runtime>(
             &CheckMenuItem::with_id(app, "view-card", label(labels, "viewCard", "Картка"), true, view == "card", None::<&str>)?,
             &CheckMenuItem::with_id(app, "view-ring", label(labels, "viewRing", "Кільце"), true, view == "ring", None::<&str>)?,
             &CheckMenuItem::with_id(app, "view-details", label(labels, "viewDetails", "Докладно"), true, view == "details", None::<&str>)?,
+            &CheckMenuItem::with_id(app, "view-agenda", label(labels, "viewAgenda", "Що далі"), true, view == "agenda", None::<&str>)?,
+            &CheckMenuItem::with_id(app, "view-mini", label(labels, "viewMini", "Мінімал"), true, view == "mini", None::<&str>)?,
         ],
     )?;
     let map = MenuItem::with_id(app, "map", label(labels, "map", "Карта світла"), true, None::<&str>)?;

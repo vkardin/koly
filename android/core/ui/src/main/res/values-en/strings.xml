@@ -317,4 +317,18 @@
     <string name="onb_welcome_body">See when the power goes off and when it comes back: for your group, today and tomorrow.</string>
     <string name="onb_group_hint">The group (queue) is the number in the outage schedule, like 3.1. It is the same for the whole building.</string>
     <string name="view_hint">How the home screen shows the schedule</string>
+    <string name="widget_next">Next change</string>
+    <string name="widget_next_description">When the next outage or return is, and for how long</string>
+    <string name="widget_two_days">Today and tomorrow</string>
+    <string name="widget_two_days_description">Status, countdown and the schedule for two days</string>
+    <string name="next_off">Off at %1$s</string>
+    <string name="next_on">Back on at %1$s</string>
+    <string name="next_maybe">Possible outage at %1$s</string>
+    <string name="next_for">for %1$s</string>
+    <string name="next_in">in %1$s</string>
+    <string name="at_time">at %1$s</string>
+    <string name="widget_preview_next_sub">for 4 h · in 2 h 14 min</string>
+    <string name="view_e">Coming up</string>
+    <string name="two_days_next">Today and tomorrow</string>
+    <string name="two_days_none">No more changes in the schedule</string>
 </resources>
