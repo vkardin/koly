@@ -4,55 +4,78 @@
 
 const TEXT = {
   uk: {
-    collecting: 'Черги будинків тут ще збираються: відомо {p}%. Темні будинки з контуром — ті, чия черга поки невідома.',
+    collecting: 'Тут черги відомі ще не для всіх будинків ({p}%). Будинки без кольору — ті, чия черга поки невідома.',
     noMap: 'Карта не може відобразитися на цьому пристрої (немає WebGL).',
     possible: 'За тижневим графіком можливі відключення: {t}', notice: 'Повідомлення оператора',
     tomorrowOff: 'Завтра без світла: {t}', tomorrowNone: 'Завтра відключень за графіком немає',
-    locate: 'Де я', locating: 'Шукаю, де ви…', locateFailed: 'Не вдалося визначити місце. Дозвольте доступ до геолокації або знайдіть адресу пошуком.', search: 'Вулиця і номер будинку', searchNone: 'Нічого не знайдено', searchLoading: 'Завантажую вулиці…', addPlace: 'Додати до моїх місць', placeAdded: 'Додано до ваших місць', timeNow: 'Зараз', timeToday: 'Сьогодні {t}', timeTomorrow: 'Завтра {t}', timeLabel: 'Час на карті', youAreHere: 'Ви тут',
+    locate: 'Де я', locating: 'Шукаю, де ви…', locateFailed: 'Не вдалося визначити місце. Дозвольте доступ до геолокації або знайдіть адресу пошуком.', search: 'Вулиця і номер будинку', searchNone: 'Нічого не знайдено', searchLoading: 'Завантажую вулиці…', addPlace: 'Додати до моїх місць', placeAdded: 'Додано до ваших місць', timeNow: 'Зараз', timeToday: 'Сьогодні о {t}', timeTomorrow: 'Завтра о {t}', timeLabel: 'Час на карті', youAreHere: 'Ви тут',
     noHouses: 'Будинки для цієї місцевості ще не підключено',
-    houseTitle: 'Будинок', houseNoGroup: 'Група цього будинку невідома: оператор не дає її у відкритому довіднику або адресу не знайдено.', houseGroup: 'Група {g}', houseGroups: 'Групи {g}',
+    houseTitle: 'Будинок', houseNoGroup: 'Черга цього будинку поки невідома: оператор не дає її у відкритому довіднику або адресу не знайдено.', houseGroup: 'черга {g}', houseGroups: 'черги {g}',
     nowOn: 'Зараз світло є', nowOff: 'Зараз світла немає', nowMaybe: 'Зараз можливе відключення', todayOff: 'Сьогодні без світла: {t}', todayNone: 'Сьогодні відключень за графіком немає',
-    legendHouses: 'будинки:', legendUnknown: 'група невідома', osm: '© учасники OpenStreetMap', zoomHouses: 'Наблизьте, щоб побачити будинки.',
+    legendHouses: '', legendUnknown: 'черга невідома', osm: '© учасники OpenStreetMap', zoomHouses: 'Наблизьте до міста, щоб побачити будинки.',
     agree: 'Збігається з: {s}', differs: '{s} показує інакше (оновлено {t}):', differsNoTime: '{s} показує інакше:', tomorrow: 'завтра', loadingHouses: 'Завантажую будинки…', parts: 'Частину області обслуговує {n}',
     noSource: 'Оператор не публікує графік у відкритому доступі. Дивіться сайт свого обленерго.',
     title: 'Карта світла', zoomIn: 'Наблизити', zoomOut: 'Віддалити', reset: 'Уся країна',
     legendOn: 'світло є', legendOff: 'світла немає', legendNoData: 'немає графіка', legendOccupied: 'тимчасово окупована',
-    groupsOn: 'Світло є у {on} з {total} груп', groupsMaybe: 'можливе відключення: {n}',
+    groupsOn: 'Світло є у {on} з {total} черг', groupsMaybe: 'можливе відключення: {n}',
     noOutages: 'Відключень за графіком зараз немає', noData: 'Графік для цієї області ще не підключено',
     noToday: 'На сьогодні графік ще не опубліковано', occupied: 'Тимчасово окупована територія',
     stale: 'Дані можуть бути застарілими', emergency: 'Діють аварійні відключення',
-    until: 'до {t}', on: 'є', off: 'немає', maybe: 'можливо', updated: 'Оновлено о {t}', asOf: 'Станом на {t} за Києвом',
-    hint: 'Наблизьте до міста, щоб побачити будинки. Натисніть на область або будинок.',
-    pick: 'Оберіть область на карті, щоб побачити групи.', close: 'Закрити',
+    until: 'до {t}', on: 'є', off: 'немає', maybe: 'можливе відключення', updated: 'Оновлено о {t}', asOf: 'Станом на {t} за Києвом',
+    hint: 'Наблизьте до міста, щоб побачити будинки.',
+    pick: 'Натисніть на область, щоб побачити її черги.', close: 'Закрити',
     inFor: 'ще {d}', inAfter: 'через {d}', hours: '{h} год', minutes: '{m} хв', hoursMinutes: '{h} год {m} хв',
     onUntil: 'Світло є до {t}', offUntil: 'Світла немає, з’явиться о {t}', maybeUntil: 'Можливе відключення до {t}',
     onAllDay: 'Світло є, відключень за графіком далі немає', offNoEnd: 'Світла немає, кінець ще не опубліковано',
     dayToday: 'Сьогодні', dayTomorrow: 'Завтра',
-    offTitle: 'Офлайн', offHint: 'Збережіть місто, щоб карта, будинки і графіки працювали без інтернету. Наблизьте карту до потрібного міста і натисніть кнопку.', offSave: 'Зберегти те, що на екрані', offSaving: 'Зберігаю: {n} з {t}', offSaved: 'Збережено: {name}', offTooBig: 'Забагато для збереження: наблизьте карту до одного міста.', offDelete: 'Видалити', offFailed: 'Не все вдалося зберегти, спробуйте ще раз.', offNone: 'Недоступно на цьому пристрої.', offArea: 'Область на екрані',
+    offTitle: 'Карта без інтернету', offHint: 'Наблизьте карту до свого міста й збережіть його: будинки й графіки відкриватимуться без мережі.', offSave: 'Зберегти місто на екрані', offSaving: 'Зберігаю: {n} з {t}', offSaved: 'Збережено: {name}', offTooBig: 'Забагато для збереження: наблизьте карту до одного міста.', offDelete: 'Видалити', offFailed: 'Не все вдалося зберегти, спробуйте ще раз.', offNone: 'Недоступно на цьому пристрої.', offArea: 'Область на екрані',
     routeDone: 'Позначити відвіданим', routeUndo: 'Повернути в маршрут', routeDoneWord: 'відвідано',
     repStreet: 'Уся вулиця в цій черзі',
+    estLine: 'Черга визначена за сусідніми будинками. Якщо вона неправильна, повідомте нам.', estLegend: 'черга за сусідами', covEst: '{c}: черга відома для {p}% будинків, ще {e}% — за сусідами',
     repOpen: 'Черга неправильна?', repTitle: 'Повідомити про неправильну чергу', repRight: 'Правильна черга', repUnknown: 'не знаю', repComment: 'Коментар (необов’язково)', repSend: 'Надіслати', repSending: 'Надсилаю…', repDone: 'Дякуємо! Заявку №{n} отримано, перевіримо.', repFail: 'Не вдалося надіслати. Спробуйте пізніше.', repNeed: 'Оберіть правильну чергу або напишіть коментар.',
     covTown: '{c}: черга відома для {p}% будинків', covRegion: 'Будинки з відомою чергою: {p}%', covTowns: 'По містах',
-    soonOff: 'скоро вимкнуть', soonOn: 'скоро увімкнуть', lookTitle: 'Вигляд карти', lookPalette: 'Кольори будинків',
+    soonOff: 'скоро вимкнуть', soonOn: 'скоро увімкнуть', lookTitle: 'Налаштування карти', lookPalette: 'Кольори будинків',
     palStandard: 'Стандартні', palContrast: 'Контрастні (зелений/червоний)', palColorblind: 'Для людей з порушенням кольоросприйняття', palCustom: 'Свої кольори',
-    lookSoon: 'Позначати «скоро» за', lookSoonOff: 'не позначати', lookReset: 'Скинути', lookOpen: 'Вигляд карти', minShort: '{m} хв',
+    lookSoon: 'Позначати «скоро» за', lookSoonOff: 'не позначати', lookReset: 'Скинути', lookOpen: 'Налаштування карти', minShort: '{m} хв',
     fullOn: 'На весь екран', fullOff: 'Згорнути', sheetExpand: '⌃',
     routeAdd: 'Додати до маршруту', routeAdded: 'У маршруті', routeTitle: 'Маршрут', routeEmpty: 'Додавайте будинки з карти: натисніть будинок → «Додати до маршруту».',
     routeSort: 'Найкоротший порядок', routeClear: 'Очистити', routeRemove: 'Прибрати', routeUp: 'Вище',
     routeBy: 'Як їду', routeWalk: 'пішки', routeBike: 'велосипед', routeCar: 'авто', routeStop: 'хв на точці',
     routeEta: 'прибуття ~{t}', routeTotal: 'Точок: {n} · ~{km} км · завершення ~{t}', routeAt: 'на момент прибуття: {s}',
     routeWarn: 'Без світла на момент прибуття: {n}', stOn: 'світло є', stOff: 'світла немає', stMaybe: 'можливе відключення', stUnknown: 'черга невідома',
+    timeAfter: 'Післязавтра о {t}',
+    tickNow: 'зараз',
+    tickTomorrow: 'завтра',
+    tickAfter: 'післязавтра',
+    backToNow: 'Повернутися до зараз',
+    rampMore: 'світло всюди',
+    rampLess: 'ніде немає',
+    introTitle: 'Як користуватися картою',
+    intro1: 'Знайдіть свій будинок: введіть адресу у пошуку або натисніть кнопку «Де я».',
+    intro2: 'Колір будинку показує, чи є там світло. Натисніть будинок, щоб побачити його чергу й графік.',
+    intro3: 'Повзунок унизу показує, як буде пізніше: сьогодні ввечері чи завтра.',
+    introOk: 'Зрозуміло',
+    addHome: 'Додати до моїх місць',
+    srcTitle: 'Звідки дані',
+    covTitle: 'Будинки з відомою чергою',
+    noticeOpen: 'Повідомлення оператора',
+    groupsTitle: 'Черги',
+    houseCov: '{c}: черга відома для {p}% будинків.',
+    offWhen: 'Без світла: {t}',
+    offWhenNone: 'Відключень за графіком немає',
+    restOnAll: 'відключень за графіком далі немає',
+    restOffOpen: 'коли повернеться, ще не опубліковано',
   },
   en: {
-    collecting: 'Groups of buildings here are still being collected: {p}% known. Dark outlined buildings are those whose group is not known yet.',
+    collecting: 'Groups are not known for every building here yet ({p}%). Buildings without colour are the ones whose group is still unknown.',
     noMap: 'The map cannot be shown on this device (no WebGL).',
     possible: 'Possible outages by the weekly schedule: {t}', notice: 'Operator notice',
     tomorrowOff: 'Off tomorrow: {t}', tomorrowNone: 'No scheduled outages tomorrow',
-    locate: 'Where am I', locating: 'Finding where you are…', locateFailed: 'Could not find your location. Allow location access or search for your address.', search: 'Street and house number', searchNone: 'Nothing found', searchLoading: 'Loading streets…', addPlace: 'Add to my places', placeAdded: 'Added to your places', timeNow: 'Now', timeToday: 'Today {t}', timeTomorrow: 'Tomorrow {t}', timeLabel: 'Time on the map', youAreHere: 'You are here',
+    locate: 'Where am I', locating: 'Finding where you are…', locateFailed: 'Could not find your location. Allow location access or search for your address.', search: 'Street and house number', searchNone: 'Nothing found', searchLoading: 'Loading streets…', addPlace: 'Add to my places', placeAdded: 'Added to your places', timeNow: 'Now', timeToday: 'Today at {t}', timeTomorrow: 'Tomorrow at {t}', timeLabel: 'Time on the map', youAreHere: 'You are here',
     noHouses: 'Buildings are not available here yet',
-    houseTitle: 'Building', houseNoGroup: 'This building\'s group is unknown: the operator has no open directory or the address was not found.', houseGroup: 'Group {g}', houseGroups: 'Groups {g}',
+    houseTitle: 'Building', houseNoGroup: 'This building\'s group is not known yet: the operator has no open directory or the address was not found.', houseGroup: 'group {g}', houseGroups: 'groups {g}',
     nowOn: 'Power is on now', nowOff: 'No power now', nowMaybe: 'Possible outage now', todayOff: 'Off today: {t}', todayNone: 'No scheduled outages today',
-    legendHouses: 'buildings:', legendUnknown: 'group unknown', osm: '© OpenStreetMap contributors', zoomHouses: 'Zoom in to see buildings.',
+    legendHouses: '', legendUnknown: 'group unknown', osm: '© OpenStreetMap contributors', zoomHouses: 'Zoom in on a town to see buildings.',
     agree: 'Matches: {s}', differs: '{s} shows something else (updated {t}):', differsNoTime: '{s} shows something else:', tomorrow: 'tomorrow', loadingHouses: 'Loading buildings…', parts: 'Part of the region is served by {n}',
     noSource: 'The operator does not publish an open schedule. Check your supplier\'s website.',
     title: 'Power map', zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Whole country',
@@ -61,67 +84,113 @@ const TEXT = {
     noOutages: 'No scheduled outages right now', noData: 'This region is not connected yet',
     noToday: "Today's schedule is not published yet", occupied: 'Temporarily occupied territory',
     stale: 'Data may be out of date', emergency: 'Emergency outages are in effect',
-    until: 'until {t}', on: 'on', off: 'off', maybe: 'maybe', updated: 'Updated at {t}', asOf: 'As of {t} Kyiv time',
-    hint: 'Zoom in on a town to see buildings. Tap a region or a building.',
-    pick: 'Pick a region on the map to see its groups.', close: 'Close',
+    until: 'until {t}', on: 'on', off: 'off', maybe: 'possible outage', updated: 'Updated at {t}', asOf: 'As of {t} Kyiv time',
+    hint: 'Zoom in on a town to see buildings.',
+    pick: 'Tap a region to see its groups.', close: 'Close',
     inFor: '{d} left', inAfter: 'in {d}', hours: '{h} h', minutes: '{m} min', hoursMinutes: '{h} h {m} min',
     onUntil: 'Power on until {t}', offUntil: 'No power, back at {t}', maybeUntil: 'Possible outage until {t}',
     onAllDay: 'Power on, no more scheduled outages', offNoEnd: 'No power, the end is not published yet',
     dayToday: 'Today', dayTomorrow: 'Tomorrow',
-    offTitle: 'Offline', offHint: 'Save a town so the map, buildings and schedules work without internet. Zoom the map to the town and press the button.', offSave: 'Save what is on screen', offSaving: 'Saving: {n} of {t}', offSaved: 'Saved: {name}', offTooBig: 'Too much to save: zoom in to one town.', offDelete: 'Delete', offFailed: 'Not everything could be saved, try again.', offNone: 'Not available on this device.', offArea: 'Area on screen',
+    offTitle: 'Map without internet', offHint: 'Zoom the map to your town and save it: buildings and schedules will open without a connection.', offSave: 'Save the town on screen', offSaving: 'Saving: {n} of {t}', offSaved: 'Saved: {name}', offTooBig: 'Too much to save: zoom in to one town.', offDelete: 'Delete', offFailed: 'Not everything could be saved, try again.', offNone: 'Not available on this device.', offArea: 'Area on screen',
     routeDone: 'Mark as visited', routeUndo: 'Back into the route', routeDoneWord: 'visited',
     repStreet: 'The whole street is in this group',
+    estLine: 'Group taken from the neighbouring buildings. If it is wrong, let us know.', estLegend: 'group from neighbours', covEst: '{c}: group known for {p}% of buildings, {e}% more from neighbours',
     repOpen: 'Wrong group?', repTitle: 'Report a wrong group', repRight: 'The right group', repUnknown: 'not sure', repComment: 'Comment (optional)', repSend: 'Send', repSending: 'Sending…', repDone: 'Thank you! Report #{n} received, we will check it.', repFail: 'Could not send. Please try later.', repNeed: 'Pick the right group or write a comment.',
     covTown: '{c}: group known for {p}% of buildings', covRegion: 'Buildings with a known group: {p}%', covTowns: 'By town',
-    soonOff: 'off soon', soonOn: 'on soon', lookTitle: 'Map look', lookPalette: 'Building colours',
+    soonOff: 'off soon', soonOn: 'on soon', lookTitle: 'Map settings', lookPalette: 'Building colours',
     palStandard: 'Standard', palContrast: 'High contrast (green/red)', palColorblind: 'Colour-blind friendly', palCustom: 'My own colours',
-    lookSoon: 'Mark “soon” this far ahead', lookSoonOff: 'do not mark', lookReset: 'Reset', lookOpen: 'Map look', minShort: '{m} min',
+    lookSoon: 'Mark “soon” this far ahead', lookSoonOff: 'do not mark', lookReset: 'Reset', lookOpen: 'Map settings', minShort: '{m} min',
     fullOn: 'Full screen', fullOff: 'Exit full screen', sheetExpand: '⌃',
     routeAdd: 'Add to route', routeAdded: 'In the route', routeTitle: 'Route', routeEmpty: 'Add buildings from the map: tap a building → “Add to route”.',
     routeSort: 'Shortest order', routeClear: 'Clear', routeRemove: 'Remove', routeUp: 'Up',
     routeBy: 'Going by', routeWalk: 'on foot', routeBike: 'bike', routeCar: 'car', routeStop: 'min per stop',
     routeEta: 'arrive ~{t}', routeTotal: 'Stops: {n} · ~{km} km · done ~{t}', routeAt: 'on arrival: {s}',
     routeWarn: 'No power on arrival: {n}', stOn: 'power on', stOff: 'no power', stMaybe: 'possible outage', stUnknown: 'group unknown',
+    timeAfter: 'Day after tomorrow at {t}',
+    tickNow: 'now',
+    tickTomorrow: 'tomorrow',
+    tickAfter: 'day after',
+    backToNow: 'Back to now',
+    rampMore: 'on everywhere',
+    rampLess: 'off everywhere',
+    introTitle: 'How to use the map',
+    intro1: 'Find your building: type the address in the search or press “Where am I”.',
+    intro2: 'A building\'s colour shows whether it has power. Tap a building to see its group and schedule.',
+    intro3: 'The slider at the bottom shows how it will be later: tonight or tomorrow.',
+    introOk: 'Got it',
+    addHome: 'Add to my places',
+    srcTitle: 'Where the data comes from',
+    covTitle: 'Buildings with a known group',
+    noticeOpen: 'Operator notice',
+    groupsTitle: 'Groups',
+    houseCov: '{c}: group known for {p}% of buildings.',
+    offWhen: 'No power: {t}',
+    offWhenNone: 'No scheduled outages',
+    restOnAll: 'no more scheduled outages',
+    restOffOpen: 'the return time is not published yet',
   },
   ru: {
-    collecting: 'Очереди домов здесь ещё собираются: известно {p}%. Тёмные дома с контуром — те, чья очередь пока неизвестна.',
+    collecting: 'Здесь очереди известны ещё не для всех домов ({p}%). Дома без цвета — те, чья очередь пока неизвестна.',
     noMap: 'Карта не может отобразиться на этом устройстве (нет WebGL).',
     possible: 'По недельному графику возможны отключения: {t}', notice: 'Сообщение оператора',
     tomorrowOff: 'Завтра без света: {t}', tomorrowNone: 'Завтра отключений по графику нет',
-    locate: 'Где я', locating: 'Ищу, где вы…', locateFailed: 'Не удалось определить место. Разрешите доступ к геолокации или найдите адрес поиском.', search: 'Улица и номер дома', searchNone: 'Ничего не найдено', searchLoading: 'Загружаю улицы…', addPlace: 'Добавить в мои места', placeAdded: 'Добавлено в ваши места', timeNow: 'Сейчас', timeToday: 'Сегодня {t}', timeTomorrow: 'Завтра {t}', timeLabel: 'Время на карте', youAreHere: 'Вы здесь',
+    locate: 'Где я', locating: 'Ищу, где вы…', locateFailed: 'Не удалось определить место. Разрешите доступ к геолокации или найдите адрес поиском.', search: 'Улица и номер дома', searchNone: 'Ничего не найдено', searchLoading: 'Загружаю улицы…', addPlace: 'Добавить в мои места', placeAdded: 'Добавлено в ваши места', timeNow: 'Сейчас', timeToday: 'Сегодня в {t}', timeTomorrow: 'Завтра в {t}', timeLabel: 'Время на карте', youAreHere: 'Вы здесь',
     noHouses: 'Дома для этой местности ещё не подключены',
-    houseTitle: 'Дом', houseNoGroup: 'Группа этого дома неизвестна: оператор не даёт её в открытом справочнике или адрес не найден.', houseGroup: 'Группа {g}', houseGroups: 'Группы {g}',
+    houseTitle: 'Дом', houseNoGroup: 'Очередь этого дома пока неизвестна: оператор не даёт её в открытом справочнике или адрес не найден.', houseGroup: 'очередь {g}', houseGroups: 'очереди {g}',
     nowOn: 'Сейчас свет есть', nowOff: 'Сейчас света нет', nowMaybe: 'Сейчас возможно отключение', todayOff: 'Сегодня без света: {t}', todayNone: 'Сегодня отключений по графику нет',
-    legendHouses: 'дома:', legendUnknown: 'группа неизвестна', osm: '© участники OpenStreetMap', zoomHouses: 'Приблизьте, чтобы увидеть дома.',
+    legendHouses: '', legendUnknown: 'очередь неизвестна', osm: '© участники OpenStreetMap', zoomHouses: 'Приблизьте к городу, чтобы увидеть дома.',
     agree: 'Совпадает с: {s}', differs: '{s} показывает иначе (обновлено {t}):', differsNoTime: '{s} показывает иначе:', tomorrow: 'завтра', loadingHouses: 'Загружаю дома…', parts: 'Часть области обслуживает {n}',
     noSource: 'Оператор не публикует график в открытом доступе. Смотрите сайт своего облэнерго.',
     title: 'Карта света', zoomIn: 'Приблизить', zoomOut: 'Отдалить', reset: 'Вся страна',
     legendOn: 'свет есть', legendOff: 'света нет', legendNoData: 'нет графика', legendOccupied: 'временно оккупирована',
-    groupsOn: 'Свет есть в {on} из {total} групп', groupsMaybe: 'возможное отключение: {n}',
+    groupsOn: 'Свет есть в {on} из {total} очередей', groupsMaybe: 'возможно отключение: {n}',
     noOutages: 'Отключений по графику сейчас нет', noData: 'График для этой области ещё не подключён',
     noToday: 'На сегодня график ещё не опубликован', occupied: 'Временно оккупированная территория',
     stale: 'Данные могут быть устаревшими', emergency: 'Действуют аварийные отключения',
-    until: 'до {t}', on: 'есть', off: 'нет', maybe: 'возможно', updated: 'Обновлено в {t}', asOf: 'По состоянию на {t} по Киеву',
-    hint: 'Приблизьте к городу, чтобы увидеть дома. Нажмите на область или дом.',
-    pick: 'Выберите область на карте, чтобы увидеть группы.', close: 'Закрыть',
+    until: 'до {t}', on: 'есть', off: 'нет', maybe: 'возможно отключение', updated: 'Обновлено в {t}', asOf: 'По состоянию на {t} по Киеву',
+    hint: 'Приблизьте к городу, чтобы увидеть дома.',
+    pick: 'Нажмите на область, чтобы увидеть её очереди.', close: 'Закрыть',
     inFor: 'ещё {d}', inAfter: 'через {d}', hours: '{h} ч', minutes: '{m} мин', hoursMinutes: '{h} ч {m} мин',
     onUntil: 'Свет есть до {t}', offUntil: 'Света нет, появится в {t}', maybeUntil: 'Возможно отключение до {t}',
     onAllDay: 'Свет есть, отключений по графику дальше нет', offNoEnd: 'Света нет, конец ещё не опубликован',
     dayToday: 'Сегодня', dayTomorrow: 'Завтра',
-    offTitle: 'Офлайн', offHint: 'Сохраните город, чтобы карта, дома и графики работали без интернета. Приблизьте карту к нужному городу и нажмите кнопку.', offSave: 'Сохранить то, что на экране', offSaving: 'Сохраняю: {n} из {t}', offSaved: 'Сохранено: {name}', offTooBig: 'Слишком много для сохранения: приблизьте карту к одному городу.', offDelete: 'Удалить', offFailed: 'Не всё удалось сохранить, попробуйте ещё раз.', offNone: 'Недоступно на этом устройстве.', offArea: 'Область на экране',
+    offTitle: 'Карта без интернета', offHint: 'Приблизьте карту к своему городу и сохраните его: дома и графики будут открываться без сети.', offSave: 'Сохранить город на экране', offSaving: 'Сохраняю: {n} из {t}', offSaved: 'Сохранено: {name}', offTooBig: 'Слишком много для сохранения: приблизьте карту к одному городу.', offDelete: 'Удалить', offFailed: 'Не всё удалось сохранить, попробуйте ещё раз.', offNone: 'Недоступно на этом устройстве.', offArea: 'Область на экране',
     routeDone: 'Отметить посещённым', routeUndo: 'Вернуть в маршрут', routeDoneWord: 'посещено',
     repStreet: 'Вся улица в этой очереди',
+    estLine: 'Очередь определена по соседним домам. Если она неверная, сообщите нам.', estLegend: 'очередь по соседям', covEst: '{c}: очередь известна для {p}% домов, ещё {e}% — по соседям',
     repOpen: 'Очередь неверная?', repTitle: 'Сообщить о неверной очереди', repRight: 'Правильная очередь', repUnknown: 'не знаю', repComment: 'Комментарий (необязательно)', repSend: 'Отправить', repSending: 'Отправляю…', repDone: 'Спасибо! Заявка №{n} получена, проверим.', repFail: 'Не удалось отправить. Попробуйте позже.', repNeed: 'Выберите правильную очередь или напишите комментарий.',
     covTown: '{c}: очередь известна для {p}% домов', covRegion: 'Дома с известной очередью: {p}%', covTowns: 'По городам',
-    soonOff: 'скоро выключат', soonOn: 'скоро включат', lookTitle: 'Вид карты', lookPalette: 'Цвета домов',
+    soonOff: 'скоро выключат', soonOn: 'скоро включат', lookTitle: 'Настройки карты', lookPalette: 'Цвета домов',
     palStandard: 'Стандартные', palContrast: 'Контрастные (зелёный/красный)', palColorblind: 'Для людей с нарушением цветовосприятия', palCustom: 'Свои цвета',
-    lookSoon: 'Отмечать «скоро» за', lookSoonOff: 'не отмечать', lookReset: 'Сбросить', lookOpen: 'Вид карты', minShort: '{m} мин',
+    lookSoon: 'Отмечать «скоро» за', lookSoonOff: 'не отмечать', lookReset: 'Сбросить', lookOpen: 'Настройки карты', minShort: '{m} мин',
     fullOn: 'На весь экран', fullOff: 'Свернуть', sheetExpand: '⌃',
     routeAdd: 'Добавить в маршрут', routeAdded: 'В маршруте', routeTitle: 'Маршрут', routeEmpty: 'Добавляйте дома с карты: нажмите дом → «Добавить в маршрут».',
     routeSort: 'Кратчайший порядок', routeClear: 'Очистить', routeRemove: 'Убрать', routeUp: 'Выше',
     routeBy: 'Как еду', routeWalk: 'пешком', routeBike: 'велосипед', routeCar: 'авто', routeStop: 'мин на точке',
     routeEta: 'прибытие ~{t}', routeTotal: 'Точек: {n} · ~{km} км · окончание ~{t}', routeAt: 'на момент прибытия: {s}',
     routeWarn: 'Без света на момент прибытия: {n}', stOn: 'свет есть', stOff: 'света нет', stMaybe: 'возможно отключение', stUnknown: 'очередь неизвестна',
+    timeAfter: 'Послезавтра в {t}',
+    tickNow: 'сейчас',
+    tickTomorrow: 'завтра',
+    tickAfter: 'послезавтра',
+    backToNow: 'Вернуться к сейчас',
+    rampMore: 'свет везде',
+    rampLess: 'нигде нет',
+    introTitle: 'Как пользоваться картой',
+    intro1: 'Найдите свой дом: введите адрес в поиске или нажмите «Где я».',
+    intro2: 'Цвет дома показывает, есть ли там свет. Нажмите на дом, чтобы увидеть его очередь и график.',
+    intro3: 'Ползунок внизу показывает, как будет позже: сегодня вечером или завтра.',
+    introOk: 'Понятно',
+    addHome: 'Добавить в мои места',
+    srcTitle: 'Откуда данные',
+    covTitle: 'Дома с известной очередью',
+    noticeOpen: 'Сообщение оператора',
+    groupsTitle: 'Очереди',
+    houseCov: '{c}: очередь известна для {p}% домов.',
+    offWhen: 'Без света: {t}',
+    offWhenNone: 'Отключений по графику нет',
+    restOnAll: 'отключений по графику дальше нет',
+    restOffOpen: 'когда вернётся, ещё не опубликовано',
   },
 };
 
@@ -178,6 +247,13 @@ function stateAt(intervals, minute) {
 }
 
 /** State of one group at a minute of the day, and when it next changes (minute of the day, or null). */
+/** "2026-12-13" plus n days. */
+export function addDays(date, n) {
+  const d = new Date(date + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 export function groupState(intervals, minute) {
   const state = stateAt(intervals, minute);
   const edges = [...new Set((intervals || []).flatMap((i) => [toMin(i.from), toMin(i.to)]))].filter((m) => m > minute).sort((x, y) => x - y);
@@ -302,6 +378,8 @@ const toTile = (lon, lat, z) => {
 export function createPowerMap(opts) {
   const ml = opts.maplibregl || (typeof window !== 'undefined' && window.maplibregl);
   const housesBase = opts.housesBase || null;
+  // The courier route stays in the code for a separate courier app; the map shows it only when asked.
+  const courier = opts.courier === true;
   const theme = opts.theme === 'light' ? 'light' : 'dark';
   const C = HOUSE_COLORS[theme];
   let look = { palette: 'standard', soon: 30, custom: {} };
@@ -343,17 +421,21 @@ export function createPowerMap(opts) {
   const lgRegions = h('span', 'pm-lg-regions');
   const ramp = h('span', 'pm-ramp');
   for (const c of [...RAMP].reverse()) { const s = h('i'); s.style.background = c; ramp.append(s); }
-  lgRegions.append(h('span', 'pm-lg', T.legendOn), ramp, h('span', 'pm-lg', T.legendOff), h('span', 'pm-lg pm-lg-nodata', T.legendNoData), h('span', 'pm-lg pm-lg-occ', T.legendOccupied));
+  lgRegions.append(h('span', 'pm-lg', T.rampMore), ramp, h('span', 'pm-lg', T.rampLess), h('span', 'pm-lg pm-lg-nodata', T.legendNoData), h('span', 'pm-lg pm-lg-occ', T.legendOccupied));
   const lgHouses = h('span', 'pm-lg-houses');
   lgHouses.hidden = true;
+  // Only the states that are on screen right now: a legend of seven colours nobody can see is noise.
+  let seenStates = new Set(['on', 'off']);
   function paintLegend() {
     const P = colors();
-    lgHouses.replaceChildren(h('span', 'pm-hl', T.legendHouses));
-    const items = [['on', T.legendOn], ...(look.soon ? [['soonOff', T.soonOff]] : []), ['off', T.legendOff], ...(look.soon ? [['soonOn', T.soonOn]] : []), ['maybe', T.maybe], ['unknown', T.legendUnknown]];
+    lgHouses.replaceChildren();
+    const items = [['on', T.legendOn], ['soonOff', T.soonOff], ['off', T.legendOff], ['soonOn', T.soonOn], ['maybe', T.maybe], ['est', T.estLegend], ['unknown', T.legendUnknown]]
+      .filter(([k]) => seenStates.has(k));
     for (const [k, text] of items) {
       const it = h('span', 'pm-hl pm-hl-x', text);
-      it.style.setProperty('--sw', P[k]);
+      it.style.setProperty('--sw', k === 'est' ? P.on : P[k]);
       if (k === 'unknown') it.classList.add('pm-hl-unknown');
+      if (k === 'est') it.classList.add('pm-hl-est');
       lgHouses.append(it);
     }
   }
@@ -375,15 +457,32 @@ export function createPowerMap(opts) {
   search.append(input, results);
   search.hidden = !housesBase;
 
+  // Time on the map: what you see is "now" until the slider moves; then the map shows that moment.
   const timebar = h('div', 'pm-time');
-  const range = h('input');
-  range.type = 'range'; range.min = '0'; range.max = '72'; range.step = '1'; range.value = '0';
-  range.setAttribute('aria-label', T.timeLabel);
+  const timeTop = h('div', 'pm-time-top');
   const timeText = h('span', 'pm-time-text', T.timeNow);
-  const nowBtn = h('button', 'pm-now-btn', T.timeNow);
+  const nowBtn = h('button', 'pm-now-btn', T.backToNow);
   nowBtn.type = 'button';
   nowBtn.hidden = true;
-  timebar.append(range, timeText, nowBtn);
+  timeTop.append(timeText, nowBtn);
+  const range = h('input');
+  range.type = 'range'; range.min = '0'; range.step = '1'; range.value = '0';
+  range.setAttribute('aria-label', T.timeLabel);
+  const ticks = h('div', 'pm-ticks');
+  ticks.setAttribute('aria-hidden', 'true');
+  // The slider runs to the end of tomorrow (half-hour steps): later than that nothing is published.
+  function sizeRange() {
+    const m = kyivNow().minute;
+    const toMidnight = Math.ceil((1440 - (m - (m % 30))) / 30);
+    range.max = String(toMidnight + 47);
+    const share = toMidnight / (toMidnight + 47);
+    const tNow = h('span', null, T.tickNow), tTom = h('span', 'is-mark', T.tickTomorrow);
+    tTom.style.left = (share * 100) + '%';
+    // Late in the evening "tomorrow" starts right next to "now": then the mark alone says it.
+    ticks.replaceChildren(...(share < 0.22 ? [tTom] : [tNow, tTom]));
+  }
+  sizeRange();
+  timebar.append(timeTop, range, ticks);
   const routeBox = h('div', 'pm-route');
   let lookOpen = false;
   const lookBox = h('div', 'pm-look');
@@ -412,7 +511,7 @@ export function createPowerMap(opts) {
     } else {
       root.replaceChildren(search, stage, timebar, legend, lookBox, panel, routeBox, foot);
       stage.replaceChildren(mapEl, note, cov, tip);
-      timebar.replaceChildren(range, timeText, nowBtn);
+      timebar.replaceChildren(timeTop, range, ticks);
     }
     syncSheet();
     setTimeout(() => { if (map) map.resize(); }, 0); // after the map exists on the first call
@@ -420,10 +519,10 @@ export function createPowerMap(opts) {
   function syncSheet() {
     if (!full) { routeBox.classList.remove('is-off'); return; }
     routeBox.classList.toggle('is-off', !routeOpen);
-    const open = !!house || !!selected || (routeOpen && !routeBox.hidden) || lookOpen;
+    const open = !!house || !!selected || (routeOpen && !routeBox.hidden) || lookOpen || panel.firstChild?.classList?.contains('pm-intro');
     sheet.classList.toggle('is-open', open);
     if (!open) sheet.classList.remove('is-tall');
-    panel.hidden = !house && !selected;
+    panel.hidden = !panel.firstChild;
   }
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => root.style.setProperty('--pm-sheet', (sheet.classList.contains('is-open') ? sheet.offsetHeight : 0) + 'px')).observe(sheet);
@@ -485,7 +584,7 @@ export function createPowerMap(opts) {
           const div = h('div', 'maplibregl-ctrl maplibregl-ctrl-group');
           const b = h('button', 'pm-look-btn');
           b.type = 'button'; b.title = T.lookOpen; b.setAttribute('aria-label', T.lookOpen);
-          b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.4 0-.9-.6-1.2-.6-2 0-.8.7-1.4 1.5-1.4H17a4 4 0 0 0 4-4c0-5-4-9.2-9-9.2Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10" cy="7" r="1.3" fill="currentColor"/><circle cx="14.5" cy="7" r="1.3" fill="currentColor"/></svg>';
+          b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
           b.addEventListener('click', () => { lookOpen = !lookOpen; renderLook(); });
           div.append(b);
           return div;
@@ -618,6 +717,12 @@ export function createPowerMap(opts) {
       filter: ['==', ['geometry-type'], 'Polygon'],
       paint: { 'fill-color': houseColor, 'fill-opacity': 0.92 },
     }, before);
+    // Inferred from the neighbours: the same colour, striped, so it never passes for a known group.
+    map.addLayer({
+      id: 'houses-est', type: 'fill', source: 'houses', minzoom: SHAPES_FROM - 0.5,
+      filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['==', ['get', 'e'], 1]],
+      paint: { 'fill-pattern': 'pm-hatch', 'fill-opacity': 0.55 },
+    }, before);
     map.addLayer({
       id: 'houses-edge', type: 'line', source: 'houses', minzoom: SHAPES_FROM - 0.5,
       filter: ['==', ['geometry-type'], 'Polygon'],
@@ -726,7 +831,7 @@ export function createPowerMap(opts) {
     const xs = new Float64Array(n), ys = new Float64Array(n);
     let x = 0, y = 0;
     for (let i = 0; i < n; i++) { x += t.x[i]; y += t.y[i]; xs[i] = ox + x / q; ys[i] = oy + y / q; }
-    return { ...t, xs, ys, key: t.tile[0] + '_' + t.tile[1], used: Date.now() };
+    return { ...t, xs, ys, est: new Set(t.e || []), key: t.tile[0] + '_' + t.tile[1], used: Date.now() };
   }
   async function loadTile(key) {
     let t = tiles.get(key);
@@ -764,7 +869,7 @@ export function createPowerMap(opts) {
     const set = gi >= 0 ? t.groups[gi] : null;
     const [lon, lat] = toLonLat(t.xs[i], t.ys[i]);
     return { x: t.xs[i], y: t.ys[i], lon, lat, city: t.cities[t.c[i]], street: t.streets[t.s[i]], number: t.n[i],
-      region: set ? t.regions[set[0]] : null, groups: set ? set.slice(1) : [] };
+      region: set ? t.regions[set[0]] : null, groups: set ? set.slice(1) : [], est: !!(t.est && t.est.has(i)) };
   }
   // State of each group at the moment on the map.
   // Combined state of several groups at a minute of a day (off wins, then maybe).
@@ -815,6 +920,7 @@ export function createPowerMap(opts) {
     const shapes = map.getZoom() >= SHAPES_FROM - 0.5;
     const q = hIndex ? hIndex.q : 1024;
     const feats = [];
+    const seen = new Set();
     for (const t of shown) {
       const cache = new Map();
       for (let i = 0; i < t.xs.length; i++) {
@@ -831,9 +937,14 @@ export function createPowerMap(opts) {
           ring.push(ring[0]);
           geometry = { type: 'Polygon', coordinates: [ring] };
         } else geometry = { type: 'Point', coordinates: toLonLat(t.xs[i], t.ys[i]) };
-        feats.push({ type: 'Feature', geometry, properties: { k: t.key, i, s, n: t.n[i] } });
+        const e = t.est && t.est.has(i) ? 1 : 0;
+        seen.add(s);
+        if (e && s !== 'unknown') seen.add('est');
+        feats.push({ type: 'Feature', geometry, properties: { k: t.key, i, s, n: t.n[i], e } });
       }
     }
+    if (!seen.size) seen.add('on').add('off');
+    if ([...seen].join() !== [...seenStates].join()) { seenStates = seen; paintLegend(); }
     return { type: 'FeatureCollection', features: feats };
   }
   function recolorHouses() {
@@ -872,7 +983,7 @@ export function createPowerMap(opts) {
   }
   // How much of the town in the middle of the view has a known group (from the published index).
   function showCoverage() {
-    if (!houses.active() || !shown.length) { cov.hidden = true; return; }
+    if (!houses.active() || !shown.length) { cov.hidden = true; cov.textContent = ''; return; }
     const c = map.getCenter(), u = toUnits(c.lng, c.lat);
     let best = null, bestD = Infinity;
     for (const t of shown) {
@@ -881,7 +992,7 @@ export function createPowerMap(opts) {
         if (d < bestD) { bestD = d; best = [t, i]; }
       }
     }
-    if (!best) { cov.hidden = true; return; }
+    if (!best) { cov.hidden = true; cov.textContent = ''; return; }
     const [t, i] = best;
     const city = t.cities[t.c[i]] || '';
     const gi = t.g[i];
@@ -893,11 +1004,13 @@ export function createPowerMap(opts) {
       // An older index without towns: count what is loaded in view.
       v = [0, 0];
       for (const tt of shown) for (let j = 0; j < tt.xs.length; j++) if ((tt.cities[tt.c[j]] || '') === city) { v[0]++; if (tt.g[j] >= 0) v[1]++; }
-      if (v[0] < 50) { cov.hidden = true; return; }
+      if (v[0] < 50) { cov.hidden = true; cov.textContent = ''; return; }
     }
-    if (!v[0]) { cov.hidden = true; return; }
+    if (!v[0]) { cov.hidden = true; cov.textContent = ''; return; }
     const name = city ? city.charAt(0).toUpperCase() + city.slice(1) : nameOf(region);
-    cov.textContent = fill(T.covTown, { c: name, p: Math.round(v[1] / v[0] * 100) });
+    cov.textContent = v[2]
+      ? fill(T.covEst, { c: name, p: Math.round(v[1] / v[0] * 100), e: Math.round(v[2] / v[0] * 100) })
+      : fill(T.covTown, { c: name, p: Math.round(v[1] / v[0] * 100) });
     cov.hidden = false;
   }
   function pick(hit) {
@@ -1117,7 +1230,8 @@ export function createPowerMap(opts) {
     if (!steps) timeText.textContent = T.timeNow;
     else {
       const v = viewNow();
-      timeText.textContent = fill(v.date === now.date ? T.timeToday : T.timeTomorrow, { t: hm(v.minute - (v.minute % 30)) });
+      const tpl = v.date === now.date ? T.timeToday : v.date === addDays(now.date, 1) ? T.timeTomorrow : T.timeAfter;
+      timeText.textContent = fill(tpl, { t: hm(v.minute - (v.minute % 30)) });
     }
     paint();
   }
@@ -1278,7 +1392,7 @@ export function createPowerMap(opts) {
     try { localStorage.setItem(ROUTE_KEY, JSON.stringify(route)); } catch { /* no storage here */ }
     // The app keeps its own copy for route warnings and the route widget: stops still ahead,
     // each with the minutes from now to getting there.
-    if (opts.onRouteChange) {
+    if (courier && opts.onRouteChange) {
       const now = Date.now();
       const stops = plan().filter((p) => !p.stop.done).map((p) => ({
         label: [p.stop.street, p.stop.number].filter(Boolean).join(', '), region: p.stop.region || '', groups: p.stop.groups || [],
@@ -1511,6 +1625,7 @@ export function createPowerMap(opts) {
   }
   function drawRoute(steps) {
     if (!ready || !map.getSource('route')) return;
+    if (!courier) { map.getSource('route').setData({ type: 'FeatureCollection', features: [] }); return; }
     const feats = steps.map((p, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.stop.lon, p.stop.lat] }, properties: { n: i + 1, s: p.state } }));
     const ahead = steps.filter((p) => p.eta);
     if (ahead.length > 1) feats.unshift({ type: 'Feature', geometry: { type: 'LineString', coordinates: routeLine ? routeLine(ahead) : ahead.map((p) => [p.stop.lon, p.stop.lat]) }, properties: {} });
@@ -1521,8 +1636,8 @@ export function createPowerMap(opts) {
     const steps = plan();
     drawRoute(steps);
     routeBox.replaceChildren();
-    routeBox.hidden = !housesBase || (!steps.length && !route.shown);
-    routeFab.hidden = !full || !steps.length;
+    routeBox.hidden = !courier || !housesBase || (!steps.length && !route.shown);
+    routeFab.hidden = !courier || !full || !steps.length;
     routeFab.textContent = T.routeTitle + ' · ' + steps.length;
     routeFab.classList.toggle('is-on', routeOpen);
     if (routeBox.hidden) { syncSheet(); return; }
@@ -1541,7 +1656,7 @@ export function createPowerMap(opts) {
     if (last) routeBox.append(h('p', 'pm-sum', fill(T.routeTotal, { n: ahead.length, km: last.km.toFixed(1), t: clock(new Date(last.eta.getTime() + route.stopMin * 60000)) })));
     const dark = steps.filter((p) => p.state === 'off').length;
     if (dark) routeBox.append(h('p', 'pm-warn', fill(T.routeWarn, { n: dark })));
-    const opts2 = h('div', 'pm-route-opts');
+    const opts2 = h('div', 'pm-field');
     const by = h('select');
     by.setAttribute('aria-label', T.routeBy);
     for (const [v, label] of [['walk', T.routeWalk], ['bike', T.routeBike], ['car', T.routeCar]]) { const o = h('option', null, label); o.value = v; o.selected = route.by === v; by.append(o); }
@@ -1663,7 +1778,7 @@ export function createPowerMap(opts) {
     await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
     offlineState = null;
     const c = map.getCenter();
-    const name = (cov.hidden ? '' : cov.textContent.split(':')[0]) || T.offArea;
+    const name = (cov.textContent.split(':')[0]) || T.offArea;
     setAreas([...savedAreas().filter((x) => x.name !== name), { name, at: Date.now(), count: list.length, center: [c.lng, c.lat] }]);
     flash(failed > list.length * 0.05 ? T.offFailed : fill(T.offSaved, { name }), 5000);
     renderLook();
@@ -1680,7 +1795,7 @@ export function createPowerMap(opts) {
     box.append(h('p', 'pm-hg', T.offTitle));
     if (!hasCaches() || !housesBase) { box.append(h('p', 'pm-sum', T.offNone)); return box; }
     box.append(h('p', 'pm-sum', T.offHint));
-    const btn = h('button', 'pm-add', offlineState ? fill(T.offSaving, offlineState) : T.offSave);
+    const btn = h('button', 'pm-btn', offlineState ? fill(T.offSaving, offlineState) : T.offSave);
     btn.type = 'button'; btn.disabled = !!offlineState;
     btn.addEventListener('click', saveArea);
     box.append(btn);
@@ -1733,7 +1848,7 @@ export function createPowerMap(opts) {
       reset.addEventListener('click', () => { look.custom = {}; applyLook(); renderLook(); });
       lookBox.append(grid, reset);
     }
-    const soonRow = h('label', 'pm-route-opts');
+    const soonRow = h('label', 'pm-field');
     const sel = h('select');
     for (const m of [0, 15, 30, 60]) { const o = h('option', null, m ? fill(T.minShort, { m }) : T.lookSoonOff); o.value = String(m); o.selected = look.soon === m; sel.append(o); }
     sel.addEventListener('change', () => { look.soon = Number(sel.value); applyLook(); });
@@ -1783,11 +1898,11 @@ export function createPowerMap(opts) {
         for (const g of groups) { const o = h('option', null, g); o.value = id + '|' + g; og.append(o); }
         sel.append(og);
       }
-      const selRow = h('label', 'pm-route-opts'); selRow.append(h('span', null, T.repRight), sel);
+      const selRow = h('label', 'pm-field'); selRow.append(h('span', null, T.repRight), sel);
       const whole = h('input'); whole.type = 'checkbox';
-      const wholeRow = h('label', 'pm-route-opts'); wholeRow.append(whole, h('span', null, T.repStreet));
+      const wholeRow = h('label', 'pm-field'); wholeRow.append(whole, h('span', null, T.repStreet));
       const ta = h('textarea'); ta.rows = 2; ta.maxLength = 500; ta.placeholder = T.repComment; ta.setAttribute('aria-label', T.repComment);
-      const send = h('button', 'pm-add', T.repSend); send.type = 'button';
+      const send = h('button', 'pm-btn', T.repSend); send.type = 'button';
       const msg = h('p', 'pm-sum');
       send.addEventListener('click', async () => {
         const [rid, grp] = sel.value ? sel.value.split('|') : [base, ''];
@@ -1814,23 +1929,107 @@ export function createPowerMap(opts) {
     return box;
   }
 
-  function renderHouse() {
-    const head = h('div', 'pm-head');
-    const addr = [house.street, house.number].filter(Boolean).join(', ');
-    head.append(h('h3', null, addr || T.houseTitle));
+  // ---- the sheet: a building, a region, or the short guide on first visit ----
+  const INTRO_KEY = 'koly-map-intro';
+  let introSeen = false;
+  try { introSeen = localStorage.getItem(INTRO_KEY) === '1'; } catch { /* no storage here */ }
+  const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+  const stateWordOf = (st) => cap(st === 'on' || st === 'soonOff' ? T.legendOn : st === 'off' || st === 'soonOn' ? T.legendOff : st === 'maybe' ? T.maybe : T.legendUnknown);
+  const ICONS = {
+    search: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    time: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 12h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".45"/><path d="M3 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="12" r="3.5" fill="currentColor"/></svg>',
+  };
+  function introCard() {
+    const box = h('div', 'pm-intro');
+    box.append(h('h3', null, T.introTitle));
+    const ul = h('ul');
+    const row = (icon, text) => { const li = h('li'); li.append(icon, h('span', null, text)); ul.append(li); };
+    const ic = (svg) => { const i = h('i', 'pm-intro-ic'); i.innerHTML = svg; return i; };
+    const sw = h('i', 'pm-intro-ic pm-intro-sw');
+    for (const k of ['on', 'off']) { const b = h('b'); b.style.background = colors()[k]; sw.append(b); }
+    row(ic(ICONS.search), T.intro1);
+    row(sw, T.intro2);
+    row(ic(ICONS.time), T.intro3);
+    const ok = h('button', 'pm-btn pm-btn-quiet', T.introOk);
+    ok.type = 'button';
+    ok.addEventListener('click', () => { introSeen = true; try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* no storage */ } renderPanel(); });
+    box.append(ul, ok);
+    return box;
+  }
+  function closeButton(onClose) {
     const x = h('button', 'pm-x');
     x.type = 'button';
     x.setAttribute('aria-label', T.close);
-    x.textContent = '×';
-    x.addEventListener('click', () => { house = null; pick(null); renderPanel(); });
-    head.append(x);
+    x.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    x.addEventListener('click', onClose);
+    return x;
+  }
+  /** A fold for what most people never need: where the data comes from, coverage. */
+  function more(title, children) {
+    const d = h('details', 'pm-more');
+    d.append(h('summary', null, title), ...children);
+    return d;
+  }
+  function noticeBox(file) {
+    const box = noticeOf(file)[0];
+    if (!box) return [];
+    box.tabIndex = 0;
+    box.setAttribute('role', 'button');
+    box.setAttribute('aria-expanded', 'false');
+    const flip = () => { const open = box.classList.toggle('is-open'); box.setAttribute('aria-expanded', String(open)); };
+    box.addEventListener('click', flip);
+    box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+    return [box];
+  }
+  function sources(file) {
+    const kids = [...checksFor(file, house ? house.groups : null)];
+    if (file && file.updatedAt) kids.push(h('p', 'pm-upd', fill(T.updated, { t: kyivClock(file.updatedAt) })));
+    return kids.length ? [more(T.srcTitle, kids)] : [];
+  }
+  /** Big status line: a dot, the state in words, and until when. */
+  function statusBlock(hs, when) {
+    const st = houseStateAt(hs, when);
+    if (st === 'unknown') return null;
+    const next = nextChange(hs, when);
+    const box = h('div', 'pm-status');
+    box.dataset.state = st;
+    const words = h('div');
+    words.append(h('b', null, stateWordOf(st)));
+    let rest;
+    if (next) {
+      const t = (kyivNow(next).date !== kyivNow(when).date ? T.tomorrow + ' ' : '') + clock(next);
+      rest = fill(T.until, { t }) + ', ' + fill(T.inFor, { d: duration(next - when) });
+    } else rest = st === 'on' ? T.restOnAll : st === 'off' ? T.restOffOpen : '';
+    if (rest) words.append(h('span', null, rest));
+    box.append(h('i', 'pm-dot'), words);
+    return box;
+  }
+  function barsWithAxis(hs) {
+    const wrap = dayBars(hs);
+    if (!wrap.children.length) return wrap;
+    const axis = h('div', 'pm-axis');
+    axis.append(h('span'));
+    const scale = h('div');
+    for (const t of ['00', '06', '12', '18', '24']) scale.append(h('span', null, t));
+    axis.append(scale);
+    wrap.append(axis);
+    return wrap;
+  }
+
+  function renderHouse() {
+    const head = h('div', 'pm-head');
+    const addr = [house.street, house.number].filter(Boolean).join(', ');
+    head.append(h('h3', null, addr || T.houseTitle), closeButton(() => { house = null; pick(null); renderPanel(); }));
     panel.append(head);
-    const where = [house.city, house.region && nameOf(house.region)].filter(Boolean).join(' · ');
-    if (where) panel.append(h('p', 'pm-sum', where));
+    const g = house.groups.join(', ');
+    const sub = [house.city || (house.region && nameOf(house.region)), house.groups.length ? fill(house.groups.length > 1 ? T.houseGroups : T.houseGroup, { g }) : '']
+      .filter(Boolean).join(', ');
+    if (sub) panel.append(h('p', 'pm-sub', sub));
     if (!house.groups.length) {
       panel.append(h('p', 'pm-sum', T.houseNoGroup));
-      if (!inRoute(house)) {
-        const toRoute = h('button', 'pm-add pm-add-2', T.routeAdd);
+      if (cov.textContent) panel.append(h('p', 'pm-sum', cov.textContent + '.'));
+      if (courier && !inRoute(house)) {
+        const toRoute = h('button', 'pm-btn pm-btn-quiet', T.routeAdd);
         toRoute.type = 'button';
         toRoute.addEventListener('click', () => { addStop(house); toRoute.disabled = true; toRoute.textContent = T.routeAdded; });
         panel.append(toRoute);
@@ -1838,51 +2037,37 @@ export function createPowerMap(opts) {
       panel.append(reportForm(house));
       return;
     }
+    if (house.est) panel.append(h('p', 'pm-est', T.estLine));
     const file = files[house.region];
-    const g = house.groups.join(', ');
-    panel.append(h('p', 'pm-hg', fill(house.groups.length > 1 ? T.houseGroups : T.houseGroup, { g })));
     const now = viewNow();
     const day = file && (file.days || []).find((d) => d.date === now.date);
-    const fc = forecastLine(house, at || new Date());
-    if (fc) {
-      const big = h('p', 'pm-fc', fc);
-      big.dataset.state = houseStateAt(house, at || new Date());
-      panel.append(big);
-    }
-    if (file && file.status === 'no_schedules') { panel.append(h('p', 'pm-now', T.noOutages)); }
-    else if (!day) { panel.append(h('p', 'pm-sum', T.noToday)); }
-    else {
-      panel.append(dayBars(house));
+    const when = at || new Date();
+    if (file && file.status === 'no_schedules') {
+      const box = h('div', 'pm-status'); box.dataset.state = 'on';
+      const w = h('div'); w.append(h('b', null, cap(T.legendOn)), h('span', null, T.noOutages));
+      box.append(h('i', 'pm-dot'), w);
+      panel.append(box);
+    } else if (!day) {
+      panel.append(h('p', 'pm-sum', T.noToday));
+    } else {
+      const sb = statusBlock(house, when);
+      if (sb) panel.append(sb);
+      panel.append(barsWithAxis(house));
       for (const grp of house.groups) {
-        const st = groupState(day.groups[grp], now.minute);
-        const line = h('p', 'pm-now');
-        line.dataset.state = st.state;
-        const word = at
-          ? timeText.textContent + ': ' + (st.state === 'on' ? T.legendOn : st.state === 'off' ? T.legendOff : T.maybe)
-          : (st.state === 'on' ? T.nowOn : st.state === 'off' ? T.nowOff : T.nowMaybe);
-        line.textContent = (house.groups.length > 1 ? grp + ': ' : '') + word
-          + (st.next != null ? ' · ' + fill(T.until, { t: hm(st.next) }) : '');
-        panel.append(line);
         const off = day.groups[grp] || [];
+        const prefix = house.groups.length > 1 ? grp + ': ' : '';
         const later = now.date !== kyivNow().date;
-        panel.append(h('p', 'pm-sum', off.length ? fill(later ? T.tomorrowOff : T.todayOff, { t: spans(off) }) : (later ? T.tomorrowNone : T.todayNone)));
+        const text = off.length ? fill(later ? T.tomorrowOff : T.offWhen, { t: spans(off) }) : (later ? T.tomorrowNone : T.offWhenNone);
+        panel.append(h('p', 'pm-offlist', prefix + text));
         panel.append(...possibleOf(file, grp, now.date));
       }
     }
     if (file && file.status === 'stale') panel.append(h('p', 'pm-warn', T.stale));
     if (file && file.emergency && file.emergency.active) panel.append(h('p', 'pm-warn', T.emergency));
-    panel.append(...noticeOf(file));
-    panel.append(...checksFor(file, house.groups));
-    if (file && file.updatedAt) panel.append(h('p', 'pm-upd', fill(T.updated, { t: kyivClock(file.updatedAt) })));
-    const actions = h('div', 'pm-house-actions');
-    const toRoute = h('button', 'pm-add', inRoute(house) ? T.routeAdded : T.routeAdd);
-    toRoute.type = 'button';
-    toRoute.disabled = inRoute(house);
-    toRoute.addEventListener('click', () => { addStop(house); toRoute.disabled = true; toRoute.textContent = T.routeAdded; });
-    actions.append(toRoute);
-    panel.append(actions, reportForm(house));
-    if (opts.onAddPlace && house.groups.length) {
-      const add = h('button', 'pm-add pm-add-2', T.addPlace);
+    panel.append(...noticeBox(file));
+    const actions = h('div', 'pm-actions');
+    if (opts.onAddPlace) {
+      const add = h('button', 'pm-btn', opts.addLabel || T.addHome);
       add.type = 'button';
       add.addEventListener('click', () => {
         const label = [house.street, house.number].filter(Boolean).join(', ');
@@ -1890,70 +2075,81 @@ export function createPowerMap(opts) {
           if (ok !== false) { add.disabled = true; add.textContent = T.placeAdded; }
         });
       });
-      panel.append(add);
+      actions.append(add);
     }
+    if (courier) {
+      const toRoute = h('button', 'pm-btn pm-btn-quiet', inRoute(house) ? T.routeAdded : T.routeAdd);
+      toRoute.type = 'button';
+      toRoute.disabled = inRoute(house);
+      toRoute.addEventListener('click', () => { addStop(house); toRoute.disabled = true; toRoute.textContent = T.routeAdded; });
+      actions.append(toRoute);
+    }
+    if (actions.children.length) panel.append(actions);
+    const foot = h('div', 'pm-sheet-foot');
+    foot.append(reportForm(house), ...sources(file));
+    panel.append(foot);
+  }
+
+  function groupList(groups) {
+    const ul = h('ul', 'pm-glist');
+    for (const g of groups) {
+      const li = h('li');
+      li.dataset.state = g.state;
+      const word = g.state === 'on' ? T.legendOn : g.state === 'off' ? T.legendOff : T.maybe;
+      li.append(h('i', 'pm-dot'), h('b', null, g.id), h('span', null, cap(word) + (g.next != null ? ' ' + fill(T.until, { t: hm(g.next) }) : '')));
+      ul.append(li);
+    }
+    return ul;
   }
 
   function renderPanel() {
     panel.replaceChildren();
-    syncSheet();
-    if (house) { renderHouse(); return; }
-    if (!selected) { panel.append(h('p', 'pm-pick', housesBase ? T.pick + ' ' + T.zoomHouses : T.pick)); return; }
+    if (house) { renderHouse(); syncSheet(); return; }
+    if (!selected) {
+      if (housesBase && !introSeen) panel.append(introCard());
+      else if (!full) panel.append(h('p', 'pm-pick', housesBase ? T.pick + ' ' + T.zoomHouses : T.pick));
+      syncSheet();
+      return;
+    }
     const head = h('div', 'pm-head');
-    head.append(h('h3', null, nameOf(selected)));
-    const x = h('button', 'pm-x');
-    x.type = 'button';
-    x.setAttribute('aria-label', T.close);
-    x.textContent = '×';
-    x.addEventListener('click', () => select(null));
-    head.append(x);
+    head.append(h('h3', null, nameOf(selected)), closeButton(() => select(null)));
     panel.append(head);
-    panel.append(h('p', 'pm-sum', statusLine(selected)));
+    panel.append(h('p', 'pm-sub', statusLine(selected)));
+    const s = summaries[selected];
+    if (s && s.kind === 'live') {
+      if (s.emergency) panel.append(h('p', 'pm-warn', T.emergency));
+      if (s.status === 'stale') panel.append(h('p', 'pm-warn', T.stale));
+      panel.append(...noticeBox(files[selected]));
+      panel.append(groupList(s.groups));
+    }
+    // Parts of the region served by another operator (CEK in Dnipropetrovsk), with their own groups.
+    for (const part of ((index && index.regions) || []).filter((e) => e.area === selected)) {
+      const ps = regionSummary(part, files[part.id], viewNow());
+      panel.append(h('h4', 'pm-part', nameOf(part.id)));
+      if (ps.kind !== 'live') { panel.append(h('p', 'pm-sum', ps.kind === 'notoday' ? T.noToday : T.noData)); continue; }
+      panel.append(groupList(ps.groups));
+    }
+    const foot = h('div', 'pm-sheet-foot');
+    if (s && s.kind === 'live') foot.append(...sources(files[selected]));
     const rc = hIndex && hIndex.coverage && hIndex.coverage[selected];
     if (rc && rc.houses) {
-      panel.append(h('p', 'pm-sum', fill(T.covRegion, { p: Math.round(rc.withGroup / rc.houses * 100) })));
-      const towns = Object.entries((hIndex.cities && hIndex.cities[selected]) || {}).sort((a, b) => b[1][0] - a[1][0]).slice(0, 6);
+      const kids = [h('p', 'pm-sum', fill(T.covRegion, { p: Math.round(rc.withGroup / rc.houses * 100) }))];
+      const towns = Object.entries((hIndex.cities && hIndex.cities[selected]) || {}).filter(([c]) => c).sort((a, b) => b[1][0] - a[1][0]).slice(0, 6);
       if (towns.length) {
         const ul = h('ul', 'pm-cov-list');
         for (const [c, v] of towns) {
           const li = h('li');
           const bar = h('i'); bar.style.width = Math.round(v[1] / v[0] * 100) + '%';
           const track = h('span', 'pm-cov-bar'); track.append(bar);
-          li.append(h('span', null, c ? c.charAt(0).toUpperCase() + c.slice(1) : nameOf(selected)), track, h('b', null, Math.round(v[1] / v[0] * 100) + '%'));
+          li.append(h('span', null, cap(c)), track, h('b', null, Math.round(v[1] / v[0] * 100) + '%'));
           ul.append(li);
         }
-        panel.append(h('p', 'pm-sum', T.covTowns), ul);
+        kids.push(ul);
       }
+      foot.append(more(T.covTitle, kids));
     }
-    const s = summaries[selected];
-    if (!s || s.kind !== 'live') return;
-    if (s.emergency) panel.append(h('p', 'pm-warn', T.emergency));
-    if (s.status === 'stale') panel.append(h('p', 'pm-warn', T.stale));
-    panel.append(...noticeOf(files[selected]));
-    const ul = h('ul', 'pm-groups');
-    for (const g of s.groups) {
-      const li = h('li', 'pm-g');
-      li.dataset.state = g.state;
-      li.append(h('b', null, g.id), h('span', null, T[g.state] + (g.next != null ? ' · ' + fill(T.until, { t: hm(g.next) }) : '')));
-      ul.append(li);
-    }
-    panel.append(ul);
-    panel.append(...checksFor(files[selected], null));
-    if (s.updatedAt) panel.append(h('p', 'pm-upd', fill(T.updated, { t: kyivClock(s.updatedAt) })));
-    // Parts of the region served by another operator (CEK in Dnipropetrovsk), with their own groups.
-    for (const part of ((index && index.regions) || []).filter((e) => e.area === selected)) {
-      const ps = regionSummary(part, files[part.id], viewNow());
-      panel.append(h('h4', 'pm-part', nameOf(part.id)));
-      if (ps.kind !== 'live') { panel.append(h('p', 'pm-sum', ps.kind === 'notoday' ? T.noToday : T.noData)); continue; }
-      const pl = h('ul', 'pm-groups');
-      for (const g of ps.groups) {
-        const li = h('li', 'pm-g');
-        li.dataset.state = g.state;
-        li.append(h('b', null, g.id), h('span', null, T[g.state] + (g.next != null ? ' · ' + fill(T.until, { t: hm(g.next) }) : '')));
-        pl.append(li);
-      }
-      panel.append(pl, ...checksFor(files[part.id], null));
-    }
+    if (foot.children.length) panel.append(foot);
+    syncSheet();
   }
 
   function selectHouse(hit) {
@@ -1994,7 +2190,7 @@ export function createPowerMap(opts) {
   }
 
   applyLook();
-  const timer = setInterval(paint, 60_000);
+  const timer = setInterval(() => { if (range.value === '0') sizeRange(); paint(); }, 60_000);
   paint();
 
   return {
