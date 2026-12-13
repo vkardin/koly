@@ -29,6 +29,11 @@ def tap_text(text, exact=False, tries=6):
         time.sleep(1.5)
     print('NOT FOUND', text, flush=True)
     return False
+def find(text):
+    for n in nodes():
+        if (n.get('text') or '') == text:
+            return list(map(int, re.findall(r'\d+', n.get('bounds'))))
+    return None
 def swipe_up():
     sh('shell', 'input', 'swipe', '540', '1800', '540', '700', '500')
 def back():
@@ -69,8 +74,17 @@ shot('11-map', 3)
 tap_text('Налаштування', exact=True)
 shot('12-settings', 3)
 swipe_up(); shot('13-settings-2', 2)
+# The "Що далі" home view: scroll the view picker sideways, pick it, look at home.
+for _ in range(4):
+    b = find('Кільце доби')
+    if b: break
+    swipe_up(); time.sleep(1)
+if b:
+    y = (b[1] + b[3]) // 2
+    sh('shell', 'input', 'swipe', '900', str(y), '150', str(y), '400'); time.sleep(1)
+    tap_text('Що далі', exact=True)
 tap_text('Головна', exact=True)
-tap_text('Дім', exact=True)
-time.sleep(1)
+shot('14-home-agenda', 3)
+swipe_up(); shot('15-home-agenda-2', 2)
 tap_text('Додати', exact=True)
-shot('14-place-editor', 3)
+shot('16-place-editor', 3)
