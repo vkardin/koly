@@ -25,17 +25,30 @@ data class SavedRoute(val savedAt: Instant, val stops: List<RouteStop>) {
  * The map page sends it on every change; only plain values are kept, checked on the way in.
  */
 object RouteStore {
+    /**
+     * The courier route is off in this app since 1.9.0: it moves to a separate courier app.
+     * The code stays for that app; with this off nothing is saved and a route kept before is dropped.
+     */
+    const val ENABLED = false
+
     private const val PREFS = "route"
     private const val KEY = "route"
     private const val MAX_STOPS = 60
 
     fun save(context: Context, json: String) {
+        if (!ENABLED) return
         val route = parse(json) ?: return
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY, encode(route)) }
     }
 
-    fun load(context: Context): SavedRoute? =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)?.let { parse(it) }
+    fun load(context: Context): SavedRoute? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!ENABLED) {
+            if (prefs.contains(KEY)) prefs.edit { remove(KEY) }
+            return null
+        }
+        return prefs.getString(KEY, null)?.let { parse(it) }
+    }
 
     fun parse(json: String): SavedRoute? = runCatching {
         if (json.length > 64_000) return null

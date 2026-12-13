@@ -77,8 +77,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_text" />
         </receiver>
+        <!-- The route widget is off with the courier route (see RouteStore.ENABLED). -->
         <receiver
             android:name=".RouteReceiver"
+            android:enabled="false"
             android:exported="false"
             android:label="@string/widget_route">
             <intent-filter>

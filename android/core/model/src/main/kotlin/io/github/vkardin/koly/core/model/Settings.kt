@@ -33,6 +33,8 @@ data class NotifySettings(
 
 data class AppSettings(
     val onboardingDone: Boolean = false,
+    /** The short "how it works" guide was shown (once after onboarding, and once after updating to 1.9.0). */
+    val guideSeen: Boolean = false,
     val homeView: HomeView = HomeView.CARD,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,

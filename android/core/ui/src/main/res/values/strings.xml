@@ -306,4 +306,37 @@
     <string name="group_gone">Черги %1$s у оператора більше немає</string>
     <string name="group_gone_hint">Оператор змінив нумерацію черг. Відкрийте «Місця» і виберіть чергу заново: її видно на сайті оператора за вашою адресою.</string>
     <string name="group_gone_short">Черги більше немає</string>
+
+    <!-- 1.9.0: guide, clearer home, address lookup -->
+    <string name="guide_title">Як користуватися</string>
+    <string name="guide_skip">Пропустити</string>
+    <string name="guide_start">Почати</string>
+    <string name="guide_step">Крок %1$d з %2$d</string>
+    <string name="guide_1_title">Світло зараз і скільки чекати</string>
+    <string name="guide_1_body">Угорі видно, чи є світло, і скільки лишилося до зміни. Нижче написано, о котрій це станеться.</string>
+    <string name="guide_2_title">Смуга доби</string>
+    <string name="guide_2_body">Жовте — світло є, темне — світла немає, у смужку — можливе відключення. Біла риска — це зараз.</string>
+    <string name="guide_3_title">Місця й карта</string>
+    <string name="guide_3_body">Додайте дім, роботу чи батьків — до 10 місць. Не знаєте черги? Знайдіть свій будинок на карті: там видно його чергу.</string>
+    <string name="guide_4_title">Сповіщення й віджет</string>
+    <string name="guide_4_body">Попередимо перед відключенням і перед поверненням світла. Віджет на головному екрані покаже відлік без відкриття застосунку.</string>
+    <string name="guide_sample_work">Робота</string>
+    <string name="cd_until_off">до відключення</string>
+    <string name="cd_until_on">до увімкнення</string>
+    <string name="cd_until_maybe">до можливого відключення</string>
+    <string name="unit_h">год</string>
+    <string name="unit_m">хв</string>
+    <string name="legend_on">світло є</string>
+    <string name="legend_off">світла немає</string>
+    <string name="legend_maybe">можливе відключення</string>
+    <string name="sources_title">Звідки дані</string>
+    <string name="find_by_address">Не знаю свою чергу — знайти за адресою</string>
+    <string name="find_on_map_title">Знайдіть свій будинок</string>
+    <string name="find_on_map_hint">Введіть адресу в пошуку або наблизьте карту й натисніть на свій будинок.</string>
+    <string name="picked_from_map">%1$s: черга %2$s</string>
+    <string name="map_pick_button">Це мій будинок</string>
+    <string name="onb_note">Неофіційний застосунок. Графіки беруться з відкритих джерел; офіційний графік — на сайті вашого постачальника.</string>
+    <string name="onb_welcome_body">Покажемо, коли вимкнуть світло і коли воно повернеться: для вашої черги, на сьогодні й завтра.</string>
+    <string name="onb_group_hint">Черга (група) — це номер у графіку відключень, наприклад 3.1. Він однаковий для всього будинку.</string>
+    <string name="view_hint">Як показувати графік на головному екрані</string>
 </resources>
