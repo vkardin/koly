@@ -9,8 +9,8 @@ import { ensureDemoRegions, loadCachedState, refresh, type DataState } from "./c
 import { dayDetails, sourceSummary, type DayDetails } from "./core/details";
 import { agoText, durationText, setLang, t, trayLabels, type StringKey } from "./core/i18n";
 import { checkAfterRefresh, checkUpcoming } from "./core/notify";
-import { esc, logoMark, renderBar, renderRing } from "./core/render";
-import { formatCountdown, formatHm, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
+import { countdownHtml, countdownSvg, esc, logoMark, renderBar, renderRing } from "./core/render";
+import { formatHm, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
 import { loadSettings, onSettingsChanged, readJson, saveSettings, writeJson } from "./core/store";
 import { applyTheme, onSystemThemeChange } from "./core/theme";
 import { findUpdate } from "./core/update";
@@ -38,10 +38,6 @@ function regionIds(): string[] {
 
 function stateLabel(state: PlaceStatus["state"]): string {
   return state === "on" ? t("lightOn") : state === "off" ? t("lightOff") : t("lightMaybe");
-}
-
-function stillText(ps: PlaceStatus): string {
-  return ps.state === "on" ? t("stillOn") : ps.state === "off" ? t("stillOff") : t("stillMaybe");
 }
 
 function inText(ps: PlaceStatus): string {
@@ -122,7 +118,7 @@ function renderStrip(): string {
   const now = kyivNow();
   const issue = placeIssue(place);
   const ps = placeStatus(data.regions[place.regionId], place.group, now);
-  const count = issue ? "—" : ps.untilChange != null ? formatCountdown(ps.untilChange) : "—";
+  const count = issue ? "—" : ps.untilChange != null ? countdownHtml(ps.untilChange) : "—";
   const caption = issue ?? (ps.untilChange != null ? inText(ps) : t("noChangesToday"));
   const tip = spokenStatus(place, ps, issue);
   return `<div class="widget strip" role="group" aria-label="${esc(tip)}" title="${esc(tip)}">
@@ -146,7 +142,7 @@ function renderCardPlace(place: Place): string {
   let countLine: string;
   if (issue) countLine = `<span class="muted">${esc(issue)}</span>`;
   else if (ps.untilChange != null)
-    countLine = `<span class="muted">${esc(stillText(ps))}</span> <b class="count-sm state-${ps.state}">${formatCountdown(ps.untilChange)}</b> <span class="muted change-at">${esc(changeAtText(ps))}</span>`;
+    countLine = `<span class="muted">${esc(inText(ps))}</span> <b class="count-sm state-${ps.state}">${countdownHtml(ps.untilChange)}</b>${ps.changeAt != null ? `<span class="muted change-at">${esc(t("atTime", { time: formatHm(ps.changeAt % 1440) }))}</span>` : ""}`;
   else countLine = `<span class="muted">${esc(t("noChangesToday"))}</span>`;
   const bar = !issue && ps.hasToday ? renderBar(ps.today, { nowMinutes: now.minutes, labels: isMain, durations: isMain, compact: !isMain }) : "";
   const tomorrow =
@@ -189,7 +185,7 @@ function renderRingView(): string {
   const now = kyivNow();
   const issue = placeIssue(place);
   const ps = placeStatus(data.regions[place.regionId], place.group, now);
-  const center = issue ? "—" : ps.untilChange != null ? formatCountdown(ps.untilChange) : "—";
+  const center = issue ? "—" : ps.untilChange != null ? countdownSvg(ps.untilChange) : "—";
   const sub = issue ?? (ps.changeAt != null ? inText(ps) : t("noChangesToday"));
   const foot = issue ? "" : [stateLabel(ps.state), changeAtText(ps)].filter(Boolean).join(" · ");
   const spoken = spokenStatus(place, ps, issue);
@@ -264,7 +260,7 @@ function renderDetails(): string {
   const ps = placeStatus(region, place.group, now);
   const today = issue ? null : dayDetails(region, place.group, now.date, now.minutes);
   const tomorrow = issue ? null : dayDetails(region, place.group, now.tomorrow, null);
-  const headline = issue ?? `${stateLabel(ps.state)}${ps.untilChange != null ? ` · ${stillText(ps)} ${formatCountdown(ps.untilChange)} ${changeAtText(ps)}` : ` · ${t("noChangesToday")}`}`;
+  const headline = issue ?? `${stateLabel(ps.state)}${ps.untilChange != null ? ` · ${changeAtText(ps)}, ${inText(ps)} ${durationText(ps.untilChange)}` : ` · ${t("noChangesToday")}`}`;
   const spoken = spokenStatus(place, ps, issue);
   return `<div class="widget details">
     <div class="card-head">

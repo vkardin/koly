@@ -1,8 +1,27 @@
 import { getLang, t } from "./i18n";
-import { DAY_MINUTES, formatHm, type Segment, type SegmentState } from "./schedule";
+import { DAY_MINUTES, countdownParts, formatHm, type Segment, type SegmentState } from "./schedule";
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+/**
+ * The countdown with its units, "2 год 14 хв": big digits, small units. "2:14" alone reads like a clock time.
+ * Returns markup built only from numbers and the dictionary's own unit words.
+ */
+export function countdownHtml(minutes: number): string {
+  const { h, m } = countdownParts(minutes);
+  const part = (n: number, unit: string) => `<span class="cd-n">${n}</span><span class="cd-u">${esc(unit)}</span>`;
+  if (h === 0) return `<span class="cd">${part(m, t("unitM"))}</span>`;
+  return `<span class="cd">${part(h, t("unitH"))}${m ? " " + part(m, t("unitM")) : ""}</span>`;
+}
+
+/** The same for the ring, as SVG text spans. */
+export function countdownSvg(minutes: number): string {
+  const { h, m } = countdownParts(minutes);
+  const part = (n: number, unit: string) => `<tspan>${n}</tspan><tspan class="cd-u" dx="2">${esc(unit)}</tspan>`;
+  if (h === 0) return part(m, t("unitM"));
+  return part(h, t("unitH")) + (m ? `<tspan dx="6">${m}</tspan><tspan class="cd-u" dx="2">${esc(t("unitM"))}</tspan>` : "");
 }
 
 export function describeSegments(segments: Segment[]): string {
@@ -45,23 +64,21 @@ export function renderBar(segments: Segment[], opts: BarOptions = {}): string {
 
   let labels = "";
   if (opts.labels) {
-    // Merge change points that are close to each other into one label.
+    // Labels at the real moments of change. Each is about 0.4rem a character wide; one that would
+    // touch the previous label is dropped (its moment is still readable on the strip).
     const points = segments.slice(1).map((s) => s.start);
-    const groups: number[][] = [];
+    const placed: Array<{ text: string; center: number }> = [];
+    const charPct = 2.6;
+    let right = -Infinity;
     for (const p of points) {
-      const g = groups[groups.length - 1];
-      if (g && p - g[g.length - 1] < 150) g.push(p);
-      else groups.push([p]);
+      const text = formatHm(p);
+      const center = Math.min(94, Math.max(6, pct(p)));
+      const half = (text.length * charPct) / 2;
+      if (center - half < right + 1.5) continue;
+      placed.push({ text, center });
+      right = center + half;
     }
-    const items = [`<span class="lbl lbl-muted" style="left:0%">00:00</span>`];
-    for (const g of groups) {
-      const first = g[0];
-      const last = g[g.length - 1];
-      const text = g.length > 1 ? `${formatHm(first)}–${formatHm(last)}` : formatHm(first);
-      const center = pct((first + last) / 2);
-      items.push(`<span class="lbl" style="left:${Math.min(92, Math.max(6, center))}%">${text}</span>`);
-    }
-    labels = `<div class="bar-labels">${items.join("")}</div>`;
+    labels = `<div class="bar-labels">${placed.map((l) => `<span class="lbl" style="left:${l.center}%">${l.text}</span>`).join("")}</div>`;
   }
 
   return `<div class="bar-wrap${opts.compact ? " compact" : ""}">
@@ -109,7 +126,7 @@ export function renderRing(segments: Segment[], nowMinutes: number, center: stri
     <circle cx="${c}" cy="${c}" r="${r}" class="ring-track"/>
     ${arcs}${ticks}
     <circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="7" class="ring-now"/>
-    <text x="${c}" y="${c + 4}" text-anchor="middle" class="ring-count state-${state}">${esc(center)}</text>
+    <text x="${c}" y="${c + 4}" text-anchor="middle" class="ring-count state-${state}">${center}</text>
     <text x="${c}" y="${c + 28}" text-anchor="middle" class="ring-sub">${esc(sub)}</text>
   </svg>`;
 }
