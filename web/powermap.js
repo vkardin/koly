@@ -65,6 +65,8 @@ const TEXT = {
     offWhenNone: 'Відключень за графіком немає',
     restOnAll: 'відключень за графіком далі немає',
     restOffOpen: 'коли повернеться, ще не опубліковано',
+    timeShow: 'Показати час і легенду',
+    timeHide: 'Сховати час і легенду',
   },
   en: {
     collecting: 'Groups are not known for every building here yet ({p}%). Buildings without colour are the ones whose group is still unknown.',
@@ -128,6 +130,8 @@ const TEXT = {
     offWhenNone: 'No scheduled outages',
     restOnAll: 'no more scheduled outages',
     restOffOpen: 'the return time is not published yet',
+    timeShow: 'Show time and legend',
+    timeHide: 'Hide time and legend',
   },
   ru: {
     collecting: 'Здесь очереди известны ещё не для всех домов ({p}%). Дома без цвета — те, чья очередь пока неизвестна.',
@@ -191,6 +195,8 @@ const TEXT = {
     offWhenNone: 'Отключений по графику нет',
     restOnAll: 'отключений по графику дальше нет',
     restOffOpen: 'когда вернётся, ещё не опубликовано',
+    timeShow: 'Показать время и легенду',
+    timeHide: 'Скрыть время и легенду',
   },
 };
 
@@ -464,7 +470,38 @@ export function createPowerMap(opts) {
   const nowBtn = h('button', 'pm-now-btn', T.backToNow);
   nowBtn.type = 'button';
   nowBtn.hidden = true;
-  timeTop.append(timeText, nowBtn);
+  // In the app layout the time card folds into a small button, and back. The choice is remembered.
+  const CHEVRON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const hideBtn = h('button', 'pm-time-hide');
+  hideBtn.type = 'button';
+  hideBtn.setAttribute('aria-label', T.timeHide);
+  hideBtn.title = T.timeHide;
+  hideBtn.innerHTML = CHEVRON;
+  const timeEnd = h('span', 'pm-time-end');
+  timeEnd.append(nowBtn, hideBtn);
+  timeTop.append(timeText, timeEnd);
+  const timePill = h('button', 'pm-time-pill');
+  timePill.type = 'button';
+  timePill.setAttribute('aria-label', T.timeShow);
+  timePill.title = T.timeShow;
+  const pillText = h('span', null, T.timeNow);
+  const pillIcon = h('i');
+  pillIcon.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v4l2.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const pillUp = h('i', 'pm-pill-up');
+  pillUp.innerHTML = CHEVRON;
+  timePill.append(pillIcon, pillText, pillUp);
+  let timeOpen = true;
+  try { timeOpen = localStorage.getItem('koly-map-time') !== 'closed'; } catch { /* no storage */ }
+  function setTimeOpen(open, focus) {
+    timeOpen = open;
+    root.classList.toggle('is-time-closed', !open);
+    try { localStorage.setItem('koly-map-time', open ? 'open' : 'closed'); } catch { /* no storage */ }
+    if (focus) (open ? hideBtn : timePill).focus();
+  }
+  // Move focus to the other button only for the keyboard (a mouse or touch click has detail > 0).
+  hideBtn.addEventListener('click', (e) => setTimeOpen(false, e.detail === 0));
+  timePill.addEventListener('click', (e) => setTimeOpen(true, e.detail === 0));
+  root.classList.toggle('is-time-closed', !timeOpen);
   const range = h('input');
   range.type = 'range'; range.min = '0'; range.step = '1'; range.value = '0';
   range.setAttribute('aria-label', T.timeLabel);
@@ -479,7 +516,9 @@ export function createPowerMap(opts) {
     const tNow = h('span', null, T.tickNow), tTom = h('span', 'is-mark', T.tickTomorrow);
     tTom.style.left = (share * 100) + '%';
     // Late in the evening "tomorrow" starts right next to "now": then the mark alone says it.
-    ticks.replaceChildren(...(share < 0.22 ? [tTom] : [tNow, tTom]));
+    // "Зараз" is already the card's title, so the scale marks only where tomorrow starts.
+    ticks.replaceChildren(tTom);
+    void tNow;
   }
   sizeRange();
   timebar.append(timeTop, range, ticks);
@@ -505,7 +544,7 @@ export function createPowerMap(opts) {
     root.classList.toggle('pm-full', full);
     if (full) {
       sheet.append(handle, lookBox, panel, routeBox);
-      stage.append(search, timebar, routeFab, sheet);
+      stage.append(search, timebar, timePill, routeFab, sheet);
       timebar.append(legend);
       root.replaceChildren(stage);
     } else {
@@ -519,7 +558,8 @@ export function createPowerMap(opts) {
   function syncSheet() {
     if (!full) { routeBox.classList.remove('is-off'); return; }
     routeBox.classList.toggle('is-off', !routeOpen);
-    const open = !!house || !!selected || (routeOpen && !routeBox.hidden) || lookOpen || panel.firstChild?.classList?.contains('pm-intro');
+    // Strictly boolean: toggle(name, undefined) flips the class instead of removing it.
+    const open = !!(house || selected || (routeOpen && !routeBox.hidden) || lookOpen || panel.firstChild?.classList?.contains('pm-intro'));
     sheet.classList.toggle('is-open', open);
     if (!open) sheet.classList.remove('is-tall');
     panel.hidden = !panel.firstChild;
@@ -1233,6 +1273,7 @@ export function createPowerMap(opts) {
       const tpl = v.date === now.date ? T.timeToday : v.date === addDays(now.date, 1) ? T.timeTomorrow : T.timeAfter;
       timeText.textContent = fill(tpl, { t: hm(v.minute - (v.minute % 30)) });
     }
+    pillText.textContent = timeText.textContent;
     paint();
   }
   range.addEventListener('input', () => setOffset(Number(range.value)));

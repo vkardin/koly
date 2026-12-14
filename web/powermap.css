@@ -240,9 +240,19 @@
 .pm-full .pm-panel + .pm-route:not(.is-off){border-top:1px solid var(--pm-line)}
 .pm-full .pm-foot{display:none}
 /* With a building or region open, the time card keeps only the slider; with the sheet pulled up, it steps aside. */
-.pm-full .pm-stage:has(.pm-sheet.is-open) .pm-time .pm-legend,.pm-full .pm-stage:has(.pm-sheet.is-open) .pm-ticks{display:none}
-.pm-full .pm-stage:has(.pm-sheet.is-tall) .pm-time{display:none}
-.pm-full .pm-stage:has(.pm-sheet.is-open) .pm-time{grid-template-columns:auto 1fr;align-items:center;column-gap:16px;padding:6px 16px}
+.pm-full .pm-stage:has(.pm-sheet.is-open) .pm-time,.pm-full .pm-stage:has(.pm-sheet.is-open) .pm-time-pill{display:none}
+/* The time card folds into a small button at the bottom left, and back */
+.pm-time-end{display:inline-flex;align-items:center;gap:6px}
+.pm-time-hide{display:none}
+.pm-full .pm-time-hide{display:grid;place-items:center;width:32px;height:32px;margin-right:-8px;border:0;border-radius:50%;background:none;color:var(--pm-muted);cursor:pointer}
+.pm-full .pm-time-hide:hover{color:var(--pm-text);background:var(--pm-card2)}
+.pm-time-pill{display:none}
+.pm-full.is-time-closed .pm-time{display:none}
+.pm-full.is-time-closed .pm-time-pill{display:inline-flex;align-items:center;gap:8px;position:absolute;left:12px;bottom:calc(var(--pm-sheet,0px) + 12px);z-index:3;height:44px;padding:0 12px 0 14px;border:1px solid var(--pm-line);border-radius:999px;background:color-mix(in srgb,var(--pm-card) 96%,transparent);color:var(--pm-text);font-size:14px;font-weight:600;box-shadow:var(--pm-shadow);cursor:pointer}
+.pm-time-pill i{display:grid;place-items:center;color:var(--pm-muted)}
+.pm-time-pill .pm-pill-up{transform:rotate(180deg)}
+.pm.is-future .pm-time-pill{color:var(--pm-amber);border-color:color-mix(in srgb,var(--pm-amber) 55%,transparent)}
+.pm-time-hide:focus-visible,.pm-time-pill:focus-visible{outline:2px solid var(--pm-amber);outline-offset:2px}
 /* The website's "full screen" button: the same layout over the whole page. */
 .pm-fixed{position:fixed!important;inset:0;z-index:1000;height:100%!important;background:var(--pm-sea)}
 html.pm-noscroll,html.pm-noscroll body{overflow:hidden}
