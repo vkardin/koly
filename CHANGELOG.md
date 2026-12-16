@@ -1,5 +1,17 @@
 # Changelog
 
+## android 1.9.1 — 2026-12-14
+
+- Map: the time card folds into a small "Now" button at the bottom left and opens again from it; the choice is remembered. While the map shows a later time, the button turns amber.
+- Map: fixed the legend missing at the start and the empty edge of the bottom sheet showing when nothing was selected.
+- Map: the time scale marks only where tomorrow starts ("now" is already the card's title).
+
+## desktop 1.9.1 — 2026-12-14
+
+- Map: the time card folds into a small "Now" button at the bottom left and opens again from it; the choice is remembered. While the map shows a later time, the button turns amber.
+- Map: fixed the legend missing at the start and the empty edge of the bottom sheet showing when nothing was selected.
+- Map: the time scale marks only where tomorrow starts ("now" is already the card's title).
+
 ## android 1.9.0 — 2026-12-12
 
 - Buildings without a group in the operators' directories get one from their neighbours when all of them agree (striped on the map, "likely" in the card). On the published data this is right 99.5% of the time; Kryvyi Rih goes from 73% to about 93%, Dnipro from 70% to 85%, Kyiv from 44% to 55%.
