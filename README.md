@@ -1,4 +1,4 @@
-<p align="center"><img src=".github/assets/project-banner.svg" alt="Коли Є by vkardin" width="100%"></p>
+<p align="center"><img src=".github/assets/banner-en.png" alt="Коли Є: When the power goes off, and when it is back" width="100%"></p>
 
 <h1 align="center">Коли Є</h1>
 

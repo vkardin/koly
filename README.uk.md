@@ -1,4 +1,4 @@
-<p align="center"><img src=".github/assets/project-banner.svg" alt="Коли Є by vkardin" width="100%"></p>
+<p align="center"><img src=".github/assets/banner-uk.png" alt="Коли Є: Коли вимкнуть і коли ввімкнуть світло" width="100%"></p>
 
 <h1 align="center">Коли Є</h1>
 
