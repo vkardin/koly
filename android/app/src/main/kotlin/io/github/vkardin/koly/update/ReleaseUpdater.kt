@@ -1,5 +1,6 @@
 package io.github.vkardin.koly.update
 
+import android.app.ActivityManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -46,7 +47,8 @@ private val json = Json { ignoreUnknownKeys = true }
  *
  * The APK is downloaded only from this project's releases, checked against the SHA-256 in the
  * feed, and installed with the system installer, which also checks that it is signed with
- * the same key as the installed app. The user confirms the install in the system dialog.
+ * the same key as the installed app. Installing always closes the running app, so the automatic update
+ * runs only while the app is not on screen; after an update started by hand a notification leads back.
  */
 @Singleton
 class ReleaseUpdater @Inject constructor(
@@ -58,6 +60,64 @@ class ReleaseUpdater @Inject constructor(
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     override val state: StateFlow<UpdateState> = _state.asStateFlow()
     private var latest: LatestRelease? = null
+    private val _auto = MutableStateFlow(prefs.getBoolean("auto", true))
+    override val auto: StateFlow<Boolean> = _auto.asStateFlow()
+
+    override fun setAuto(enabled: Boolean) {
+        prefs.edit().putBoolean("auto", enabled).apply()
+        _auto.value = enabled
+    }
+
+    override fun installsItself(version: String): Boolean =
+        _auto.value && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && supported &&
+            context.packageManager.canRequestPackageInstalls() &&
+            installer() == context.packageName && prefs.getString("auto_failed", null) != version
+
+    private fun onScreen(): Boolean {
+        val info = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(info)
+        return info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+    }
+
+    override suspend fun autoInstall() {
+        if (!_auto.value || onScreen()) return
+        check()
+        val release = latest ?: return
+        if (_state.value !is UpdateState.Available || !installsItself(release.version)) return
+        try {
+            val apk = download(release)
+            if (onScreen()) {
+                _state.value = UpdateState.Available(release.version, release.size)
+                return
+            }
+            _state.value = UpdateState.Installing(release.version)
+            withContext(Dispatchers.IO) { commit(apk, background = true) }
+        } catch (_: Exception) {
+            // No connection or no space: the next run tries again, nobody has to know.
+            _state.value = UpdateState.Available(release.version, release.size)
+        }
+    }
+
+    /** The background install needs a confirmation after all: drop it, the app offers this version when opened. */
+    internal fun onConfirmationNeeded(sessionId: Int): Boolean {
+        if (sessionId != prefs.getInt("auto_session", -1)) return false
+        runCatching { context.packageManager.packageInstaller.abandonSession(sessionId) }
+        autoFailed()
+        return true
+    }
+
+    private fun autoFailed() {
+        val release = latest
+        prefs.edit().remove("auto_session").putString("auto_failed", release?.version).apply()
+        _state.value = release?.let { UpdateState.Available(it.version, it.size) } ?: UpdateState.Idle
+    }
+
+    /** Right after an update: true once if the user started it and so was thrown out of the app. */
+    internal fun takeReopen(): Boolean {
+        val at = prefs.getLong("by_hand_at", 0)
+        prefs.edit().remove("by_hand_at").remove("auto_session").remove("auto_failed").apply()
+        return System.currentTimeMillis() - at < 10 * 60 * 1000L
+    }
 
     override val supported: Boolean by lazy { installer() !in STORES }
 
@@ -118,7 +178,7 @@ class ReleaseUpdater @Inject constructor(
         try {
             val apk = download(release)
             _state.value = UpdateState.Installing(release.version)
-            withContext(Dispatchers.IO) { commit(apk) }
+            withContext(Dispatchers.IO) { commit(apk, background = false) }
         } catch (e: Exception) {
             _state.value = UpdateState.Failed(e.message ?: e.javaClass.simpleName)
         }
@@ -161,7 +221,7 @@ class ReleaseUpdater @Inject constructor(
         file
     }
 
-    private fun commit(apk: File) {
+    private fun commit(apk: File, background: Boolean) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
@@ -170,6 +230,10 @@ class ReleaseUpdater @Inject constructor(
             }
         }
         val id = installer.createSession(params)
+        // Written down before the commit: the install ends this process.
+        prefs.edit().apply {
+            if (background) putInt("auto_session", id) else remove("auto_session").putLong("by_hand_at", System.currentTimeMillis())
+        }.commit()
         installer.openSession(id).use { session ->
             session.openWrite("koly.apk", 0, apk.length()).use { out ->
                 apk.inputStream().use { it.copyTo(out) }
@@ -183,7 +247,8 @@ class ReleaseUpdater @Inject constructor(
     }
 
     /** Called by [InstallReceiver] when the system installer reports back. */
-    internal fun onInstallResult(success: Boolean, message: String?) {
+    internal fun onInstallResult(sessionId: Int, success: Boolean, message: String?) {
+        if (!success && sessionId == prefs.getInt("auto_session", -1)) return autoFailed()
         _state.value = if (success) UpdateState.UpToDate else UpdateState.Failed(message ?: "install failed")
     }
 

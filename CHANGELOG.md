@@ -2,6 +2,8 @@
 
 ## android 1.9.2 — 2026-12-18
 
+- Automatic updates (Android 12 and newer): over Wi-Fi, while the app is closed. They start working after one update made from inside the app, and can be turned off in settings.
+- Android closes an app while updating it. After an update started by hand, a notification now leads back into the app.
 - Map: the time slider is hidden and opens with the clock button; closing it always brings the map back to now. The legend stays on screen by itself.
 - Map: the slider ends where the published schedules end. Before, with tomorrow not published yet, it went on and showed every building as "group unknown"; a known group without a schedule is now called "no schedule".
 - Map: an open card says which moment the map shows, and the chosen time no longer drifts as the clock moves on.
@@ -18,6 +20,7 @@
 
 ## desktop 1.9.2 — 2026-12-18
 
+- Automatic updates: the widget installs a new version and restarts by itself. Can be turned off in settings.
 - Map: the time slider is hidden and opens with the clock button; closing it always brings the map back to now. The legend stays on screen by itself.
 - Map: the slider ends where the published schedules end. Before, with tomorrow not published yet, it went on and showed every building as "group unknown"; a known group without a schedule is now called "no schedule".
 - Map: an open card says which moment the map shows, and the chosen time no longer drifts as the clock moves on.

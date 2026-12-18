@@ -255,7 +255,11 @@
     <string name="update_failed">Could not update: %1$s</string>
     <string name="update_store">The store you installed the app from keeps it up to date.</string>
     <string name="update_dialog_title">New version of Koly Ye</string>
-    <string name="update_dialog_text">Version %1$s (%2$s) is available. It downloads and installs right here; the system will ask you to confirm.</string>
+    <string name="update_dialog_text">Version %1$s (%2$s) is available. It downloads and installs right here; the system may ask you to confirm. The app closes for a moment; a notification brings you back.</string>
+    <string name="update_auto">Update automatically</string>
+    <string name="update_auto_hint">Over Wi-Fi, while the app is closed. Works after the first update made from inside the app.</string>
+    <string name="update_done_title">Koly Ye is updated</string>
+    <string name="update_done_body">Tap to go back to the app.</string>
     <string name="update_later">Later</string>
     <string name="sources_agree">Matches: %1$s</string>
     <string name="source_differs">%1$s shows other hours (updated at %2$s): %3$s</string>

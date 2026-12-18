@@ -14,8 +14,10 @@ class InstallReceiver : BroadcastReceiver() {
     @Inject lateinit var updater: ReleaseUpdater
 
     override fun onReceive(context: Context, intent: Intent) {
+        val session = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -2)
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                if (updater.onConfirmationNeeded(session)) return
                 val confirm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                 } else {
@@ -24,8 +26,9 @@ class InstallReceiver : BroadcastReceiver() {
                 }
                 confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity)
             }
-            PackageInstaller.STATUS_SUCCESS -> updater.onInstallResult(true, null)
+            PackageInstaller.STATUS_SUCCESS -> updater.onInstallResult(session, true, null)
             else -> updater.onInstallResult(
+                session,
                 false,
                 intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $status",
             )
