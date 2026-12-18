@@ -596,7 +596,7 @@ export function createPowerMap(opts) {
     style: opts.style || STYLES[theme],
     bounds: UA_BOUNDS,
     fitBoundsOptions: { padding: 8 },
-    minZoom: 4,
+    minZoom: 3.4,
     maxZoom: 18.5,
     dragRotate: false,
     pitchWithRotate: false,
