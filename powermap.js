@@ -8,7 +8,7 @@ const TEXT = {
     noMap: 'Карта не може відобразитися на цьому пристрої (немає WebGL).',
     possible: 'За тижневим графіком можливі відключення: {t}', notice: 'Повідомлення оператора',
     tomorrowOff: 'Завтра без світла: {t}', tomorrowNone: 'Завтра відключень за графіком немає',
-    locate: 'Де я', locating: 'Шукаю, де ви…', locateFailed: 'Не вдалося визначити місце. Дозвольте доступ до геолокації або знайдіть адресу пошуком.', search: 'Вулиця і номер будинку', searchNone: 'Нічого не знайдено', searchLoading: 'Завантажую вулиці…', addPlace: 'Додати до моїх місць', placeAdded: 'Додано до ваших місць', timeNow: 'Зараз', timeToday: 'Сьогодні о {t}', timeTomorrow: 'Завтра о {t}', timeLabel: 'Час на карті', youAreHere: 'Ви тут',
+    locate: 'Де я', locating: 'Шукаю, де ви…', locateFailed: 'Не вдалося визначити місце. Дозвольте доступ до геолокації або знайдіть адресу пошуком.', timeShow: 'Показати інший час', search: 'Вулиця і номер будинку', searchNone: 'Нічого не знайдено', searchLoading: 'Завантажую вулиці…', addPlace: 'Додати до моїх місць', placeAdded: 'Додано до ваших місць', timeNow: 'Зараз', timeToday: 'Сьогодні о {t}', timeTomorrow: 'Завтра о {t}', timeLabel: 'Час на карті', youAreHere: 'Ви тут',
     noHouses: 'Будинки для цієї місцевості ще не підключено',
     houseTitle: 'Будинок', houseNoGroup: 'Черга цього будинку поки невідома: оператор не дає її у відкритому довіднику або адресу не знайдено.', houseGroup: 'черга {g}', houseGroups: 'черги {g}',
     nowOn: 'Зараз світло є', nowOff: 'Зараз світла немає', nowMaybe: 'Зараз можливе відключення', todayOff: 'Сьогодні без світла: {t}', todayNone: 'Сьогодні відключень за графіком немає',
@@ -44,7 +44,6 @@ const TEXT = {
     routeEta: 'прибуття ~{t}', routeTotal: 'Точок: {n} · ~{km} км · завершення ~{t}', routeAt: 'на момент прибуття: {s}',
     routeWarn: 'Без світла на момент прибуття: {n}', stOn: 'світло є', stOff: 'світла немає', stMaybe: 'можливе відключення', stUnknown: 'черга невідома',
     timeAfter: 'Післязавтра о {t}',
-    tickNow: 'зараз',
     tickTomorrow: 'завтра',
     tickAfter: 'післязавтра',
     backToNow: 'Повернутися до зараз',
@@ -53,7 +52,8 @@ const TEXT = {
     introTitle: 'Як користуватися картою',
     intro1: 'Знайдіть свій будинок: введіть адресу у пошуку або натисніть кнопку «Де я».',
     intro2: 'Колір будинку показує, чи є там світло. Натисніть будинок, щоб побачити його чергу й графік.',
-    intro3: 'Повзунок унизу показує, як буде пізніше: сьогодні ввечері чи завтра.',
+    intro3: 'Кнопка з годинником покаже, як буде пізніше: сьогодні ввечері чи завтра.',
+    noTomorrow: 'Графік на завтра ще не опубліковано',
     introOk: 'Зрозуміло',
     addHome: 'Додати до моїх місць',
     srcTitle: 'Звідки дані',
@@ -71,7 +71,7 @@ const TEXT = {
     noMap: 'The map cannot be shown on this device (no WebGL).',
     possible: 'Possible outages by the weekly schedule: {t}', notice: 'Operator notice',
     tomorrowOff: 'Off tomorrow: {t}', tomorrowNone: 'No scheduled outages tomorrow',
-    locate: 'Where am I', locating: 'Finding where you are…', locateFailed: 'Could not find your location. Allow location access or search for your address.', search: 'Street and house number', searchNone: 'Nothing found', searchLoading: 'Loading streets…', addPlace: 'Add to my places', placeAdded: 'Added to your places', timeNow: 'Now', timeToday: 'Today at {t}', timeTomorrow: 'Tomorrow at {t}', timeLabel: 'Time on the map', youAreHere: 'You are here',
+    locate: 'Where am I', locating: 'Finding where you are…', locateFailed: 'Could not find your location. Allow location access or search for your address.', timeShow: 'Show another time', search: 'Street and house number', searchNone: 'Nothing found', searchLoading: 'Loading streets…', addPlace: 'Add to my places', placeAdded: 'Added to your places', timeNow: 'Now', timeToday: 'Today at {t}', timeTomorrow: 'Tomorrow at {t}', timeLabel: 'Time on the map', youAreHere: 'You are here',
     noHouses: 'Buildings are not available here yet',
     houseTitle: 'Building', houseNoGroup: 'This building\'s group is not known yet: the operator has no open directory or the address was not found.', houseGroup: 'group {g}', houseGroups: 'groups {g}',
     nowOn: 'Power is on now', nowOff: 'No power now', nowMaybe: 'Possible outage now', todayOff: 'Off today: {t}', todayNone: 'No scheduled outages today',
@@ -107,7 +107,6 @@ const TEXT = {
     routeEta: 'arrive ~{t}', routeTotal: 'Stops: {n} · ~{km} km · done ~{t}', routeAt: 'on arrival: {s}',
     routeWarn: 'No power on arrival: {n}', stOn: 'power on', stOff: 'no power', stMaybe: 'possible outage', stUnknown: 'group unknown',
     timeAfter: 'Day after tomorrow at {t}',
-    tickNow: 'now',
     tickTomorrow: 'tomorrow',
     tickAfter: 'day after',
     backToNow: 'Back to now',
@@ -116,7 +115,8 @@ const TEXT = {
     introTitle: 'How to use the map',
     intro1: 'Find your building: type the address in the search or press “Where am I”.',
     intro2: 'A building\'s colour shows whether it has power. Tap a building to see its group and schedule.',
-    intro3: 'The slider at the bottom shows how it will be later: tonight or tomorrow.',
+    intro3: 'The clock button shows how it will be later: tonight or tomorrow.',
+    noTomorrow: 'Tomorrow\'s schedule is not published yet',
     introOk: 'Got it',
     addHome: 'Add to my places',
     srcTitle: 'Where the data comes from',
@@ -134,7 +134,7 @@ const TEXT = {
     noMap: 'Карта не может отобразиться на этом устройстве (нет WebGL).',
     possible: 'По недельному графику возможны отключения: {t}', notice: 'Сообщение оператора',
     tomorrowOff: 'Завтра без света: {t}', tomorrowNone: 'Завтра отключений по графику нет',
-    locate: 'Где я', locating: 'Ищу, где вы…', locateFailed: 'Не удалось определить место. Разрешите доступ к геолокации или найдите адрес поиском.', search: 'Улица и номер дома', searchNone: 'Ничего не найдено', searchLoading: 'Загружаю улицы…', addPlace: 'Добавить в мои места', placeAdded: 'Добавлено в ваши места', timeNow: 'Сейчас', timeToday: 'Сегодня в {t}', timeTomorrow: 'Завтра в {t}', timeLabel: 'Время на карте', youAreHere: 'Вы здесь',
+    locate: 'Где я', locating: 'Ищу, где вы…', locateFailed: 'Не удалось определить место. Разрешите доступ к геолокации или найдите адрес поиском.', timeShow: 'Показать другое время', search: 'Улица и номер дома', searchNone: 'Ничего не найдено', searchLoading: 'Загружаю улицы…', addPlace: 'Добавить в мои места', placeAdded: 'Добавлено в ваши места', timeNow: 'Сейчас', timeToday: 'Сегодня в {t}', timeTomorrow: 'Завтра в {t}', timeLabel: 'Время на карте', youAreHere: 'Вы здесь',
     noHouses: 'Дома для этой местности ещё не подключены',
     houseTitle: 'Дом', houseNoGroup: 'Очередь этого дома пока неизвестна: оператор не даёт её в открытом справочнике или адрес не найден.', houseGroup: 'очередь {g}', houseGroups: 'очереди {g}',
     nowOn: 'Сейчас свет есть', nowOff: 'Сейчас света нет', nowMaybe: 'Сейчас возможно отключение', todayOff: 'Сегодня без света: {t}', todayNone: 'Сегодня отключений по графику нет',
@@ -170,7 +170,6 @@ const TEXT = {
     routeEta: 'прибытие ~{t}', routeTotal: 'Точек: {n} · ~{km} км · окончание ~{t}', routeAt: 'на момент прибытия: {s}',
     routeWarn: 'Без света на момент прибытия: {n}', stOn: 'свет есть', stOff: 'света нет', stMaybe: 'возможно отключение', stUnknown: 'очередь неизвестна',
     timeAfter: 'Послезавтра в {t}',
-    tickNow: 'сейчас',
     tickTomorrow: 'завтра',
     tickAfter: 'послезавтра',
     backToNow: 'Вернуться к сейчас',
@@ -179,7 +178,8 @@ const TEXT = {
     introTitle: 'Как пользоваться картой',
     intro1: 'Найдите свой дом: введите адрес в поиске или нажмите «Где я».',
     intro2: 'Цвет дома показывает, есть ли там свет. Нажмите на дом, чтобы увидеть его очередь и график.',
-    intro3: 'Ползунок внизу показывает, как будет позже: сегодня вечером или завтра.',
+    intro3: 'Кнопка с часами покажет, как будет позже: сегодня вечером или завтра.',
+    noTomorrow: 'График на завтра ещё не опубликован',
     introOk: 'Понятно',
     addHome: 'Добавить в мои места',
     srcTitle: 'Откуда данные',
@@ -274,7 +274,16 @@ export function regionSummary(entry, file, now) {
     return { ...base, kind: 'live', share: 1, on: groups.length, off: 0, maybe: 0, total: groups.length, groups: groups.map((g) => ({ id: g, state: 'on', next: null })) };
   }
   if (!day) return { ...base, kind: 'notoday' };
-  const list = groups.map((g) => ({ id: g, ...groupState(day.groups[g], now.minute) }));
+  const after = (file.days || []).find((d) => d.date === addDays(now.date, 1));
+  const list = groups.map((g) => {
+    const s = groupState(day.groups[g], now.minute);
+    if (s.next != null && s.next < 1440) return { id: g, ...s };
+    // The state lasts to midnight: look on into tomorrow, and promise nothing that is not published.
+    if (!after) return { id: g, state: s.state, next: null };
+    const first = groupState(after.groups[g], 0);
+    if (first.state !== s.state) return { id: g, state: s.state, next: 1440 };
+    return { id: g, state: s.state, next: first.next == null || first.next >= 1440 ? null : 1440 + first.next };
+  });
   const on = list.filter((g) => g.state === 'on').length;
   const maybe = list.filter((g) => g.state === 'maybe').length;
   const total = list.length || 1;
@@ -333,6 +342,7 @@ const toUnits = (lon, lat) => ({ x: (lon - LON0) * COS * K, y: (LAT0 - lat) * K 
 const OFFLINE_CACHE = 'koly-offline-v1';
 const OFFLINE_KEY = 'koly-offline';
 const hasCaches = () => typeof caches !== 'undefined' && typeof caches.open === 'function';
+const hasSavedTowns = () => { try { return (localStorage.getItem(OFFLINE_KEY) || '[]') !== '[]'; } catch { return false; } };
 /**
  * fetch() that keeps saved files fresh and falls back to them without a connection.
  * Only files of a saved town are kept: a file is refreshed in the cache when it is already there.
@@ -340,8 +350,10 @@ const hasCaches = () => typeof caches !== 'undefined' && typeof caches.open === 
 export async function offlineFetch(url, init) {
   try {
     const r = await fetch(url, init);
-    if (r.ok && hasCaches()) {
-      caches.open(OFFLINE_CACHE).then(async (c) => { if (await c.match(url)) await c.put(url, r.clone()); }).catch(() => {});
+    // Copy before handing the answer over: once the caller has read it, it cannot be copied any more.
+    if (r.ok && hasCaches() && hasSavedTowns()) {
+      const copy = r.clone();
+      caches.open(OFFLINE_CACHE).then(async (c) => { if (await c.match(url)) await c.put(url, copy); }).catch(() => {});
     }
     return r;
   } catch (e) {
@@ -429,12 +441,12 @@ export function createPowerMap(opts) {
   function paintLegend() {
     const P = colors();
     lgHouses.replaceChildren();
-    const items = [['on', T.legendOn], ['soonOff', T.soonOff], ['off', T.legendOff], ['soonOn', T.soonOn], ['maybe', T.maybe], ['est', T.estLegend], ['unknown', T.legendUnknown]]
+    const items = [['on', T.legendOn], ['soonOff', T.soonOff], ['off', T.legendOff], ['soonOn', T.soonOn], ['maybe', T.maybe], ['est', T.estLegend], ['nosched', T.legendNoData], ['unknown', T.legendUnknown]]
       .filter(([k]) => seenStates.has(k));
     for (const [k, text] of items) {
       const it = h('span', 'pm-hl pm-hl-x', text);
-      it.style.setProperty('--sw', k === 'est' ? P.on : P[k]);
-      if (k === 'unknown') it.classList.add('pm-hl-unknown');
+      it.style.setProperty('--sw', k === 'est' ? P.on : k === 'nosched' ? P.unknown : P[k]);
+      if (k === 'unknown' || k === 'nosched') it.classList.add('pm-hl-unknown');
       if (k === 'est') it.classList.add('pm-hl-est');
       lgHouses.append(it);
     }
@@ -464,24 +476,62 @@ export function createPowerMap(opts) {
   const nowBtn = h('button', 'pm-now-btn', T.backToNow);
   nowBtn.type = 'button';
   nowBtn.hidden = true;
-  timeTop.append(timeText, nowBtn);
+  const CROSS = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const CLOCK = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v4l2.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const timeClose = h('button', 'pm-x pm-time-close');
+  timeClose.type = 'button';
+  timeClose.setAttribute('aria-label', T.close);
+  timeClose.title = T.close;
+  timeClose.innerHTML = CROSS;
+  const timeEnd = h('span', 'pm-time-end');
+  timeEnd.append(nowBtn, timeClose);
+  timeTop.append(timeText, timeEnd);
+  // The time card is closed until the clock button opens it. Closing it always brings the map back to
+  // now, so the map never shows another moment without saying so.
+  const timeBtn = h('button', 'pm-time-btn');
+  timeBtn.type = 'button';
+  timeBtn.title = T.timeShow;
+  timeBtn.setAttribute('aria-label', T.timeShow);
+  timeBtn.innerHTML = CLOCK;
+  let timeOpen = false;
+  timebar.hidden = true;
+  function setTimeOpen(open) {
+    timeOpen = open;
+    timebar.hidden = !open;
+    timeBtn.setAttribute('aria-expanded', String(open));
+    timeBtn.classList.toggle('is-on', open);
+    if (!open) { if (at) setOffset(0); return; }
+    sizeRange();
+    // In the app layout the card shares its place with the sheet: make room for it.
+    if (full && sheet.classList.contains('is-open')) { endIntro(); lookOpen = false; routeOpen = false; renderLook(); select(null); }
+  }
+  timeBtn.setAttribute('aria-expanded', 'false');
+  timeBtn.addEventListener('click', () => {
+    // Behind an open sheet the card cannot be seen: the button then brings it forward instead of closing it.
+    const covered = timeOpen && full && sheet.classList.contains('is-open');
+    setTimeOpen(covered || !timeOpen);
+  });
+  timeClose.addEventListener('click', (e) => { setTimeOpen(false); if (e.detail === 0) timeBtn.focus(); });
   const range = h('input');
   range.type = 'range'; range.min = '0'; range.step = '1'; range.value = '0';
   range.setAttribute('aria-label', T.timeLabel);
   const ticks = h('div', 'pm-ticks');
   ticks.setAttribute('aria-hidden', 'true');
-  // The slider runs to the end of tomorrow (half-hour steps): later than that nothing is published.
+  // The slider runs in half-hour steps to the end of the last published day, today or tomorrow.
   function sizeRange() {
-    const m = kyivNow().minute;
-    const toMidnight = Math.ceil((1440 - (m - (m % 30))) / 30);
-    range.max = String(toMidnight + 47);
-    const share = toMidnight / (toMidnight + 47);
-    const tNow = h('span', null, T.tickNow), tTom = h('span', 'is-mark', T.tickTomorrow);
-    tTom.style.left = (share * 100) + '%';
-    // Late in the evening "tomorrow" starts right next to "now": then the mark alone says it.
-    ticks.replaceChildren(...(share < 0.22 ? [tTom] : [tNow, tTom]));
+    const now = kyivNow();
+    const toMidnight = Math.ceil((1440 - (now.minute - (now.minute % 30))) / 30);
+    const next = addDays(now.date, 1);
+    const hasTomorrow = Object.values(files).some((f) => (f.days || []).some((d) => d.date === next));
+    const max = hasTomorrow ? toMidnight + 47 : toMidnight - 1;
+    range.max = String(max);
+    range.disabled = max < 1;
+    ticks.classList.toggle('is-note', !hasTomorrow);
+    const mark = h('span', hasTomorrow ? 'is-mark' : null, hasTomorrow ? T.tickTomorrow : T.noTomorrow);
+    if (hasTomorrow) mark.style.left = (toMidnight / max * 100) + '%';
+    ticks.replaceChildren(mark);
+    return max;
   }
-  sizeRange();
   timebar.append(timeTop, range, ticks);
   const routeBox = h('div', 'pm-route');
   let lookOpen = false;
@@ -501,33 +551,30 @@ export function createPowerMap(opts) {
   routeFab.type = 'button';
   routeFab.hidden = true;
   routeFab.addEventListener('click', () => { routeOpen = !routeOpen; renderRoute(); syncSheet(); });
+  const bottom = h('div', 'pm-bottom'); // the time card and the legend, over the map in the full layout
   function layout() {
     root.classList.toggle('pm-full', full);
     if (full) {
       sheet.append(handle, lookBox, panel, routeBox);
-      stage.append(search, timebar, routeFab, sheet);
-      timebar.append(legend);
+      bottom.append(timebar, legend);
+      stage.append(search, bottom, routeFab, sheet);
       root.replaceChildren(stage);
     } else {
       root.replaceChildren(search, stage, timebar, legend, lookBox, panel, routeBox, foot);
       stage.replaceChildren(mapEl, note, cov, tip);
-      timebar.replaceChildren(timeTop, range, ticks);
     }
     syncSheet();
     setTimeout(() => { if (map) map.resize(); }, 0); // after the map exists on the first call
   }
   function syncSheet() {
-    if (!full) { routeBox.classList.remove('is-off'); return; }
+    if (!full) { routeBox.classList.remove('is-off'); panel.hidden = false; return; }
     routeBox.classList.toggle('is-off', !routeOpen);
-    const open = !!house || !!selected || (routeOpen && !routeBox.hidden) || lookOpen || panel.firstChild?.classList?.contains('pm-intro');
+    // Strictly boolean: toggle(name, undefined) flips the class instead of removing it.
+    const open = !!(house || selected || (routeOpen && !routeBox.hidden) || lookOpen || panel.firstChild?.classList?.contains('pm-intro'));
     sheet.classList.toggle('is-open', open);
     if (!open) sheet.classList.remove('is-tall');
     panel.hidden = !panel.firstChild;
   }
-  if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => root.style.setProperty('--pm-sheet', (sheet.classList.contains('is-open') ? sheet.offsetHeight : 0) + 'px')).observe(sheet);
-  }
-  sheet.addEventListener('transitionend', () => root.style.setProperty('--pm-sheet', (sheet.classList.contains('is-open') ? sheet.offsetHeight : 0) + 'px'));
   layout();
 
   let noteTimer = 0;
@@ -592,6 +639,14 @@ export function createPowerMap(opts) {
         onRemove() {},
       }, 'top-right');
     }
+    map.addControl({
+      onAdd() {
+        const div = h('div', 'maplibregl-ctrl maplibregl-ctrl-group');
+        div.append(timeBtn);
+        return div;
+      },
+      onRemove() {},
+    }, 'top-right');
     if (opts.fullscreenButton) {
       map.addControl({
         onAdd() {
@@ -604,12 +659,14 @@ export function createPowerMap(opts) {
               ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
               : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
           };
-          b.addEventListener('click', () => {
+          const flip = () => {
             full = !full;
             root.classList.toggle('pm-fixed', full);
             document.documentElement.classList.toggle('pm-noscroll', full);
-            layout(); paintBtn();
-          });
+            layout(); paintBtn(); renderPanel();
+          };
+          b.addEventListener('click', flip);
+          root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && full && !e.defaultPrevented) flip(); });
           paintBtn();
           div.append(b);
           return div;
@@ -621,6 +678,8 @@ export function createPowerMap(opts) {
     map.on('movestart', (e) => { if (e.originalEvent) moved = true; });
     map.on('resize', () => { if (!moved) map.fitBounds(UA_BOUNDS, { padding: 8, duration: 0 }); });
     map.on('load', () => {
+      // The credit starts as its small button in the app layout; opened over the legend it hid both.
+      if (full) { const credit = mapEl.querySelector('.maplibregl-ctrl-attrib'); if (credit) { credit.classList.remove('maplibregl-compact-show'); credit.removeAttribute('open'); } }
       setupLayers(); ready = true; paint(); refreshHouses();
       // Open where the map was left last time; the first time, where the user is (apps only).
       let last = null;
@@ -684,6 +743,11 @@ export function createPowerMap(opts) {
     // Our layers go under the basemap's labels, so street and place names stay readable.
     const firstLabel = (map.getStyle().layers || []).find((l) => l.type === 'symbol');
     const before = firstLabel ? firstLabel.id : undefined;
+    // Some basemaps name a few things first and draw their own buildings and roads after that. Ours must
+    // come after those, or they lie over them like a dark film.
+    const styled = map.getStyle().layers || [];
+    const lastBase = styled.reduce((n, l, i) => (l.type === 'symbol' ? n : i), -1);
+    const overBase = (styled.slice(lastBase + 1).find((l) => l.type === 'symbol') || {}).id;
     map.addImage('pm-hatch', hatch(), { pixelRatio: 1 });
     tuneBasemap();
     // The basemap style names a few icons its sprite does not have; an empty one keeps the console quiet.
@@ -716,22 +780,22 @@ export function createPowerMap(opts) {
       id: 'houses-fill', type: 'fill', source: 'houses', minzoom: SHAPES_FROM - 0.5,
       filter: ['==', ['geometry-type'], 'Polygon'],
       paint: { 'fill-color': houseColor, 'fill-opacity': 0.92 },
-    }, before);
+    }, overBase);
     // Inferred from the neighbours: the same colour, striped, so it never passes for a known group.
     map.addLayer({
       id: 'houses-est', type: 'fill', source: 'houses', minzoom: SHAPES_FROM - 0.5,
       filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['==', ['get', 'e'], 1]],
       paint: { 'fill-pattern': 'pm-hatch', 'fill-opacity': 0.55 },
-    }, before);
+    }, overBase);
     map.addLayer({
       id: 'houses-edge', type: 'line', source: 'houses', minzoom: SHAPES_FROM - 0.5,
       filter: ['==', ['geometry-type'], 'Polygon'],
       paint: {
-        'line-color': ['match', ['get', 's'], 'unknown', C.unknownEdge, C.edge],
+        'line-color': ['match', ['get', 's'], ['unknown', 'nosched'], C.unknownEdge, C.edge],
         'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.4, 18, 1.4],
-        'line-opacity': ['match', ['get', 's'], 'unknown', 0.9, 0.7],
+        'line-opacity': ['match', ['get', 's'], ['unknown', 'nosched'], 0.9, 0.7],
       },
-    }, before);
+    }, overBase);
     map.addLayer({
       id: 'houses', type: 'circle', source: 'houses', minzoom: HOUSES_FROM - 0.5,
       filter: ['==', ['geometry-type'], 'Point'],
@@ -741,7 +805,7 @@ export function createPowerMap(opts) {
         'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 0, 15, 1],
         'circle-stroke-color': C.edge,
       },
-    }, before);
+    }, overBase);
     // House numbers on the buildings themselves once there is room for them.
     map.addLayer({
       id: 'house-numbers', type: 'symbol', source: 'houses', minzoom: 16,
@@ -752,8 +816,8 @@ export function createPowerMap(opts) {
         'text-allow-overlap': false, 'text-padding': 1,
       },
       paint: {
-        'text-color': ['match', ['get', 's'], 'unknown', C.numberDark, C.number],
-        'text-halo-color': ['match', ['get', 's'], 'unknown', C.halo, 'rgba(255,255,255,0.35)'],
+        'text-color': ['match', ['get', 's'], ['unknown', 'nosched'], C.numberDark, C.number],
+        'text-halo-color': ['match', ['get', 's'], ['unknown', 'nosched'], C.halo, 'rgba(255,255,255,0.35)'],
         'text-halo-width': 0.8,
       },
     });
@@ -885,12 +949,13 @@ export function createPowerMap(opts) {
   function stateOf(t, gi, now) {
     if (gi < 0) return 'unknown';
     const [ri, ...groups] = t.groups[gi];
+    // The group is known, its schedule for this day is not: "no schedule", never "group unknown".
     const f = files[t.regions[ri]];
-    if (!f) return 'unknown';
+    if (!f) return 'nosched';
     if (f.status === 'no_schedules') return 'on';
     const days = f.days || [];
     const day = days.find((d) => d.date === now.date);
-    if (!day) return 'unknown';
+    if (!day) return 'nosched';
     const st = combined(day, groups, now.minute);
     if (!look.soon || (st !== 'on' && st !== 'off')) return st;
     // "Soon": the state flips within the chosen minutes (into tomorrow when it is near midnight).
@@ -939,7 +1004,7 @@ export function createPowerMap(opts) {
         } else geometry = { type: 'Point', coordinates: toLonLat(t.xs[i], t.ys[i]) };
         const e = t.est && t.est.has(i) ? 1 : 0;
         seen.add(s);
-        if (e && s !== 'unknown') seen.add('est');
+        if (e && s !== 'unknown' && s !== 'nosched') seen.add('est');
         feats.push({ type: 'Feature', geometry, properties: { k: t.key, i, s, n: t.n[i], e } });
       }
     }
@@ -1207,7 +1272,7 @@ export function createPowerMap(opts) {
   input.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 180); });
   input.addEventListener('focus', () => { loadStreets(); if (input.value) runSearch(); });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { results.hidden = true; }
+    if (e.key === 'Escape') { if (!results.hidden) e.preventDefault(); results.hidden = true; }
     else if (e.key === 'ArrowDown') { const f = results.querySelector('.pm-res'); if (f) { e.preventDefault(); f.focus(); } }
     else if (e.key === 'Enter') { const f = results.querySelector('.pm-res'); if (f) { e.preventDefault(); f.click(); } }
   });
@@ -1224,26 +1289,47 @@ export function createPowerMap(opts) {
     const now = kyivNow();
     const base = now.minute - (now.minute % 30);
     at = steps ? new Date(Date.now() + (base + steps * 30 - now.minute) * 60000) : null;
+    showTime(steps);
+    paintSoon();
+  }
+  const whenText = () => {
+    if (!at) return T.timeNow;
+    const today = kyivNow().date, v = viewNow();
+    const tpl = v.date === today ? T.timeToday : v.date === addDays(today, 1) ? T.timeTomorrow : T.timeAfter;
+    return fill(tpl, { t: hm(v.minute) });
+  };
+  function showTime(steps) {
     range.value = String(steps);
     nowBtn.hidden = !steps;
     root.classList.toggle('is-future', !!steps);
-    if (!steps) timeText.textContent = T.timeNow;
-    else {
-      const v = viewNow();
-      const tpl = v.date === now.date ? T.timeToday : v.date === addDays(now.date, 1) ? T.timeTomorrow : T.timeAfter;
-      timeText.textContent = fill(tpl, { t: hm(v.minute - (v.minute % 30)) });
-    }
-    paint();
+    timeText.textContent = whenText();
+    range.setAttribute('aria-valuetext', timeText.textContent);
+  }
+  // Dragging fires far more often than a town of buildings can be recoloured: draw a few times a second.
+  let paintTimer = 0;
+  function paintSoon() {
+    if (!paintTimer) paintTimer = setTimeout(() => { paintTimer = 0; paint(true); }, 80);
+  }
+  // The chosen moment stays the same while the clock moves on: shift the slider under it, and go back
+  // to now once that moment has come.
+  function keepTime() {
+    const max = sizeRange();
+    if (!at) { range.value = '0'; return; }
+    const steps = Math.round(((at.getTime() - Date.now()) / 60000 + (kyivNow().minute % 30)) / 30);
+    if (at.getTime() <= Date.now() || steps < 1) { at = null; showTime(0); }
+    else if (steps > max) setOffset(Math.max(0, max));
+    else showTime(steps);
   }
   range.addEventListener('input', () => setOffset(Number(range.value)));
   nowBtn.addEventListener('click', () => setOffset(0));
 
+  const noDay = () => (viewNow().date === kyivNow().date ? T.noToday : T.noTomorrow);
   function statusLine(id) {
     if (occupied.has(id)) return T.occupied;
     const s = summaries[id];
     if (!s || s.kind === 'nodata') return NO_SOURCE.has(id) ? T.noSource : T.noData;
-    if (s.kind === 'notoday') return T.noToday;
-    if (!s.off && !s.maybe) return T.noOutages;
+    if (s.kind === 'notoday') return noDay();
+    if (!s.off && !s.maybe) return at ? T.offWhenNone : T.noOutages;
     return fill(T.groupsOn, { on: s.on, total: s.total }) + (s.maybe ? ' · ' + fill(T.groupsMaybe, { n: s.maybe }) : '');
   }
 
@@ -1336,7 +1422,8 @@ export function createPowerMap(opts) {
     }
     for (const t of [...new Set(edges)].filter((t) => t > from.getTime()).sort((a, b) => a - b)) {
       const s = houseStateAt(hs, new Date(t + 1000));
-      if (s !== s0) return s === 'unknown' && s0 !== 'off' ? null : new Date(t);
+      // The published days end here: when it changes is not known, so say nothing instead of "midnight".
+      if (s !== s0) return s === 'unknown' ? null : new Date(t);
     }
     return null;
   }
@@ -1817,9 +1904,7 @@ export function createPowerMap(opts) {
     if (!lookOpen) { syncSheet(); return; }
     const head = h('div', 'pm-head');
     head.append(h('h3', null, T.lookTitle));
-    const x = h('button', 'pm-x', '×'); x.type = 'button'; x.setAttribute('aria-label', T.close);
-    x.addEventListener('click', () => { lookOpen = false; renderLook(); });
-    head.append(x);
+    head.append(closeButton(() => { lookOpen = false; renderLook(); }));
     lookBox.append(head, h('p', 'pm-sum', T.lookPalette));
     const pals = h('div', 'pm-pals');
     for (const [id, label] of [['standard', T.palStandard], ['contrast', T.palContrast], ['colorblind', T.palColorblind], ['custom', T.palCustom]]) {
@@ -1937,8 +2022,9 @@ export function createPowerMap(opts) {
   const stateWordOf = (st) => cap(st === 'on' || st === 'soonOff' ? T.legendOn : st === 'off' || st === 'soonOn' ? T.legendOff : st === 'maybe' ? T.maybe : T.legendUnknown);
   const ICONS = {
     search: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    time: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 12h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".45"/><path d="M3 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="12" r="3.5" fill="currentColor"/></svg>',
+    time: CLOCK,
   };
+  const endIntro = () => { introSeen = true; try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* no storage */ } };
   function introCard() {
     const box = h('div', 'pm-intro');
     box.append(h('h3', null, T.introTitle));
@@ -1952,7 +2038,7 @@ export function createPowerMap(opts) {
     row(ic(ICONS.time), T.intro3);
     const ok = h('button', 'pm-btn pm-btn-quiet', T.introOk);
     ok.type = 'button';
-    ok.addEventListener('click', () => { introSeen = true; try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* no storage */ } renderPanel(); });
+    ok.addEventListener('click', () => { endIntro(); renderPanel(); });
     box.append(ul, ok);
     return box;
   }
@@ -1960,7 +2046,7 @@ export function createPowerMap(opts) {
     const x = h('button', 'pm-x');
     x.type = 'button';
     x.setAttribute('aria-label', T.close);
-    x.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    x.innerHTML = CROSS;
     x.addEventListener('click', onClose);
     return x;
   }
@@ -1998,7 +2084,8 @@ export function createPowerMap(opts) {
     let rest;
     if (next) {
       const t = (kyivNow(next).date !== kyivNow(when).date ? T.tomorrow + ' ' : '') + clock(next);
-      rest = fill(T.until, { t }) + ', ' + fill(T.inFor, { d: duration(next - when) });
+      // "2 h left" only makes sense counted from now, not from a moment picked on the slider.
+      rest = fill(T.until, { t }) + (at ? '' : ', ' + fill(T.inFor, { d: duration(next - when) }));
     } else rest = st === 'on' ? T.restOnAll : st === 'off' ? T.restOffOpen : '';
     if (rest) words.append(h('span', null, rest));
     box.append(h('i', 'pm-dot'), words);
@@ -2016,6 +2103,7 @@ export function createPowerMap(opts) {
     return wrap;
   }
 
+  const added = new Set(); // buildings added to the places on this visit
   function renderHouse() {
     const head = h('div', 'pm-head');
     const addr = [house.street, house.number].filter(Boolean).join(', ');
@@ -2025,6 +2113,7 @@ export function createPowerMap(opts) {
     const sub = [house.city || (house.region && nameOf(house.region)), house.groups.length ? fill(house.groups.length > 1 ? T.houseGroups : T.houseGroup, { g }) : '']
       .filter(Boolean).join(', ');
     if (sub) panel.append(h('p', 'pm-sub', sub));
+    panel.append(...whenRow());
     if (!house.groups.length) {
       panel.append(h('p', 'pm-sum', T.houseNoGroup));
       if (cov.textContent) panel.append(h('p', 'pm-sum', cov.textContent + '.'));
@@ -2048,7 +2137,7 @@ export function createPowerMap(opts) {
       box.append(h('i', 'pm-dot'), w);
       panel.append(box);
     } else if (!day) {
-      panel.append(h('p', 'pm-sum', T.noToday));
+      panel.append(h('p', 'pm-sum', noDay()));
     } else {
       const sb = statusBlock(house, when);
       if (sb) panel.append(sb);
@@ -2069,10 +2158,13 @@ export function createPowerMap(opts) {
     if (opts.onAddPlace) {
       const add = h('button', 'pm-btn', opts.addLabel || T.addHome);
       add.type = 'button';
+      const key = stopKey(house);
+      const done = () => { add.disabled = true; add.textContent = T.placeAdded; };
+      if (added.has(key)) done();
       add.addEventListener('click', () => {
         const label = [house.street, house.number].filter(Boolean).join(', ');
         Promise.resolve(opts.onAddPlace({ regionId: house.region, group: house.groups[0], label })).then((ok) => {
-          if (ok !== false) { add.disabled = true; add.textContent = T.placeAdded; }
+          if (ok !== false) { added.add(key); done(); }
         });
       });
       actions.append(add);
@@ -2096,12 +2188,34 @@ export function createPowerMap(opts) {
       const li = h('li');
       li.dataset.state = g.state;
       const word = g.state === 'on' ? T.legendOn : g.state === 'off' ? T.legendOff : T.maybe;
-      li.append(h('i', 'pm-dot'), h('b', null, g.id), h('span', null, cap(word) + (g.next != null ? ' ' + fill(T.until, { t: hm(g.next) }) : '')));
+      li.append(h('i', 'pm-dot'), h('b', null, g.id), h('span', null, cap(word) + (g.next != null ? ' ' + fill(T.until, { t: g.next > 1440 ? T.tomorrow + ' ' + hm(g.next) : g.next === 1440 ? '24:00' : hm(g.next) }) : '')));
       ul.append(li);
     }
     return ul;
   }
 
+  // With another moment on the map, the card says which one and offers the way back.
+  function whenRow() {
+    if (!at) return [];
+    const row = h('div', 'pm-when');
+    const back = h('button', 'pm-now-btn', T.backToNow);
+    back.type = 'button';
+    back.addEventListener('click', () => setOffset(0));
+    row.append(h('b', null, whenText()), back);
+    return [row];
+  }
+  // The minute tick and fresh data redraw the card, but must not wipe a report being typed
+  // or fold what was just opened.
+  function refreshPanel(force) {
+    if (!force && panel.querySelector('.pm-report textarea')) return;
+    const folds = [...panel.querySelectorAll('details')].map((d) => d.open);
+    const notice = !!panel.querySelector('.pm-notice.is-open');
+    const top = sheet.scrollTop;
+    renderPanel();
+    panel.querySelectorAll('details').forEach((d, i) => { d.open = !!folds[i]; });
+    if (notice) panel.querySelector('.pm-notice')?.click();
+    sheet.scrollTop = top;
+  }
   function renderPanel() {
     panel.replaceChildren();
     if (house) { renderHouse(); syncSheet(); return; }
@@ -2114,7 +2228,7 @@ export function createPowerMap(opts) {
     const head = h('div', 'pm-head');
     head.append(h('h3', null, nameOf(selected)), closeButton(() => select(null)));
     panel.append(head);
-    panel.append(h('p', 'pm-sub', statusLine(selected)));
+    panel.append(...whenRow(), h('p', 'pm-sub', statusLine(selected)));
     const s = summaries[selected];
     if (s && s.kind === 'live') {
       if (s.emergency) panel.append(h('p', 'pm-warn', T.emergency));
@@ -2126,7 +2240,7 @@ export function createPowerMap(opts) {
     for (const part of ((index && index.regions) || []).filter((e) => e.area === selected)) {
       const ps = regionSummary(part, files[part.id], viewNow());
       panel.append(h('h4', 'pm-part', nameOf(part.id)));
-      if (ps.kind !== 'live') { panel.append(h('p', 'pm-sum', ps.kind === 'notoday' ? T.noToday : T.noData)); continue; }
+      if (ps.kind !== 'live') { panel.append(h('p', 'pm-sum', ps.kind === 'notoday' ? noDay() : T.noData)); continue; }
       panel.append(groupList(ps.groups));
     }
     const foot = h('div', 'pm-sheet-foot');
@@ -2156,6 +2270,12 @@ export function createPowerMap(opts) {
     house = hit;
     pick(hit);
     renderPanel();
+    // The card must not cover the building it is about.
+    if (full && map) setTimeout(() => {
+      if (house !== hit || map.isMoving()) return;
+      const y = map.project([hit.lon, hit.lat]).y, room = stage.clientHeight - sheet.offsetHeight;
+      if (room > 120 && y > room - 30) { moved = true; map.panBy([0, y - (room + 70) / 2], { duration: reduceMotion() ? 0 : 300 }); }
+    }, 60);
   }
 
   function select(id, focus) {
@@ -2170,7 +2290,7 @@ export function createPowerMap(opts) {
     if (opts.onSelect) opts.onSelect(id);
   }
 
-  function paint() {
+  function paint(force) {
     const now = viewNow();
     const byId = {};
     for (const e of (index && index.regions) || []) { byId[e.id] = e; if (e.name) names[e.id] = e.name; }
@@ -2185,21 +2305,21 @@ export function createPowerMap(opts) {
     if (ready) setLabelNames();
     foot.textContent = fill(T.asOf, { t: hm(now.minute) }) + ' · ' + T.hint;
     recolorHouses();
-    renderPanel();
+    refreshPanel(force);
     renderRoute();
   }
 
   applyLook();
-  const timer = setInterval(() => { if (range.value === '0') sizeRange(); paint(); }, 60_000);
+  const timer = setInterval(() => { keepTime(); paint(); }, 60_000);
   paint();
 
   return {
     root,
-    update(nextIndex, nextFiles) { index = nextIndex; files = nextFiles || {}; paint(); },
+    update(nextIndex, nextFiles) { index = nextIndex; files = nextFiles || {}; keepTime(); paint(); },
     select: (id) => select(id, true),
     resize() { if (map) map.resize(); },
     jumpTo(lon, lat, zoom) { if (map) { moved = true; map.jumpTo({ center: [lon, lat], zoom }); } },
-    destroy() { clearInterval(timer); if (map) map.remove(); root.remove(); },
+    destroy() { clearInterval(timer); clearTimeout(paintTimer); if (map) map.remove(); root.remove(); },
   };
 }
 
