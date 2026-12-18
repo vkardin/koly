@@ -290,7 +290,7 @@ internal fun AllPlacesView(views: List<PlaceView>, state: HomeState) {
                         "${v.regionName} · ${stringResource(R.string.group_value, v.place.group)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = c.textSecondary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

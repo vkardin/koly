@@ -6,8 +6,10 @@ body {
   cursor: default;
 }
 
+/* As wide as its content, whatever size the window still has: the window is then fitted to it. */
 #root {
   display: inline-block;
+  width: max-content;
   padding: 10px;
 }
 
@@ -282,7 +284,7 @@ body:not(.locked) .widget {
 }
 
 .change-at {
-  margin-left: 0.125rem;
+  margin-left: 0.3125rem;
 }
 
 /* Ring actions appear on hover or keyboard focus */

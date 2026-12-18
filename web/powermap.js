@@ -743,6 +743,11 @@ export function createPowerMap(opts) {
     // Our layers go under the basemap's labels, so street and place names stay readable.
     const firstLabel = (map.getStyle().layers || []).find((l) => l.type === 'symbol');
     const before = firstLabel ? firstLabel.id : undefined;
+    // Some basemaps name a few things first and draw their own buildings and roads after that. Ours must
+    // come after those, or they lie over them like a dark film.
+    const styled = map.getStyle().layers || [];
+    const lastBase = styled.reduce((n, l, i) => (l.type === 'symbol' ? n : i), -1);
+    const overBase = (styled.slice(lastBase + 1).find((l) => l.type === 'symbol') || {}).id;
     map.addImage('pm-hatch', hatch(), { pixelRatio: 1 });
     tuneBasemap();
     // The basemap style names a few icons its sprite does not have; an empty one keeps the console quiet.
@@ -775,13 +780,13 @@ export function createPowerMap(opts) {
       id: 'houses-fill', type: 'fill', source: 'houses', minzoom: SHAPES_FROM - 0.5,
       filter: ['==', ['geometry-type'], 'Polygon'],
       paint: { 'fill-color': houseColor, 'fill-opacity': 0.92 },
-    }, before);
+    }, overBase);
     // Inferred from the neighbours: the same colour, striped, so it never passes for a known group.
     map.addLayer({
       id: 'houses-est', type: 'fill', source: 'houses', minzoom: SHAPES_FROM - 0.5,
       filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['==', ['get', 'e'], 1]],
       paint: { 'fill-pattern': 'pm-hatch', 'fill-opacity': 0.55 },
-    }, before);
+    }, overBase);
     map.addLayer({
       id: 'houses-edge', type: 'line', source: 'houses', minzoom: SHAPES_FROM - 0.5,
       filter: ['==', ['geometry-type'], 'Polygon'],
@@ -790,7 +795,7 @@ export function createPowerMap(opts) {
         'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.4, 18, 1.4],
         'line-opacity': ['match', ['get', 's'], ['unknown', 'nosched'], 0.9, 0.7],
       },
-    }, before);
+    }, overBase);
     map.addLayer({
       id: 'houses', type: 'circle', source: 'houses', minzoom: HOUSES_FROM - 0.5,
       filter: ['==', ['geometry-type'], 'Point'],
@@ -800,7 +805,7 @@ export function createPowerMap(opts) {
         'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 0, 15, 1],
         'circle-stroke-color': C.edge,
       },
-    }, before);
+    }, overBase);
     // House numbers on the buildings themselves once there is room for them.
     map.addLayer({
       id: 'house-numbers', type: 'symbol', source: 'houses', minzoom: 16,
@@ -1899,9 +1904,7 @@ export function createPowerMap(opts) {
     if (!lookOpen) { syncSheet(); return; }
     const head = h('div', 'pm-head');
     head.append(h('h3', null, T.lookTitle));
-    const x = h('button', 'pm-x', '×'); x.type = 'button'; x.setAttribute('aria-label', T.close);
-    x.addEventListener('click', () => { lookOpen = false; renderLook(); });
-    head.append(x);
+    head.append(closeButton(() => { lookOpen = false; renderLook(); }));
     lookBox.append(head, h('p', 'pm-sum', T.lookPalette));
     const pals = h('div', 'pm-pals');
     for (const [id, label] of [['standard', T.palStandard], ['contrast', T.palContrast], ['colorblind', T.palColorblind], ['custom', T.palCustom]]) {
@@ -2267,6 +2270,12 @@ export function createPowerMap(opts) {
     house = hit;
     pick(hit);
     renderPanel();
+    // The card must not cover the building it is about.
+    if (full && map) setTimeout(() => {
+      if (house !== hit || map.isMoving()) return;
+      const y = map.project([hit.lon, hit.lat]).y, room = stage.clientHeight - sheet.offsetHeight;
+      if (room > 120 && y > room - 30) { moved = true; map.panBy([0, y - (room + 70) / 2], { duration: reduceMotion() ? 0 : 300 }); }
+    }, 60);
   }
 
   function select(id, focus) {

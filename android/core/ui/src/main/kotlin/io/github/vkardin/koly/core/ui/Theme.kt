@@ -195,6 +195,7 @@ fun KolyTheme(
         brand
     }
     CompositionLocalProvider(LocalKolyColors provides colors) {
+        SystemBarIcons()
         MaterialTheme(colorScheme = scheme, typography = KolyTypography, content = content)
     }
 }

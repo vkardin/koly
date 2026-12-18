@@ -141,10 +141,19 @@ fun DayBar(
             layout(width, height) {
                 canvas.place(0, 0)
                 for ((p, seg, segWidth) in texts) {
-                    if (p.width + 8.dp.roundToPx() <= segWidth) {
-                        val left = width * seg.start / DAY_MINUTES
-                        p.place(left + (segWidth - p.width) / 2, (height - p.height) / 2)
+                    val need = p.width + 8.dp.roundToPx()
+                    if (need > segWidth) continue
+                    val left = width * seg.start / DAY_MINUTES
+                    var x = left + (segWidth - p.width) / 2
+                    // The "now" marker must not stand on the hours: move them to the longer free part, or leave them out.
+                    val marker = nowMinutes?.let { (width * it / DAY_MINUTES).toInt() }
+                    if (marker != null && marker > x - 4.dp.roundToPx() && marker < x + p.width + 4.dp.roundToPx()) {
+                        val before = marker - left
+                        val after = left + segWidth - marker
+                        if (maxOf(before, after) < need) continue
+                        x = if (before > after) left + (before - p.width) / 2 else marker + (after - p.width) / 2
                     }
+                    p.place(x, (height - p.height) / 2)
                 }
             }
         }

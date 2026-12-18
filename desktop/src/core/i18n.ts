@@ -595,7 +595,8 @@ export function durationText(minutes: number): string {
   const total = Math.max(0, Math.ceil(minutes - 1e-6));
   const h = Math.floor(total / 60);
   const m = total % 60;
-  return h ? t("durationHm", { h, m }) : t("durationM", { m });
+  if (!h) return t("durationM", { m });
+  return m ? t("durationHm", { h, m }) : t("hours", { n: h });
 }
 
 /** Localized tray labels passed to the native side. */
