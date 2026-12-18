@@ -4,6 +4,7 @@ import "./styles/widget.css";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu } from "@tauri-apps/api/menu";
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { LogicalSize, PhysicalPosition, availableMonitors, getCurrentWindow } from "@tauri-apps/api/window";
 import { ensureDemoRegions, loadCachedState, refresh, type DataState } from "./core/data";
 import { dayDetails, sourceSummary, type DayDetails } from "./core/details";
@@ -13,7 +14,7 @@ import { countdownHtml, countdownSvg, esc, logoMark, renderBar, renderRing } fro
 import { formatHm, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
 import { loadSettings, onSettingsChanged, readJson, saveSettings, writeJson } from "./core/store";
 import { applyTheme, onSystemThemeChange } from "./core/theme";
-import { findUpdate } from "./core/update";
+import { findUpdate, installAndRestart } from "./core/update";
 import type { Place, Settings, WidgetView, WindowMode } from "./core/types";
 
 const win = getCurrentWindow();
@@ -84,8 +85,14 @@ function compactAlerts(place: Place): string {
   return items.length ? `<div class="compact-alert" role="status">${esc(items.join(" · "))}</div>` : "";
 }
 
+/** A moment in minutes from today's midnight: "18:00", "24:00", "05:00 tomorrow". */
+function momentText(minutes: number): string {
+  if (minutes === 1440) return "24:00";
+  return minutes > 1440 ? t("timeTomorrow", { time: formatHm(minutes % 1440) }) : formatHm(minutes);
+}
+
 function changeAtText(ps: PlaceStatus): string {
-  return ps.changeAt != null ? t("untilTime", { time: formatHm(ps.changeAt % 1440) }) : "";
+  return ps.changeAt != null ? t("untilTime", { time: momentText(ps.changeAt) }) : "";
 }
 
 /** Full sentence for tooltips and screen readers: the big "2:14" alone reads like a clock time. */
@@ -142,7 +149,7 @@ function renderCardPlace(place: Place): string {
   let countLine: string;
   if (issue) countLine = `<span class="muted">${esc(issue)}</span>`;
   else if (ps.untilChange != null)
-    countLine = `<span class="muted">${esc(inText(ps))}</span> <b class="count-sm state-${ps.state}">${countdownHtml(ps.untilChange)}</b>${ps.changeAt != null ? `<span class="muted change-at">${esc(t("atTime", { time: formatHm(ps.changeAt % 1440) }))}</span>` : ""}`;
+    countLine = `<span class="muted">${esc(inText(ps))}</span> <b class="count-sm state-${ps.state}">${countdownHtml(ps.untilChange)}</b>${ps.changeAt != null ? `<span class="muted change-at">${esc(t("atTime", { time: momentText(ps.changeAt) }))}</span>` : ""}`;
   else countLine = `<span class="muted">${esc(t("noChangesToday"))}</span>`;
   const bar = !issue && ps.hasToday ? renderBar(ps.today, { nowMinutes: now.minutes, labels: isMain, durations: isMain, compact: !isMain }) : "";
   const tomorrow =
@@ -586,6 +593,11 @@ async function checkUpdates() {
     const u = await findUpdate();
     updateVersion = u?.version ?? null;
     render();
+    // Not while the settings window is open: the update restarts the program under the user's hands.
+    if (u && settings.autoUpdate) {
+      const open = await (await WebviewWindow.getByLabel("settings"))?.isVisible();
+      if (!open) await installAndRestart(u);
+    }
   } catch (e) {
     console.warn("update check failed", e);
   }

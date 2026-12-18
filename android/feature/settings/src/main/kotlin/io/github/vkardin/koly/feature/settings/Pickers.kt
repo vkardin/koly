@@ -32,11 +32,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.os.LocaleListCompat
 import io.github.vkardin.koly.core.model.HomeView
 import io.github.vkardin.koly.core.ui.LocalKolyColors
 import io.github.vkardin.koly.core.ui.R
-import io.github.vkardin.koly.core.ui.Tag
 
 /** Per-app language. Uses the system setting on Android 13+ and stored locales below. */
 object AppLanguage {
@@ -108,7 +108,7 @@ fun HomeViewPicker(selected: HomeView, onSelect: (HomeView) -> Unit, modifier: M
                 color = c.card,
                 border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) MaterialTheme.colorScheme.primary else c.track),
                 modifier = Modifier
-                    .width(96.dp)
+                    .width(108.dp)
                     .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(view) },
             ) {
                 Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -117,7 +117,13 @@ fun HomeViewPicker(selected: HomeView, onSelect: (HomeView) -> Unit, modifier: M
                     Text(homeViewName(view), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
                     if (view == HomeView.CARD) {
                         Spacer(Modifier.height(4.dp))
-                        Tag(stringResource(R.string.recommended), color = MaterialTheme.colorScheme.primaryContainer)
+                        Text(
+                            stringResource(R.string.recommended),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.sp),
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
                     }
                 }
             }

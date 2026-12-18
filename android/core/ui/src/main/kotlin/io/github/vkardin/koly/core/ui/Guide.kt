@@ -76,6 +76,7 @@ fun KolyGuide(onDone: () -> Unit) {
         onDismissRequest = onDone,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        SystemBarIcons()
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(

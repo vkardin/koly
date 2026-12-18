@@ -39,6 +39,7 @@
     <string name="still_off">off for %1$s</string>
     <string name="still_maybe">possible for %1$s</string>
     <string name="countdown_description">%1$d h %2$d min</string>
+    <string name="time_tomorrow">%1$s tomorrow</string>
     <string name="until_time">until %1$s</string>
 
     <string name="today">Today</string>
@@ -67,7 +68,7 @@
     <string name="off_window">No power %1$s–%2$s</string>
     <string name="maybe_window">Possible %1$s–%2$s</string>
     <string name="no_more_outages">No more outages today</string>
-    <string name="today_total">Today %1$s h without power in total</string>
+    <string name="today_total">No power today: %1$s h</string>
     <string name="choose_place">Place</string>
     <plurals name="tomorrow_outages">
         <item quantity="one">Tomorrow: %1$d outage</item>
@@ -254,7 +255,11 @@
     <string name="update_failed">Could not update: %1$s</string>
     <string name="update_store">The store you installed the app from keeps it up to date.</string>
     <string name="update_dialog_title">New version of Koly Ye</string>
-    <string name="update_dialog_text">Version %1$s (%2$s) is available. It downloads and installs right here; the system will ask you to confirm.</string>
+    <string name="update_dialog_text">Version %1$s (%2$s) is available. It downloads and installs right here; the system may ask you to confirm. The app closes for a moment; a notification brings you back.</string>
+    <string name="update_auto">Update automatically</string>
+    <string name="update_auto_hint">Over Wi-Fi, while the app is closed. Works after the first update made from inside the app.</string>
+    <string name="update_done_title">Koly Ye is updated</string>
+    <string name="update_done_body">Tap to go back to the app.</string>
     <string name="update_later">Later</string>
     <string name="sources_agree">Matches: %1$s</string>
     <string name="source_differs">%1$s shows other hours (updated at %2$s): %3$s</string>
@@ -293,7 +298,7 @@
     <string name="guide_1_title">Power now and how long to wait</string>
     <string name="guide_1_body">The top shows whether the power is on and how long until it changes. Below it says at what time.</string>
     <string name="guide_2_title">The day strip</string>
-    <string name="guide_2_body">Yellow is power on, dark is no power, striped is a possible outage. The white line is now.</string>
+    <string name="guide_2_body">Yellow is power on, dark is no power, striped is a possible outage. The vertical line is now.</string>
     <string name="guide_3_title">Places and the map</string>
     <string name="guide_3_body">Add home, work or your parents — up to 10 places. Don’t know your group? Find your building on the map: it shows the group.</string>
     <string name="guide_4_title">Notifications and the widget</string>

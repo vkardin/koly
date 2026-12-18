@@ -44,6 +44,7 @@
     <string name="still_off">немає ще %1$s</string>
     <string name="still_maybe">можливо ще %1$s</string>
     <string name="countdown_description">%1$d год %2$d хв</string>
+    <string name="time_tomorrow">%1$s завтра</string>
     <string name="until_time">до %1$s</string>
 
     <!-- Day bars -->
@@ -76,7 +77,7 @@
     <string name="off_window">Без світла %1$s–%2$s</string>
     <string name="maybe_window">Можливо %1$s–%2$s</string>
     <string name="no_more_outages">Більше відключень сьогодні немає</string>
-    <string name="today_total">Сьогодні разом %1$s год без</string>
+    <string name="today_total">Сьогодні без світла: %1$s год</string>
     <string name="choose_place">Місце</string>
     <plurals name="tomorrow_outages">
         <item quantity="one">Завтра: %1$d відключення</item>
@@ -276,7 +277,11 @@
     <string name="update_failed">Не вдалося оновити: %1$s</string>
     <string name="update_store">Застосунок оновлює магазин, з якого його встановлено.</string>
     <string name="update_dialog_title">Нова версія Коли Є</string>
-    <string name="update_dialog_text">Доступна версія %1$s (%2$s). Оновлення завантажиться і встановиться тут, система попросить підтвердити.</string>
+    <string name="update_dialog_text">Доступна версія %1$s (%2$s). Оновлення завантажиться і встановиться тут, система може попросити підтвердити. Застосунок на мить закриється, повернутися можна зі сповіщення.</string>
+    <string name="update_auto">Оновлювати автоматично</string>
+    <string name="update_auto_hint">Через Wi-Fi, коли застосунок закрито. Працює після першого оновлення зсередини застосунку.</string>
+    <string name="update_done_title">Коли Є оновлено</string>
+    <string name="update_done_body">Натисніть, щоб повернутися в застосунок.</string>
     <string name="update_later">Пізніше</string>
     <string name="sources_agree">Збігається з: %1$s</string>
     <string name="source_differs">%1$s показує інакше (оновлено о %2$s): %3$s</string>
@@ -315,7 +320,7 @@
     <string name="guide_1_title">Світло зараз і скільки чекати</string>
     <string name="guide_1_body">Угорі видно, чи є світло, і скільки лишилося до зміни. Нижче написано, о котрій це станеться.</string>
     <string name="guide_2_title">Смуга доби</string>
-    <string name="guide_2_body">Жовте — світло є, темне — світла немає, у смужку — можливе відключення. Біла риска — це зараз.</string>
+    <string name="guide_2_body">Жовте — світло є, темне — світла немає, у смужку — можливе відключення. Вертикальна риска — це зараз.</string>
     <string name="guide_3_title">Місця й карта</string>
     <string name="guide_3_body">Додайте дім, роботу чи батьків — до 10 місць. Не знаєте черги? Знайдіть свій будинок на карті: там видно його чергу.</string>
     <string name="guide_4_title">Сповіщення й віджет</string>

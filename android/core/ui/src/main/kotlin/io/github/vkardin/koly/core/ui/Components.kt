@@ -190,7 +190,7 @@ fun Wordmark(modifier: Modifier = Modifier) {
             append(name)
         } else {
             append(name.substring(0, idx))
-            withStyle(SpanStyle(color = Color(0xFFFFC24A))) { append(name.substring(idx)) }
+            withStyle(SpanStyle(color = if (c.dark) Color(0xFFFFC24A) else Color(0xFFC98200))) { append(name.substring(idx)) }
         }
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {

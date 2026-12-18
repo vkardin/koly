@@ -34,7 +34,7 @@ body {
 .side-brand em,
 .about-name em {
   font-style: normal;
-  color: var(--amber);
+  color: var(--on-text);
 }
 
 .nav-item {

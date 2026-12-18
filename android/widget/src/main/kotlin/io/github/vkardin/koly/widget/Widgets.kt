@@ -168,7 +168,7 @@ private fun countdownCaption(context: Context, v: PlaceView): String? {
             else -> UiR.string.cd_until_on
         },
     )
-    return what + " · " + context.getString(UiR.string.at_time, formatHm(at))
+    return what + " · " + context.getString(UiR.string.at_time, KolyText.moment(context, at))
 }
 
 /** "Вимкнуть о 18:00", or null when nothing changes before the end of the published days. */
@@ -180,7 +180,7 @@ private fun nextText(context: Context, v: PlaceView): String? {
             PowerState.MAYBE -> UiR.string.next_maybe
             else -> UiR.string.next_on
         },
-        formatHm(at),
+        KolyText.moment(context, at),
     )
 }
 
@@ -190,7 +190,7 @@ private fun nextDetails(context: Context, v: PlaceView): String? {
     val left = minutesLeft(v) ?: return null
     val parts = mutableListOf<String>()
     v.status.nextStateEnd?.let { end ->
-        val len = ((end - at) + 24 * 60) % (24 * 60)
+        val len = end - at
         if (len > 0) parts += context.getString(UiR.string.next_for, duration(context, len))
     }
     parts += context.getString(UiR.string.next_in, duration(context, left))
@@ -231,7 +231,7 @@ private fun stateText(context: Context, v: PlaceView): String = when {
 }
 
 private fun untilText(context: Context, v: PlaceView): String? =
-    v.status.changeAtMinutes?.takeIf { v.hasData }?.let { context.getString(UiR.string.until_time, formatHm(it)) }
+    v.status.changeAtMinutes?.takeIf { v.hasData }?.let { context.getString(UiR.string.until_time, KolyText.moment(context, it)) }
 
 private fun tomorrowText(context: Context, v: PlaceView): String = when {
     !v.status.hasTomorrow -> context.getString(UiR.string.tomorrow_not_published)
@@ -524,7 +524,7 @@ class CardsLargeWidget : KolyWidget() {
 private fun themedColor(p: ColorProvider): Color = p.getColor(LocalContext.current)
 
 /** «Мінімал» colors: wallpaper colors when following the system, otherwise the chosen dark or light set. */
-private data class MinimalColors(val background: ColorProvider, val text: ColorProvider, val secondary: ColorProvider, val palette: WidgetPalette)
+private data class MinimalColors(val background: ColorProvider, val text: ColorProvider, val secondary: ColorProvider, val warn: ColorProvider, val palette: WidgetPalette)
 
 @Composable
 private fun minimalColors(model: WidgetModel): MinimalColors {
@@ -534,12 +534,13 @@ private fun minimalColors(model: WidgetModel): MinimalColors {
             GlanceTheme.colors.widgetBackground,
             GlanceTheme.colors.onSurface,
             GlanceTheme.colors.onSurfaceVariant,
+            ColorProvider(CardStyle.of(ctx, model.theme).warn),
             WidgetPalette.minimal(ctx, isNight(ctx)),
         )
     }
     val s = CardStyle.of(ctx, model.theme)
     val bg = if (s == CardStyle.DARK) Color(0xFF1B2236) else Color(0xFFF7F8FB)
-    return MinimalColors(ColorProvider(bg), ColorProvider(s.text), ColorProvider(s.secondary), s.palette)
+    return MinimalColors(ColorProvider(bg), ColorProvider(s.text), ColorProvider(s.secondary), ColorProvider(s.warn), s.palette)
 }
 
 class RingWidget : KolyWidget() {
@@ -548,7 +549,7 @@ class RingWidget : KolyWidget() {
         GlanceTheme {
             val ctx = LocalContext.current
             val size = LocalSize.current
-            val v = model.chosen ?: return@GlanceTheme NoPlace(if (isNight(ctx)) CardStyle.DARK else CardStyle.LIGHT)
+            val v = model.chosen ?: return@GlanceTheme NoPlace(CardStyle.of(ctx, model.theme))
             val w = size.width.value
             val h = size.height.value
             val wide = w >= h * 1.6f && w >= 220
@@ -582,7 +583,7 @@ class RingWidget : KolyWidget() {
                         if (!wide) {
                             val stale = staleNote(ctx, model, v) != null
                             val line = if (stale) ctx.getString(if (model.offline) UiR.string.offline else UiR.string.data_stale) else untilText(ctx, v)
-                            line?.let { Text(it, style = if (stale) style(Color(0xFFFF8A65), 11.sp, true) else style(variant, 11.sp), maxLines = 1) }
+                            line?.let { Text(it, style = if (stale) style(mc.warn, 11.sp, true) else style(variant, 11.sp), maxLines = 1) }
                         }
                     }
                 }
@@ -605,7 +606,7 @@ class RingWidget : KolyWidget() {
                             Text(stateText(ctx, v), style = style(onSurface, 15.sp, true), maxLines = 1)
                         }
                         countdownCaption(ctx, v)?.let { Text(it, style = style(onSurface, 12.sp), maxLines = 1) }
-                        staleNote(ctx, model, v)?.let { Text(it, style = style(Color(0xFFFF8A65), 11.sp, true), maxLines = 1) }
+                        staleNote(ctx, model, v)?.let { Text(it, style = style(mc.warn, 11.sp, true), maxLines = 1) }
                         if (v.hasData && h >= 130) {
                             val outages = v.status.today.filter { it.state != PowerState.ON && it.end > model.now.minutes }
                             for (o in outages.take(if (h >= 180) 3 else 1)) {
@@ -633,7 +634,7 @@ class PillWidget : KolyWidget() {
         GlanceTheme {
             val ctx = LocalContext.current
             val size = LocalSize.current
-            val v = model.chosen ?: return@GlanceTheme NoPlace(if (isNight(ctx)) CardStyle.DARK else CardStyle.LIGHT)
+            val v = model.chosen ?: return@GlanceTheme NoPlace(CardStyle.of(ctx, model.theme))
             val w = size.width.value
             val h = size.height.value
             // A one-row pill only has room for the first line.
@@ -658,7 +659,7 @@ class PillWidget : KolyWidget() {
                 }
                 if (!oneLine && v.hasData) {
                     val note = staleNote(ctx, model, v)
-                    (note ?: countdownCaption(ctx, v))?.let { Text(it, style = style(if (note != null) ColorProvider(Color(0xFFFF8A65)) else variant, sc.sp(12f)), maxLines = 1) }
+                    (note ?: countdownCaption(ctx, v))?.let { Text(it, style = style(if (note != null) mc.warn else variant, sc.sp(12f)), maxLines = 1) }
                     Box(GlanceModifier.padding(top = sc.dp(6f))) {
                         DayImage(v.status.today, model.now.minutes, w - 2 * sc.px(16f), sc.px(8f), mc.palette)
                     }
@@ -721,7 +722,7 @@ class NextWidget : KolyWidget() {
         GlanceTheme {
             val ctx = LocalContext.current
             val size = LocalSize.current
-            val v = model.chosen ?: return@GlanceTheme NoPlace(if (isNight(ctx)) CardStyle.DARK else CardStyle.LIGHT)
+            val v = model.chosen ?: return@GlanceTheme NoPlace(CardStyle.of(ctx, model.theme))
             val w = size.width.value
             val h = size.height.value
             val sc = scaleFor(w, h, 250f, 64f, min = 0.75f, max = 1.5f)
@@ -749,7 +750,7 @@ class NextWidget : KolyWidget() {
                     val note = staleNote(ctx, model, v)
                     val sub = note ?: nextDetails(ctx, v) ?: if (v.hasData) ctx.getString(UiR.string.no_changes_today) else null
                     sub?.let {
-                        Text(it, style = if (note != null) style(Color(0xFFFF8A65), sc.sp(11f), true) else style(mc.secondary, sc.sp(12f)), maxLines = 1)
+                        Text(it, style = if (note != null) style(mc.warn, sc.sp(11f), true) else style(mc.secondary, sc.sp(12f)), maxLines = 1)
                     }
                 }
             }

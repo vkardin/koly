@@ -12,6 +12,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -138,6 +139,7 @@ private fun MainNavigation(onTestNotification: () -> Unit, onOpenGuide: () -> Un
                             },
                             icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                             label = { Text(stringResource(tab.label)) },
+                            colors = NavigationBarItemDefaults.colors(selectedTextColor = MaterialTheme.colorScheme.onSurface),
                         )
                     }
                 }
@@ -183,7 +185,7 @@ private fun UpdatePrompt(root: RootViewModel) {
     val u = update
     if (!accepted) {
         val available = u as? UpdateState.Available ?: return
-        if (updater.isPostponed(available.version)) return
+        if (updater.isPostponed(available.version) || updater.installsItself(available.version)) return
         AlertDialog(
             onDismissRequest = { dismissed = true },
             title = { Text(stringResource(UiR.string.update_dialog_title)) },

@@ -300,6 +300,7 @@ function renderGeneral(): string {
       String(settings.refreshMinutes),
     )}</div>
     ${toggle("autostart", t("autostart"), autostartOn)}
+    ${toggle("autoUpdate", t("autoUpdate"), settings.autoUpdate)}
     ${toggle("trayIcon", t("trayIcon"), settings.trayIcon)}
   </section>
   <section class="group">

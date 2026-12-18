@@ -17,6 +17,7 @@ const uk = {
   noData: "немає даних",
   noSchedules: "графіки не застосовуються",
   groupGone: "черги {group} більше немає — виберіть заново в налаштуваннях",
+  timeTomorrow: "{time} завтра",
   untilTime: "до {time}",
   atTime: "о {time}",
   now: "зараз",
@@ -119,6 +120,7 @@ const uk = {
   refreshFreq: "Частота оновлення",
   manualOnly: "Лише вручну",
   autostart: "Автозапуск з Windows",
+  autoUpdate: "Оновлювати автоматично",
   trayIcon: "Значок у треї",
   dataUpdated: "Дані оновлено {ago}",
   resetAll: "Скинути всі налаштування",
@@ -204,6 +206,7 @@ const en: Dict = {
   noData: "no data",
   noSchedules: "schedules not in effect",
   groupGone: "group {group} no longer exists — pick it again in settings",
+  timeTomorrow: "{time} tomorrow",
   untilTime: "until {time}",
   atTime: "at {time}",
   now: "now",
@@ -306,6 +309,7 @@ const en: Dict = {
   refreshFreq: "Refresh frequency",
   manualOnly: "Manual only",
   autostart: "Start with Windows",
+  autoUpdate: "Update automatically",
   trayIcon: "Tray icon",
   dataUpdated: "Data updated {ago}",
   resetAll: "Reset all settings",
@@ -388,6 +392,7 @@ const ru: Dict = {
   noData: "нет данных",
   noSchedules: "графики не применяются",
   groupGone: "очереди {group} больше нет — выберите заново в настройках",
+  timeTomorrow: "{time} завтра",
   untilTime: "до {time}",
   atTime: "в {time}",
   now: "сейчас",
@@ -490,6 +495,7 @@ const ru: Dict = {
   refreshFreq: "Частота обновления",
   manualOnly: "Только вручную",
   autostart: "Автозапуск с Windows",
+  autoUpdate: "Обновлять автоматически",
   trayIcon: "Значок в трее",
   dataUpdated: "Данные обновлены {ago}",
   resetAll: "Сбросить все настройки",
@@ -592,7 +598,8 @@ export function durationText(minutes: number): string {
   const total = Math.max(0, Math.ceil(minutes - 1e-6));
   const h = Math.floor(total / 60);
   const m = total % 60;
-  return h ? t("durationHm", { h, m }) : t("durationM", { m });
+  if (!h) return t("durationM", { m });
+  return m ? t("durationHm", { h, m }) : t("hours", { n: h });
 }
 
 /** Localized tray labels passed to the native side. */

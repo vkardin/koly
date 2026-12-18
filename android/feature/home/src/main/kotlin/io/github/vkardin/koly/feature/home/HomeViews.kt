@@ -45,6 +45,7 @@ import io.github.vkardin.koly.core.ui.CountdownText
 import io.github.vkardin.koly.core.ui.DayLegend
 import io.github.vkardin.koly.core.ui.countdownCaption
 import io.github.vkardin.koly.core.ui.DayBar
+import io.github.vkardin.koly.core.ui.Dot
 import io.github.vkardin.koly.core.ui.drawHatch
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -280,7 +281,8 @@ internal fun AllPlacesView(views: List<PlaceView>, state: HomeState) {
     for (v in views) {
         KolyCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StatusDot(if (v.hasData) v.status.state else PowerState.ON)
+                // No schedule is not "power on": a grey dot until there is something to say.
+                if (v.hasData || v.noSchedules) StatusDot(if (v.hasData) v.status.state else PowerState.ON) else Dot(c.textSecondary.copy(alpha = 0.4f))
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(v.place.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -288,7 +290,7 @@ internal fun AllPlacesView(views: List<PlaceView>, state: HomeState) {
                         "${v.regionName} · ${stringResource(R.string.group_value, v.place.group)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = c.textSecondary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

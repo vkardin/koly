@@ -32,7 +32,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -54,8 +56,8 @@ class MapViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val sync: SyncTrigger,
 ) : ViewModel() {
-    /** Region of the main place: where "Where am I" goes when the location is not available. */
-    val home: StateFlow<String?> = settings.settings.map { it.mainPlace?.regionId }
+    /** Region of the main place, where "Where am I" goes without a location; empty when there is none, null until it is read. */
+    val home: StateFlow<String?> = settings.settings.map { it.mainPlace?.regionId.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** A building picked on the map becomes a place; false when the list is full. */
@@ -100,7 +102,11 @@ fun MapScreen(
 ) {
     val context = LocalContext.current
     val mainHome by vm.home.collectAsStateWithLifecycle()
-    val home = focusRegion ?: mainHome
+    // Taken once, when the map opens: the page is built with it, and a page rebuilt because the first
+    // place was just added (or the settings were read a moment later) loses the spot and the open card.
+    var home by remember { mutableStateOf(focusRegion) }
+    if (home == null) home = mainHome
+    if (home == null) return
     val pickNow = androidx.compose.runtime.rememberUpdatedState(onPick)
     val pickLabel = if (onPick != null) stringResource(UiR.string.map_pick_button) else null
     // "Where am I": the page asks for the location, Android asks the user once.
@@ -173,12 +179,6 @@ private fun page(
     pickLabel: String?,
 ): String {
     val homeJs = home?.takeIf { it.matches(Regex("[a-z-]{2,40}")) }?.let { "'$it'" } ?: "null"
-    // Panels follow the app theme; the map itself has a dark and a light basemap.
-    val light = if (dark) "" else """
-        .pm{--pm-card:#ffffff;--pm-card2:#eef0f6;--pm-line:rgba(20,26,43,.12);--pm-sea:#e9ecf3;--pm-nodata:#c3c9d8;--pm-border:#ffffff;--pm-warn:#a8530a;--pm-amber:#e9a10f;--pm-h-on:#f2ad1d;--pm-h-maybe:#e0701a;--pm-h-off:#9aa1ae;--pm-h-unknown:#3b4150;--pm-off:#8d95a5;--pm-shadow:0 8px 24px rgba(20,26,43,.14)}
-        .pm-status[data-state="on"] b,.pm.is-future .pm-time-text,.pm-intro-ic{color:#8a5a00}
-        .pm-lg-occ::before{background:repeating-linear-gradient(45deg,#d5d9e3 0 3px,#b4bbcb 3px 5px)}
-    """
     val theme = if (dark) "dark" else "light"
     val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
         ?.filter { it.isLetterOrDigit() || it == '.' || it == '-' }.orEmpty()
@@ -191,7 +191,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:${css(background)};col
 #off{position:fixed;left:12px;right:12px;top:66px;z-index:10;margin:0;padding:8px 12px;border-radius:12px;font-size:13px;background:${css(background)};color:${css(muted)}}
 ${asset(context, "powermap.css")}
 .pm{--pm-text:${css(text)};--pm-muted:${css(muted)}}
-$light
 </style></head><body>
 <p id="off" hidden>${escapeHtml(offline)}</p><div id="map"></div>
 <script>${asset(context, "maplibre-gl-5.24.1.js")}</script>

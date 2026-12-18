@@ -1,5 +1,38 @@
 # Changelog
 
+## android 1.9.2 — 2026-12-18
+
+- Automatic updates (Android 12 and newer): over Wi-Fi, while the app is closed. They start working after one update made from inside the app, and can be turned off in settings.
+- Android closes an app while updating it. After an update started by hand, a notification now leads back into the app.
+- Map: the time slider is hidden and opens with the clock button; closing it always brings the map back to now. The legend stays on screen by itself.
+- Map: the slider ends where the published schedules end. Before, with tomorrow not published yet, it went on and showed every building as "group unknown"; a known group without a schedule is now called "no schedule".
+- Map: an open card says which moment the map shows, and the chosen time no longer drifts as the clock moves on.
+- Map: a "wrong group" report being typed is no longer wiped every minute, opened folds stay open, and a building already added to the places keeps saying so.
+- Map: no more "power back at 00:00" when the end of an outage is simply not published, and outages running over midnight show their real end.
+- Map, dark theme: buildings keep their full colour; the basemap's own buildings lay over them like a dark film.
+- Map: the legend was missing at the start, and an empty edge of the bottom sheet showed. Saved towns really are refreshed when there is a connection.
+- Light theme: the hours without power inside the day strip were written in the strip's own colour and could not be seen. The "now" marker, the Є in the name and the widgets' warnings are readable on light too.
+- The "now" marker no longer covers the hours written on an outage.
+- The phone's status bar icons can be seen whatever theme the app has; the name of the open tab is readable in both themes.
+- The widgets «Next change» and «Today and tomorrow» did not update every minute when no older widget was on the home screen.
+- The map opens once instead of loading twice, and adding a place from it no longer reloads it.
+- A change after midnight says so: "at 05:00 tomorrow". In the list of places, one without a schedule no longer has the "power on" dot.
+
+## desktop 1.9.2 — 2026-12-18
+
+- Automatic updates: the widget installs a new version and restarts by itself. Can be turned off in settings.
+- Map: the time slider is hidden and opens with the clock button; closing it always brings the map back to now. The legend stays on screen by itself.
+- Map: the slider ends where the published schedules end. Before, with tomorrow not published yet, it went on and showed every building as "group unknown"; a known group without a schedule is now called "no schedule".
+- Map: an open card says which moment the map shows, and the chosen time no longer drifts as the clock moves on.
+- Map: a "wrong group" report being typed is no longer wiped every minute, opened folds stay open, and a building already added to the places keeps saying so.
+- Map: no more "power back at 00:00" when the end of an outage is simply not published, and outages running over midnight show their real end.
+- Map, dark theme: buildings keep their full colour; the basemap's own buildings lay over them like a dark film.
+- Map: the legend was missing at the start, and an empty edge of the bottom sheet showed. Saved towns really are refreshed when there is a connection.
+- The countdown no longer runs into the caption in the strip view and into the hour marks in the ring.
+- The "now" marker no longer covers the hours written on an outage; whole hours read "2 h", not "2 h 0 min".
+- Light theme: the Є in the name and the "now" and "next" marks are readable.
+- A change after midnight says so: "at 05:00 tomorrow".
+
 ## android 1.9.0 — 2026-12-12
 
 - Buildings without a group in the operators' directories get one from their neighbours when all of them agree (striped on the map, "likely" in the card). On the published data this is right 99.5% of the time; Kryvyi Rih goes from 73% to about 93%, Dnipro from 70% to 85%, Kyiv from 44% to 55%.
