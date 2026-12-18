@@ -77,7 +77,7 @@
     <string name="off_window">Без світла %1$s–%2$s</string>
     <string name="maybe_window">Можливо %1$s–%2$s</string>
     <string name="no_more_outages">Більше відключень сьогодні немає</string>
-    <string name="today_total">Сьогодні разом %1$s год без</string>
+    <string name="today_total">Сьогодні без світла: %1$s год</string>
     <string name="choose_place">Місце</string>
     <plurals name="tomorrow_outages">
         <item quantity="one">Завтра: %1$d відключення</item>
@@ -316,7 +316,7 @@
     <string name="guide_1_title">Світло зараз і скільки чекати</string>
     <string name="guide_1_body">Угорі видно, чи є світло, і скільки лишилося до зміни. Нижче написано, о котрій це станеться.</string>
     <string name="guide_2_title">Смуга доби</string>
-    <string name="guide_2_body">Жовте — світло є, темне — світла немає, у смужку — можливе відключення. Біла риска — це зараз.</string>
+    <string name="guide_2_body">Жовте — світло є, темне — світла немає, у смужку — можливе відключення. Вертикальна риска — це зараз.</string>
     <string name="guide_3_title">Місця й карта</string>
     <string name="guide_3_body">Додайте дім, роботу чи батьків — до 10 місць. Не знаєте черги? Знайдіть свій будинок на карті: там видно його чергу.</string>
     <string name="guide_4_title">Сповіщення й віджет</string>

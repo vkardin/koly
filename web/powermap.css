@@ -133,7 +133,7 @@
 .pm-axis div{display:flex;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums;opacity:.8}
 .pm-offlist{margin-top:10px!important;font-size:14px;color:var(--pm-text)}
 
-.pm-notice{margin-top:14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--pm-warn) 9%,transparent);border:1px solid color-mix(in srgb,var(--pm-warn) 26%,transparent);font-size:13.5px;display:grid;gap:3px;cursor:pointer}
+.pm-notice{margin-top:14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--pm-warn) 9%,transparent);font-size:13.5px;display:grid;gap:3px;cursor:pointer}
 .pm-notice b{color:var(--pm-warn);font-size:12.5px;font-weight:600}
 .pm-notice p{margin:0!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pm-notice p+p{display:none}
