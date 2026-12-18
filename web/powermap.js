@@ -1899,9 +1899,7 @@ export function createPowerMap(opts) {
     if (!lookOpen) { syncSheet(); return; }
     const head = h('div', 'pm-head');
     head.append(h('h3', null, T.lookTitle));
-    const x = h('button', 'pm-x', '×'); x.type = 'button'; x.setAttribute('aria-label', T.close);
-    x.addEventListener('click', () => { lookOpen = false; renderLook(); });
-    head.append(x);
+    head.append(closeButton(() => { lookOpen = false; renderLook(); }));
     lookBox.append(head, h('p', 'pm-sum', T.lookPalette));
     const pals = h('div', 'pm-pals');
     for (const [id, label] of [['standard', T.palStandard], ['contrast', T.palContrast], ['colorblind', T.palColorblind], ['custom', T.palCustom]]) {
@@ -2267,6 +2265,12 @@ export function createPowerMap(opts) {
     house = hit;
     pick(hit);
     renderPanel();
+    // The card must not cover the building it is about.
+    if (full && map) setTimeout(() => {
+      if (house !== hit || map.isMoving()) return;
+      const y = map.project([hit.lon, hit.lat]).y, room = stage.clientHeight - sheet.offsetHeight;
+      if (room > 120 && y > room - 30) { moved = true; map.panBy([0, y - (room + 70) / 2], { duration: reduceMotion() ? 0 : 300 }); }
+    }, 60);
   }
 
   function select(id, focus) {

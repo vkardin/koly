@@ -183,6 +183,8 @@ button {
 }
 
 .seg-dur {
+  position: absolute;
+  transform: translateX(-50%);
   font-size: 0.625rem;
   font-weight: 600;
   color: #dfe4f2;
@@ -294,12 +296,12 @@ button {
 .ring-count {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 34px;
+  font-size: 27px;
   fill: currentColor;
 }
 
 text .cd-u {
-  font-size: 15px;
+  font-size: 12px;
 }
 
 .ring-sub {

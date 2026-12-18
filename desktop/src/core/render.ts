@@ -40,6 +40,20 @@ interface BarOptions {
   compact?: boolean;
 }
 
+/**
+ * Where the length of an outage is written on it, in percent of the stretch: the middle, or the middle
+ * of its longer free part when the "now" marker stands there. Null when there is no room.
+ */
+export function durationAt(left: number, width: number, now: number | null, need = 12): number | null {
+  if (width < need) return null;
+  const mid = left + width / 2;
+  if (now == null || Math.abs(now - mid) > need / 2 + 1) return 50;
+  const before = now - left;
+  const after = left + width - now;
+  if (Math.max(before, after) < need) return null;
+  return ((before > after ? before / 2 : before + after / 2) / width) * 100;
+}
+
 /** Day strip: segments, "now" marker and labels at the real moments of change. */
 export function renderBar(segments: Segment[], opts: BarOptions = {}): string {
   const pct = (m: number) => (m / DAY_MINUTES) * 100;
@@ -47,9 +61,10 @@ export function renderBar(segments: Segment[], opts: BarOptions = {}): string {
     .map((s) => {
       const w = pct(s.end - s.start);
       const hours = (s.end - s.start) / 60;
+      const at = durationAt(pct(s.start), w, opts.nowMinutes == null ? null : pct(opts.nowMinutes));
       const dur =
-        opts.durations && s.state !== "on" && w >= 12
-          ? `<span class="seg-dur">${esc(t("hours", { n: hours.toLocaleString(getLang(), { maximumFractionDigits: 1 }) }))}</span>`
+        opts.durations && s.state !== "on" && at != null
+          ? `<span class="seg-dur" style="left:${at}%">${esc(t("hours", { n: hours.toLocaleString(getLang(), { maximumFractionDigits: 1 }) }))}</span>`
           : "";
       return `<div class="seg seg-${s.state}" style="left:${pct(s.start)}%;width:${w}%">${dur}</div>`;
     })
@@ -112,7 +127,8 @@ export function renderRing(segments: Segment[], nowMinutes: number, center: stri
   const na = ((nowMinutes / DAY_MINUTES) * 360 - 90) * (Math.PI / 180);
   const mx = c + r * Math.cos(na);
   const my = c + r * Math.sin(na);
-  const ticks = [0, 6, 12, 18]
+  // Only midnight and noon: the numbers at the sides ran into the countdown in the middle.
+  const ticks = [0, 12]
     .map((h) => {
       const a = ((h * 15 - 90) * Math.PI) / 180;
       const tx = c + (r - 26) * Math.cos(a);

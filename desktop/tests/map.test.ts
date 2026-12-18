@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { durationAt } from "../src/core/render";
 // @ts-expect-error: the map module is plain JavaScript; only its pure helpers are tested here.
 import { regionSummary } from "../../web/powermap.js";
 
@@ -32,4 +33,12 @@ test("an outage that ends at midnight ends at midnight", () => {
 
 test("a day without a schedule is not a region without data", () => {
   assert.equal(regionSummary(entry, file([{ date: "2026-12-18", groups: {} }]), { date: "2026-12-19", minute: 600 }).kind, "notoday");
+});
+
+test("the hours on an outage step aside from the now marker", () => {
+  assert.equal(durationAt(25, 29, null), 50);
+  assert.equal(durationAt(25, 29, 80), 50);
+  const at = durationAt(25, 29, 42)!;
+  assert.ok(25 + (29 * at) / 100 < 42 - 6);
+  assert.equal(durationAt(40, 14, 47), null);
 });
