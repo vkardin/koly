@@ -84,8 +84,14 @@ function compactAlerts(place: Place): string {
   return items.length ? `<div class="compact-alert" role="status">${esc(items.join(" · "))}</div>` : "";
 }
 
+/** A moment in minutes from today's midnight: "18:00", "24:00", "05:00 tomorrow". */
+function momentText(minutes: number): string {
+  if (minutes === 1440) return "24:00";
+  return minutes > 1440 ? t("timeTomorrow", { time: formatHm(minutes % 1440) }) : formatHm(minutes);
+}
+
 function changeAtText(ps: PlaceStatus): string {
-  return ps.changeAt != null ? t("untilTime", { time: formatHm(ps.changeAt % 1440) }) : "";
+  return ps.changeAt != null ? t("untilTime", { time: momentText(ps.changeAt) }) : "";
 }
 
 /** Full sentence for tooltips and screen readers: the big "2:14" alone reads like a clock time. */
@@ -142,7 +148,7 @@ function renderCardPlace(place: Place): string {
   let countLine: string;
   if (issue) countLine = `<span class="muted">${esc(issue)}</span>`;
   else if (ps.untilChange != null)
-    countLine = `<span class="muted">${esc(inText(ps))}</span> <b class="count-sm state-${ps.state}">${countdownHtml(ps.untilChange)}</b>${ps.changeAt != null ? `<span class="muted change-at">${esc(t("atTime", { time: formatHm(ps.changeAt % 1440) }))}</span>` : ""}`;
+    countLine = `<span class="muted">${esc(inText(ps))}</span> <b class="count-sm state-${ps.state}">${countdownHtml(ps.untilChange)}</b>${ps.changeAt != null ? `<span class="muted change-at">${esc(t("atTime", { time: momentText(ps.changeAt) }))}</span>` : ""}`;
   else countLine = `<span class="muted">${esc(t("noChangesToday"))}</span>`;
   const bar = !issue && ps.hasToday ? renderBar(ps.today, { nowMinutes: now.minutes, labels: isMain, durations: isMain, compact: !isMain }) : "";
   const tomorrow =

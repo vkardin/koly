@@ -39,6 +39,7 @@
     <string name="still_off">нет ещё %1$s</string>
     <string name="still_maybe">возможно ещё %1$s</string>
     <string name="countdown_description">%1$d ч %2$d мин</string>
+    <string name="time_tomorrow">%1$s завтра</string>
     <string name="until_time">до %1$s</string>
 
     <string name="today">Сегодня</string>

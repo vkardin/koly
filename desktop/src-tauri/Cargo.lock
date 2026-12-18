@@ -2020,7 +2020,7 @@ dependencies = [
 
 [[package]]
 name = "koly-widget"
-version = "1.9.1"
+version = "1.9.2"
 dependencies = [
  "serde",
  "serde_json",

@@ -20,11 +20,16 @@ object KolyText {
         },
     )
 
+    /** A moment in minutes from today's midnight: "18:00", "24:00", "05:00 завтра". */
+    fun moment(ctx: Context, minutes: Int): String =
+        if (minutes > DAY_MINUTES) ctx.getString(R.string.time_tomorrow, formatHm(minutes)) else formatHm(minutes, allowMidnightEnd = true)
+
     /** "о 18:00 · до 22:00 без світла" and similar. */
     fun changeLine(ctx: Context, status: PlaceStatus): String {
         val at = status.changeAtMinutes ?: return ctx.getString(R.string.no_changes_today)
-        val atText = formatHm(at)
-        val endText = status.nextStateEnd?.let { formatHm(it, allowMidnightEnd = false) }
+        val atText = moment(ctx, at)
+        // After a change that is itself tomorrow, "tomorrow" is already said.
+        val endText = status.nextStateEnd?.let { if (at > DAY_MINUTES) formatHm(it) else moment(ctx, it) }
         return when (status.nextState) {
             PowerState.OFF -> if (endText != null) ctx.getString(R.string.change_off_until, atText, endText) else ctx.getString(R.string.change_off, atText)
             PowerState.MAYBE -> if (endText != null) ctx.getString(R.string.change_maybe_until, atText, endText) else ctx.getString(R.string.change_maybe, atText)

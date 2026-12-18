@@ -21,6 +21,7 @@ object WidgetTicker {
     private val receivers = listOf(
         CardsSmallReceiver::class.java, CardsMediumReceiver::class.java, CardsLargeReceiver::class.java,
         RingReceiver::class.java, PillReceiver::class.java, TextReceiver::class.java,
+        NextReceiver::class.java, TwoDaysReceiver::class.java, RouteReceiver::class.java,
     )
 
     fun hasWidgets(context: Context): Boolean {

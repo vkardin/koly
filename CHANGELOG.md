@@ -1,16 +1,28 @@
 # Changelog
 
-## android 1.9.1 — 2026-12-14
+## android 1.9.2 — 2026-12-18
 
-- Map: the time card folds into a small "Now" button at the bottom left and opens again from it; the choice is remembered. While the map shows a later time, the button turns amber.
-- Map: fixed the legend missing at the start and the empty edge of the bottom sheet showing when nothing was selected.
-- Map: the time scale marks only where tomorrow starts ("now" is already the card's title).
+- Map: the time slider is hidden and opens with the clock button; closing it always brings the map back to now. The legend stays on screen by itself.
+- Map: the slider ends where the published schedules end. Before, with tomorrow not published yet, it went on and showed every building as "group unknown"; a known group without a schedule is now called "no schedule".
+- Map: an open card says which moment the map shows, and the chosen time no longer drifts as the clock moves on.
+- Map: a "wrong group" report being typed is no longer wiped every minute, opened folds stay open, and a building already added to the places keeps saying so.
+- Map: no more "power back at 00:00" when the end of an outage is simply not published, and outages running over midnight show their real end.
+- Map: the legend was missing at the start, and an empty edge of the bottom sheet showed. Saved towns really are refreshed when there is a connection.
+- Light theme: the hours without power inside the day strip were written in the strip's own colour and could not be seen. The "now" marker, the Є in the name and the widgets' warnings are readable on light too.
+- The widgets «Next change» and «Today and tomorrow» did not update every minute when no older widget was on the home screen.
+- The map opens once instead of loading twice, and adding a place from it no longer reloads it.
+- A change after midnight says so: "at 05:00 tomorrow". In the list of places, one without a schedule no longer has the "power on" dot.
 
-## desktop 1.9.1 — 2026-12-14
+## desktop 1.9.2 — 2026-12-18
 
-- Map: the time card folds into a small "Now" button at the bottom left and opens again from it; the choice is remembered. While the map shows a later time, the button turns amber.
-- Map: fixed the legend missing at the start and the empty edge of the bottom sheet showing when nothing was selected.
-- Map: the time scale marks only where tomorrow starts ("now" is already the card's title).
+- Map: the time slider is hidden and opens with the clock button; closing it always brings the map back to now. The legend stays on screen by itself.
+- Map: the slider ends where the published schedules end. Before, with tomorrow not published yet, it went on and showed every building as "group unknown"; a known group without a schedule is now called "no schedule".
+- Map: an open card says which moment the map shows, and the chosen time no longer drifts as the clock moves on.
+- Map: a "wrong group" report being typed is no longer wiped every minute, opened folds stay open, and a building already added to the places keeps saying so.
+- Map: no more "power back at 00:00" when the end of an outage is simply not published, and outages running over midnight show their real end.
+- Map: the legend was missing at the start, and an empty edge of the bottom sheet showed. Saved towns really are refreshed when there is a connection.
+- Light theme: the Є in the name and the "now" and "next" marks are readable.
+- A change after midnight says so: "at 05:00 tomorrow".
 
 ## android 1.9.0 — 2026-12-12
 

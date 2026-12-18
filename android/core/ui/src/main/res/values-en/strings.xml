@@ -39,6 +39,7 @@
     <string name="still_off">off for %1$s</string>
     <string name="still_maybe">possible for %1$s</string>
     <string name="countdown_description">%1$d h %2$d min</string>
+    <string name="time_tomorrow">%1$s tomorrow</string>
     <string name="until_time">until %1$s</string>
 
     <string name="today">Today</string>

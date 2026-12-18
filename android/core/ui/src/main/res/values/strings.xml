@@ -44,6 +44,7 @@
     <string name="still_off">немає ще %1$s</string>
     <string name="still_maybe">можливо ще %1$s</string>
     <string name="countdown_description">%1$d год %2$d хв</string>
+    <string name="time_tomorrow">%1$s завтра</string>
     <string name="until_time">до %1$s</string>
 
     <!-- Day bars -->

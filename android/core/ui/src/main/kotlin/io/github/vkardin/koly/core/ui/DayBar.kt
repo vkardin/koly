@@ -99,6 +99,13 @@ fun DayBar(
                     }
                     if (nowMinutes != null) {
                         val x = size.width * (nowMinutes / DAY_MINUTES).toFloat()
+                        // An outline in the card's colour: without it the dark marker is lost on a dark outage.
+                        drawRoundRect(
+                            c.card,
+                            topLeft = Offset(x - 3.dp.toPx(), -4.dp.toPx()),
+                            size = Size(6.dp.toPx(), size.height + 8.dp.toPx()),
+                            cornerRadius = CornerRadius(3.dp.toPx()),
+                        )
                         drawRoundRect(
                             c.marker,
                             topLeft = Offset(x - 1.5.dp.toPx(), -3.dp.toPx()),
@@ -113,7 +120,7 @@ fun DayBar(
                             Text(
                                 stringResourceSafe(R.string.hours_short, KolyText.hours(s.length)),
                                 style = labelStyle,
-                                color = c.offText,
+                                color = c.onOff,
                             )
                         }
                     }

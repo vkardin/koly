@@ -134,7 +134,7 @@ body:not(.locked) .widget {
 
 .brand em {
   font-style: normal;
-  color: var(--amber);
+  color: var(--on-text);
 }
 
 .head-right {
@@ -426,7 +426,7 @@ body:not(.locked) .widget {
 
 .d-now .d-tag,
 .d-next .d-tag {
-  color: var(--amber);
+  color: var(--on-text);
   font-weight: 600;
 }
 
