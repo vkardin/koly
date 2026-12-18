@@ -58,6 +58,9 @@ def crashlog():
         f.write(sh('logcat', '-d', '-s', 'AndroidRuntime:E'))
 crashlog()
 crashlog()
+log=sh('logcat','-d','-b','crash')
+if 'FATAL' in log:
+    print(log[:6000], flush=True); sys.exit(1)
 tap_text('Українська', exact=True); time.sleep(3)
 tap_text('Далі', exact=True); time.sleep(5)
 tap_text('Дніпропетровська'); tap_text('Далі', exact=True); time.sleep(3)
