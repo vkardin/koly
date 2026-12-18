@@ -277,7 +277,11 @@
     <string name="update_failed">Не вдалося оновити: %1$s</string>
     <string name="update_store">Застосунок оновлює магазин, з якого його встановлено.</string>
     <string name="update_dialog_title">Нова версія Коли Є</string>
-    <string name="update_dialog_text">Доступна версія %1$s (%2$s). Оновлення завантажиться і встановиться тут, система попросить підтвердити.</string>
+    <string name="update_dialog_text">Доступна версія %1$s (%2$s). Оновлення завантажиться і встановиться тут, система може попросити підтвердити. Застосунок на мить закриється, повернутися можна зі сповіщення.</string>
+    <string name="update_auto">Оновлювати автоматично</string>
+    <string name="update_auto_hint">Через Wi-Fi, коли застосунок закрито. Працює після першого оновлення зсередини застосунку.</string>
+    <string name="update_done_title">Коли Є оновлено</string>
+    <string name="update_done_body">Натисніть, щоб повернутися в застосунок.</string>
     <string name="update_later">Пізніше</string>
     <string name="sources_agree">Збігається з: %1$s</string>
     <string name="source_differs">%1$s показує інакше (оновлено о %2$s): %3$s</string>

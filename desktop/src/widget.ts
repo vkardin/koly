@@ -4,6 +4,7 @@ import "./styles/widget.css";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu } from "@tauri-apps/api/menu";
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { LogicalSize, PhysicalPosition, availableMonitors, getCurrentWindow } from "@tauri-apps/api/window";
 import { ensureDemoRegions, loadCachedState, refresh, type DataState } from "./core/data";
 import { dayDetails, sourceSummary, type DayDetails } from "./core/details";
@@ -13,7 +14,7 @@ import { countdownHtml, countdownSvg, esc, logoMark, renderBar, renderRing } fro
 import { formatHm, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
 import { loadSettings, onSettingsChanged, readJson, saveSettings, writeJson } from "./core/store";
 import { applyTheme, onSystemThemeChange } from "./core/theme";
-import { findUpdate } from "./core/update";
+import { findUpdate, installAndRestart } from "./core/update";
 import type { Place, Settings, WidgetView, WindowMode } from "./core/types";
 
 const win = getCurrentWindow();
@@ -592,6 +593,11 @@ async function checkUpdates() {
     const u = await findUpdate();
     updateVersion = u?.version ?? null;
     render();
+    // Not while the settings window is open: the update restarts the program under the user's hands.
+    if (u && settings.autoUpdate) {
+      const open = await (await WebviewWindow.getByLabel("settings"))?.isVisible();
+      if (!open) await installAndRestart(u);
+    }
   } catch (e) {
     console.warn("update check failed", e);
   }

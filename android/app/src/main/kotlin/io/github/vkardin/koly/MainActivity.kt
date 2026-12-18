@@ -185,7 +185,7 @@ private fun UpdatePrompt(root: RootViewModel) {
     val u = update
     if (!accepted) {
         val available = u as? UpdateState.Available ?: return
-        if (updater.isPostponed(available.version)) return
+        if (updater.isPostponed(available.version) || updater.installsItself(available.version)) return
         AlertDialog(
             onDismissRequest = { dismissed = true },
             title = { Text(stringResource(UiR.string.update_dialog_title)) },

@@ -87,6 +87,8 @@ export interface Settings {
   };
   refreshMinutes: number;
   autostart: boolean;
+  /** Install new versions by itself; the widget restarts for a few seconds. */
+  autoUpdate: boolean;
   trayIcon: boolean;
   position: { x: number; y: number } | null;
 }
@@ -117,6 +119,7 @@ export function defaultSettings(): Settings {
     },
     refreshMinutes: 10,
     autostart: false,
+    autoUpdate: true,
     trayIcon: true,
     position: null,
   };

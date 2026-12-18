@@ -401,6 +401,11 @@ private fun UpdateBlock(viewModel: SettingsViewModel) {
         Text(stringResource(R.string.update_store), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
         return
     }
+    val auto by viewModel.updater.auto.collectAsStateWithLifecycle()
+    if (android.os.Build.VERSION.SDK_INT >= 31) {
+        SwitchRow(R.string.update_auto, auto, viewModel.updater::setAuto, hint = R.string.update_auto_hint)
+        Spacer(Modifier.height(8.dp))
+    }
     val update by viewModel.updater.state.collectAsStateWithLifecycle()
     val text = when (val u = update) {
         UpdateState.Idle -> null
