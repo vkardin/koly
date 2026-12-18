@@ -17,7 +17,7 @@ def nodes():
         return list(ET.fromstring(x[x.index('<'):]).iter('node'))
     except Exception:
         return []
-def tap_text(text, exact=False, tries=6):
+def tap_text(text, exact=False, tries=3):
     for _ in range(tries):
         for n in nodes():
             for p in ((n.get('text') or ''), (n.get('content-desc') or '')):
@@ -49,12 +49,14 @@ sh('shell', 'pm', 'grant', PKG, 'android.permission.ACCESS_COARSE_LOCATION')
 sh('shell', 'logcat', '-c')
 sh('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
 time.sleep(8)
+crashlog_early=1
 sh('emu','geo','fix','33.3876','47.9093')
 shot('00-start')
 def crashlog():
     with open(f'{OUT}/crash.txt', 'w') as f:
         f.write(sh('logcat', '-d', '-b', 'crash'))
         f.write(sh('logcat', '-d', '-s', 'AndroidRuntime:E'))
+crashlog()
 crashlog()
 tap_text('Українська', exact=True); time.sleep(3)
 tap_text('Далі', exact=True); time.sleep(5)
