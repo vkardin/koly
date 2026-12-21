@@ -88,3 +88,10 @@ def test_whole_addresses_in_the_street_are_cut():
     assert _street_only("вулиця Шевченка, 45, Полтава, 36000") == "вулиця Шевченка"
     assert _street_only("Байківці, вул. Смиковецька") == "вул. Смиковецька"
     assert _street_only("вулиця Шевченка") == "вулиця Шевченка"
+
+
+def test_groups_written_in_other_ways(monkeypatch):
+    src = bystreet.Inneti("https://x", "ternopil", 0, "names")
+    monkeypatch.setattr(src, "_list", lambda path, params: [
+        {"buildingName": "1", "chergGpv": "3/2"}, {"buildingName": "2", "chergGpv": "3,1"}, {"buildingName": "3", "chergGpv": "Не входить"}])
+    assert src.houses("1", "2") == {"1": ("ternopil", ["3.2"]), "2": ("ternopil", ["3.1"]), "3": ("ternopil", [])}

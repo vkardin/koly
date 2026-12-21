@@ -29,7 +29,8 @@ from .match import _GIVEN, _TITLES, house_key, house_keys, match_streets
 
 log = logging.getLogger("koly.houses.bystreet")
 
-VERSION = 101  # raised when matching here improves: misses are then looked up again
+VERSION = 102  # raised when matching here improves: misses are then looked up again
+FOUND_SINCE = 101  # groups found by these versions still hold
 
 
 class Refused(Exception):
@@ -168,7 +169,9 @@ class Inneti:
                 seen[name][group] += 1
         out = {}
         for name, groups in seen.items():
-            good = [g for g, _ in groups.most_common() if re.fullmatch(r"\d{1,2}\.\d{1,2}", g)]
+            # "3.2", "3,2", "3/2": the operators write one group in several ways.
+            good = list(dict.fromkeys(f"{int(m[1])}.{int(m[2])}" for g, _ in groups.most_common()
+                                      if (m := re.fullmatch(r"\s*(\d{1,2})\s*[.,/-]\s*(\d{1,2})\s*", g))))
             out[name] = (self.region, good)
         return out
 
@@ -217,7 +220,7 @@ def collect(crawler, addresses, cache: dict, save, budget_s: float, max_age_days
 
     def fresh(key: str) -> bool:
         e = cache.get(key)
-        if not e or e.get("v") != VERSION:
+        if not e or (e.get("v") or 0) < (FOUND_SINCE if e.get("g") else VERSION):
             return False
         return e["t"] >= (stale_before if e.get("g") else miss_before)
 
@@ -357,7 +360,7 @@ def collect_prykarpattia(crawler, addresses, cache: dict, save, budget_s: float,
     for a in addresses:
         e = cache.get(a.key)
         size[a.city] += 1
-        if a.city and not (e and e.get("v") == VERSION and e["t"] >= (stale_before if e.get("g") else miss_before)):
+        if a.city and not (e and (e.get("v") or 0) >= (FOUND_SINCE if e.get("g") else VERSION) and e["t"] >= (stale_before if e.get("g") else miss_before)):
             streets[(a.city, a.street)].append(a)
     total = sum(map(len, streets.values()))
     stats: Counter = Counter()
