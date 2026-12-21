@@ -191,6 +191,12 @@ class Checked:
         today = today_kyiv(now).isoformat()
         checks: list[SourceCheck] = []
         for source, schedule, note in readings:
+            if note == "reuse" and previous is not None and main.days != previous.days:
+                # The hours have changed since that verdict (seen only now: the main source failed).
+                try:
+                    schedule, note = source.read(region_id), None
+                except Exception as error:
+                    schedule, note = None, f"{type(error).__name__}: {error}"[:200]
             if note == "reuse":
                 prev = last[source.id]
                 # Keep the earlier reading only while it still says something about today on.

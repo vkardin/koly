@@ -180,3 +180,30 @@ def test_mykolaiv_rota_is_possible_not_in_force():
     assert [(i.from_, i.to, i.type) for i in r.days[0].groups["1.1"]] == [("01:00", "01:30", "off")]
     assert [(i.from_, i.to) for i in r.possible[0].groups["1.1"]] == [("00:00", "02:00")]
     assert [d.date for d in r.possible] == ["2026-12-21", "2026-12-22"]
+
+
+def test_an_old_verdict_is_not_kept_for_new_hours(tmp_path):
+    import json
+
+    from common.publish import ProviderResult, publish
+    from common.timeutil import now_kyiv
+
+    old = sched(day(T, **{"1_1": [("08:00", "11:00")]}))
+    new = sched(day(T, **{"1_1": [("08:00", "12:00")]}))
+    reads = []
+
+    def svit(_):
+        reads.append(1)
+        return new
+
+    def region(first):
+        p = Checked(Fake(ProviderError("down")), [Source("m", "mirror", "M", "https://m", lambda r: first),
+                                                  Source("s", "mirror", "S", "https://s", svit, min_interval=timedelta(minutes=30))])
+        p.bind_site(tmp_path)
+        r = p.fetch()
+        publish(tmp_path, [ProviderResult("fake", "https://example.org", ["lviv"], r)], now_kyiv())
+        return json.loads((tmp_path / "v1/regions/lviv.json").read_text())["checks"]
+
+    assert region(old)[0]["result"] == "different"
+    assert region(old)[0]["result"] == "different" and len(reads) == 1  # same hours: not asked again
+    assert region(new)[0]["result"] == "same" and len(reads) == 2
