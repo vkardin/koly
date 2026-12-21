@@ -59,7 +59,7 @@ body[data-family="koly"] .hero h1{margin:0 0 20px;max-width:14ch}
 .day-label{font-size:13px;font-weight:600;color:var(--k-muted)}
 .bar{position:relative;height:26px;border-radius:8px;background:var(--k-amber);overflow:hidden}
 .bar.empty{background:repeating-linear-gradient(90deg,var(--k-card2) 0 6px,transparent 6px 10px)}
-.seg{position:absolute;top:0;bottom:0}
+.seg{position:absolute;top:0;bottom:0;border-radius:0!important}
 .seg.off{background:var(--k-off)}
 .seg.maybe{background:repeating-linear-gradient(135deg,#8a6a2b 0 5px,var(--k-off) 5px 10px)}
 .nowmark{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1px;background:var(--k-text);box-shadow:0 0 0 2px var(--k-card)}

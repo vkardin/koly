@@ -208,7 +208,7 @@
       ul.append(li);
     }
     document.querySelectorAll('#regions [data-region]').forEach(li => {
-      const r = index.regions.find(x => x.id === li.dataset.region); if (!r) return;
+      const r = index.regions.find(x => x.id === li.dataset.region) || {status: 'error'}; // listed on the page, not published: say so
       const s = li.querySelector('.rstatus'); s.dataset.status = r.status; s.textContent = T.st[r.status] || r.status;
     });
   }
