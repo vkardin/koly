@@ -167,16 +167,16 @@ def test_khmelnytskyi_numeric_dates():
     assert r.days[1].groups["1.1"][1].from_ == "20:00" and r.days[0].groups["1.2"][0].to == "24:00"
 
 
-def test_mykolaiv_possible_background():
+def test_mykolaiv_rota_is_possible_not_in_force():
     from providers.mykolaivoblenergo import parse
 
     series = [{"id": i + 1, "start": f"{i // 2:02d}:{i % 2 * 30:02d}:00"} for i in range(48)]
     queues = [{"id": 1, "name": "1.1"}]
     row = lambda slot, kind: {"time_series_id": slot, "outage_queue_id": 1, "type": kind}  # noqa: E731
-    every = [row(i + 1, "POSSIBLE_OUTAGE") for i in range(48)]
     day = lambda d, rows: {"from": f"2026-12-{d - 1}T22:00:00Z", "to": f"2026-12-{d}T21:59:00Z", "series": rows}  # noqa: E731
-    r = parse([day(21, [row(3, "OFF")] + every), day(22, every)], queues, series)
+    r = parse([day(21, [row(3, "OFF"), row(1, "POSSIBLE_OUTAGE"), row(2, "POSSIBLE_OUTAGE"), row(4, "POSSIBLE_OUTAGE")]),
+               day(22, [row(1, "POSSIBLE_OUTAGE")])], queues, series)
     assert [d.date for d in r.days] == ["2026-12-21"]
     assert [(i.from_, i.to, i.type) for i in r.days[0].groups["1.1"]] == [("01:00", "01:30", "off")]
-    r = parse([day(21, [row(3, "OFF"), row(4, "POSSIBLE_OUTAGE")])], queues, series)
-    assert [i.type for i in r.days[0].groups["1.1"]] == ["off", "maybe"]
+    assert [(i.from_, i.to) for i in r.possible[0].groups["1.1"]] == [("00:00", "02:00")]
+    assert [d.date for d in r.possible] == ["2026-12-21", "2026-12-22"]

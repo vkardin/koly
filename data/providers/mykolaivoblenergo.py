@@ -6,8 +6,8 @@
   "series": [{"time_series_id": 1, "outage_queue_id": 21, "type": "OFF", "updated_at": UTC}]}]
 Slot types follow the site legend: `OFF` a planned outage, `SURE_OFF` an outage
 confirmed for now ("Актуальне відключення"), `PROBABLY_OFF` a possible outage,
-`ENABLE` power on. `POSSIBLE_OUTAGE` (since December 2026) is laid under a whole day, all 48 slots of
-every queue, to say that the day may still change: such a day says nothing about hours by itself.
+`ENABLE` power on. `POSSIBLE_OUTAGE` (since December 2026) is the regular rota, four hours in six, of when a
+queue may be switched off if needed: published as `possible`, not as part of the schedule in force.
 """
 
 from __future__ import annotations
@@ -63,10 +63,11 @@ def parse(schedules: list, queues: list, series: list) -> RegionSchedule:
 
     days: dict[str, dict] = {}
     updated: list[datetime] = []
+    possible: list[DaySchedule] = []
     for schedule in schedules:
         day = _utc(schedule["from"]).astimezone(KYIV).date().isoformat()
         spans: dict[str, list[Span]] = {name: [] for name in names.values()}
-        background: dict[str, set[int]] = {name: set() for name in names.values()}
+        rota: dict[str, set[int]] = {name: set() for name in names.values()}
         for entry in schedule.get("series", []):
             name = names.get(entry["outage_queue_id"])
             if name is None:
@@ -74,7 +75,7 @@ def parse(schedules: list, queues: list, series: list) -> RegionSchedule:
             if entry["type"] in _POWER_ON:
                 continue
             if entry["type"] == "POSSIBLE_OUTAGE" and entry["time_series_id"] in slots:
-                background[name].add(slots[entry["time_series_id"]])
+                rota[name].add(slots[entry["time_series_id"]])
                 continue
             kind = _TYPES.get(entry["type"])
             if kind is None:
@@ -85,14 +86,13 @@ def parse(schedules: list, queues: list, series: list) -> RegionSchedule:
             spans[name].append((start, start + 30, kind))
             if entry.get("updated_at"):
                 updated.append(_utc(entry["updated_at"]))
-        marked = [s for s in background.values() if s]
-        if marked and all(len(s) == 48 for s in marked):
+        if any(rota.values()):
+            # Hours of the schedule in force replace the rota's own slots: its window is both together.
+            possible.append(DaySchedule(date=day, groups={
+                n: build_intervals([(s, s + 30, "maybe") for s in rota[n] | {start for start, _, _ in spans[n]}])
+                for n in sorted(spans, key=group_sort_key)}))
             if not any(spans.values()):
-                continue  # nothing but "may be off at any time": the day is not published yet
-        else:
-            for name, starts in background.items():
-                taken = {start for start, _, _ in spans[name]}
-                spans[name].extend((s, s + 30, "maybe") for s in sorted(starts - taken))
+                continue  # only the rota: the schedule of this day is not published yet
         try:
             groups = {n: build_intervals(s) for n, s in spans.items()}
         except ValueError as error:
@@ -105,4 +105,5 @@ def parse(schedules: list, queues: list, series: list) -> RegionSchedule:
         region_id="mykolaiv",
         updated_at=iso_kyiv(max(updated)) if updated else None,
         days=[DaySchedule(date=d, groups=days[d]) for d in sorted(days)],
+        possible=sorted(possible, key=lambda d: d.date),
     )
