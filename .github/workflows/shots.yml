@@ -1,0 +1,11 @@
+name: shots
+on: {push: {branches: [shots]}}
+permissions: {contents: write}
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q playwright; python3 .github/shots/live.py; cp -r out /tmp/o; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan so; git rm -rqf .; cp /tmp/o/*.png .; git add *.png; git commit -qm shots; git push -qf origin HEAD:refs/heads/shots-out
