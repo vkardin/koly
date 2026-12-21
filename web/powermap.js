@@ -810,6 +810,11 @@ export function createPowerMap(opts) {
           map.setPaintProperty(l.id, 'text-color', C.roadLabel);
           map.setPaintProperty(l.id, 'text-halo-color', C.halo);
         }
+        // Our own region names are on the map, and the basemap's town names are too faint over the regions.
+        if (l.type === 'symbol' && sl === 'place') {
+          if (/state|province|region/.test(l.id)) map.setLayoutProperty(l.id, 'visibility', 'none');
+          else { map.setPaintProperty(l.id, 'text-color', C.label); map.setPaintProperty(l.id, 'text-halo-color', C.halo); map.setPaintProperty(l.id, 'text-halo-width', 1.4); }
+        }
         // One name per label: the basemap prints the Latin and the local name together.
         if (l.type === 'symbol' && (sl === 'transportation_name' || sl === 'place' || sl === 'water_name' || sl === 'poi')) {
           map.setLayoutProperty(l.id, 'text-field', lang === 'en'
