@@ -86,6 +86,12 @@ def compare(main: RegionSchedule, other: RegionSchedule, today: str,
     differently, and a group one of them lacks is not a disagreement about hours.
     """
     if main.no_schedules != other.no_schedules:
+        # One says "schedules are not applied", the other lists a day without outages: the same thing,
+        # unless the one with a schedule has outages today.
+        listed = other if main.no_schedules else main
+        busy = any(any(d.groups.values()) for d in listed.days if d.date == today)
+        if not busy:
+            return "same", []
         return "different", [d for d in other.days if d.date >= today]
     mine = {d.date: d for d in main.days if d.date >= today}
     differing: list[DaySchedule] = []
@@ -138,13 +144,15 @@ class Checked:
     def bind_site(self, site: Path) -> None:
         self.site = site
 
-    def _read_all(self, region_id: str, now: datetime) -> list[tuple[Source, RegionSchedule | None, str | None]]:
+    def _read_all(self, region_id: str, now: datetime, main: RegionSchedule | None = None) -> list[tuple[Source, RegionSchedule | None, str | None]]:
         previous = _previous(self.site, region_id)
         last = {c.source: c for c in previous.checks} if previous else {}
+        # A verdict about hours that have changed since is no verdict: then every source is read again.
+        changed = main is not None and previous is not None and main.days != previous.days
         out: list[tuple[Source, RegionSchedule | None, str | None]] = []
         for source in self.sources:
             prev = last.get(source.id)
-            if (source.min_interval and prev is not None
+            if (source.min_interval and prev is not None and not changed
                     and now - datetime.fromisoformat(prev.checkedAt) < source.min_interval):
                 out.append((source, None, "reuse"))
                 continue
@@ -165,7 +173,7 @@ class Checked:
         except Exception as error:
             primary_error = error
             main = None
-        readings = self._read_all(region_id, now)
+        readings = self._read_all(region_id, now, main)
         if main is None:
             # The primary source failed or has nothing yet: publish the first other source that has data.
             for i, (source, schedule, _) in enumerate(readings):

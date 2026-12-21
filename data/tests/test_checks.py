@@ -128,3 +128,17 @@ def test_dtek_notice_and_possible_schedule():
     assert list(days[0].groups) == ["2.2"]
     assert [(i.from_, i.to, i.type) for i in days[0].groups["2.2"]] == [("00:00", "02:00", "off"), ("02:00", "02:30", "maybe")]
     assert list(_possible(payload, cek_groups, date(2026, 11, 26))[0].groups) == ["3.1"]
+
+
+def test_no_schedules_equals_a_day_without_outages():
+    quiet = sched(day(T, **{"1_1": []}), day(TOMORROW, **{"1_1": [("08:00", "10:00")]}))
+    assert compare(quiet, sched(day(T, **{"1_1": []}), no=True), T) == ("same", [])
+    busy = sched(day(T, **{"1_1": [("08:00", "10:00")]}))
+    assert compare(busy, sched(day(T, **{"1_1": []}), no=True), T)[0] == "different"
+
+
+def test_a_notice_about_the_site_is_not_about_the_power():
+    from providers._extras import _notice
+
+    assert _notice({"attention": {"text": "Ми проводимо технічні роботи, деякі сервіси тимчасово недоступні."}}) is None
+    assert _notice({"attention": {"text": "Діють аварійні відключення, графіки не застосовуються."}})

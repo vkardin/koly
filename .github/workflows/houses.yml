@@ -63,9 +63,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # One job per directory, each one request at a time. YASNO serves three of them: at most three
-        # requests a second to it in all, a small fraction of what its own app makes.
-        crawlers: ["yasno-kem", "yasno-dnem", "yasno-cek", "loe", "ternopil", "khmelnytskyi", "mykolaiv", "zhytomyr"]
+        # One job per directory, each one request at a time. The DTEK sites have a slower workflow of
+        # their own (houses-dtek); what YASNO, their older source, gave stays in the cache as a fallback.
+        crawlers: ["lviv", "ternopil-streets", "zakarpattia", "prykarpattia", "khmelnytskyi", "mykolaiv", "zhytomyr"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
@@ -104,35 +104,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
       - name: Save what was found
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          push="$RUNNER_TEMP/push"
-          for attempt in 1 2 3 4 5; do
-            rm -rf "$push"; git worktree prune
-            if git fetch -q --depth 1 origin houses-cache; then
-              git worktree add -q --detach "$push" FETCH_HEAD
-            else
-              git worktree add -q --orphan -b "houses-cache-$attempt" "$push"
-            fi
-            mkdir -p "$push/cache"
-            # Only this job's files: the other jobs push their own.
-            # A computer in Ukraine may have saved answers for the same directory meanwhile
-            # (tools/collect-addresses.ps1): merge, newest answer per address wins.
-            for c in ${{ matrix.crawlers }}; do
-              [ -f "cache-branch/cache/$c.json.gz" ] || continue
-              if [ -f "$push/cache/$c.json.gz" ]; then
-                (cd data && python -m houses.local --cache ../cache-branch/cache --crawler "$c" --merge "$push/cache/$c.json.gz")
-              fi
-              cp "cache-branch/cache/$c.json.gz" "$push/cache/"
-            done
-            git -C "$push" add cache
-            if git -C "$push" diff --cached --quiet; then exit 0; fi
-            git -C "$push" commit -q -m "houses: ${{ matrix.crawlers }}"
-            git -C "$push" push -q origin HEAD:refs/heads/houses-cache && exit 0
-            sleep $(( attempt * 7 ))
-          done
-          exit 1
+        if: always()
+        run: bash data/houses/save_cache.sh ${{ matrix.crawlers }}
 
   tiles:
     needs: [osm, crawl]

@@ -4,6 +4,7 @@
 
 const TEXT = {
   uk: {
+    allOn: 'Зараз відключень немає в жодній черзі області, тож світло за графіком є і тут.', allOff: 'Зараз без світла всі черги області, тож за графіком його немає і тут.', pickGroup: 'Яка черга в цього будинку?', pickHint: 'Черга є в рахунку за світло або на сайті обленерго. Оберіть її, і карта покаже графік саме для цього будинку.', pickMine: 'Чергу вибрали ви', pickChange: 'Змінити', pickShare: 'Додати для всіх', pickShared: 'Дякуємо! Перевіримо й додамо на карту.', emerg: 'Аварійні відключення: графік зараз не діє', noAddr: 'Будинок без адреси', nearLine: 'Адреси цього будинку на карті немає. Черга визначена за сусідніми будинками.', townLit: 'Світло є у {p}% будинків', townUnknown: 'черги будинків ще збираються', openTown: 'Показати будинки', houses: '{n} будинків', legendTowns: 'частка будинків зі світлом', groupGone: 'Черги {g} у графіку оператора немає: нумерація змінилася.', more: 'Ще {n}',
     collecting: 'Тут черги відомі ще не для всіх будинків ({p}%). Будинки без кольору — ті, чия черга поки невідома.',
     noMap: 'Карта не може відобразитися на цьому пристрої (немає WebGL).',
     possible: 'За тижневим графіком можливі відключення: {t}', notice: 'Повідомлення оператора',
@@ -67,6 +68,7 @@ const TEXT = {
     restOffOpen: 'коли повернеться, ще не опубліковано',
   },
   en: {
+    allOn: 'No group of this region is off right now, so by the schedule there is power here too.', allOff: 'Every group of this region is off right now, so by the schedule there is no power here either.', pickGroup: 'Which group is this building in?', pickHint: 'It is on your electricity bill or on the operator\'s site. Pick it and the map shows the schedule of this very building.', pickMine: 'Group picked by you', pickChange: 'Change', pickShare: 'Add for everyone', pickShared: 'Thank you! We will check it and add it to the map.', emerg: 'Emergency outages: the schedule does not apply now', noAddr: 'Building without an address', nearLine: 'The map has no address for this building. Its group is taken from the buildings around it.', townLit: 'Power in {p}% of buildings', townUnknown: 'groups are still being collected', openTown: 'Show the buildings', houses: '{n} buildings', legendTowns: 'share of buildings with power', groupGone: 'Group {g} is not in the operator\'s schedule: the groups were renumbered.', more: '{n} more',
     collecting: 'Groups are not known for every building here yet ({p}%). Buildings without colour are the ones whose group is still unknown.',
     noMap: 'The map cannot be shown on this device (no WebGL).',
     possible: 'Possible outages by the weekly schedule: {t}', notice: 'Operator notice',
@@ -130,6 +132,7 @@ const TEXT = {
     restOffOpen: 'the return time is not published yet',
   },
   ru: {
+    allOn: 'Сейчас отключений нет ни в одной очереди области, поэтому по графику свет есть и здесь.', allOff: 'Сейчас без света все очереди области, поэтому по графику его нет и здесь.', pickGroup: 'Какая очередь у этого дома?', pickHint: 'Очередь есть в счёте за свет или на сайте облэнерго. Выберите её, и карта покажет график именно для этого дома.', pickMine: 'Очередь выбрали вы', pickChange: 'Изменить', pickShare: 'Добавить для всех', pickShared: 'Спасибо! Проверим и добавим на карту.', emerg: 'Аварийные отключения: график сейчас не действует', noAddr: 'Дом без адреса', nearLine: 'Адреса этого дома на карте нет. Очередь определена по соседним домам.', townLit: 'Свет есть в {p}% домов', townUnknown: 'очереди домов ещё собираются', openTown: 'Показать дома', houses: '{n} домов', legendTowns: 'доля домов со светом', groupGone: 'Очереди {g} в графике оператора нет: нумерация изменилась.', more: 'Ещё {n}',
     collecting: 'Здесь очереди известны ещё не для всех домов ({p}%). Дома без цвета — те, чья очередь пока неизвестна.',
     noMap: 'Карта не может отобразиться на этом устройстве (нет WebGL).',
     possible: 'По недельному графику возможны отключения: {t}', notice: 'Сообщение оператора',
@@ -223,7 +226,7 @@ const NAMES = {
 };
 
 // Regions whose operator publishes no schedule anyone can read (checked 2026-11-16, see data/SOURCES.md).
-const NO_SOURCE = new Set(['vinnytsia', 'donetsk', 'kherson']);
+const NO_SOURCE = new Set(['donetsk', 'kherson']);
 
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
 const pad = (n) => String(n).padStart(2, '0');
@@ -262,6 +265,69 @@ export function groupState(intervals, minute) {
 }
 
 /**
+ * State of some groups by a region's file: 'on' | 'off' | 'maybe', 'nosched' when there is no schedule
+ * for that day, 'gone' when the schedule has none of these groups (the operator renumbered them), 'emerg'
+ * when emergency outages replaced the schedule. A group that is not listed is never "power on".
+ */
+export function scheduleState(file, groups, now) {
+  if (!file) return 'nosched';
+  if (file.status === 'no_schedules') return file.emergency && file.emergency.active ? 'emerg' : 'on';
+  const day = (file.days || []).find((d) => d.date === now.date);
+  if (!day) return 'nosched';
+  const known = groups.filter((g) => Array.isArray(day.groups[g]));
+  if (!known.length) return 'gone';
+  let worst = 'on';
+  for (const g of known) {
+    const v = stateAt(day.groups[g], now.minute);
+    if (v === 'off') return 'off';
+    if (v === 'maybe') worst = 'maybe';
+  }
+  return worst;
+}
+
+/** The one state every group of these region files has now ('on' or 'off'), or null when they differ. */
+export function commonState(files, now) {
+  let all = null;
+  for (const f of files) {
+    if (!f || f.status === 'stale') return null;
+    const day = (f.days || []).find((d) => d.date === now.date);
+    if (!day) return null;
+    for (const g of Object.keys(day.groups)) {
+      const v = scheduleState(f, [g], now);
+      if (v !== 'on' && v !== 'off') return null;
+      if (all && v !== all) return null;
+      all = v;
+    }
+  }
+  return all;
+}
+
+// ---- search: Ukrainian or Russian spelling, a typo or two ----
+const FOLD = { і: 'и', ї: 'и', ы: 'и', й: 'и', є: 'е', э: 'е', ё: 'е', ґ: 'г', ъ: '', ь: '', "'": '', '’': '', ʼ: '', '`': '' };
+export const foldWord = (w) => w.toLowerCase().replace(/[іїыйєэёґъь'’ʼ`]/g, (c) => FOLD[c]).replace(/(.)\1/g, '$1');
+const ALIAS = { рог: 'риг', 'николаев': 'миколаив', 'киев': 'киив', 'львов': 'лвив', 'харьков': 'харкив', 'чернигов': 'чернигив', 'винница': 'виниця', 'ровно': 'ривне', 'каменское': 'камянске', 'никополь': 'никопол', 'днепр': 'днипро', 'запорожье': 'запорижя', 'черкассы': 'черкаси', 'черновцы': 'черновци', 'ужгород': 'ужгород' };
+const ALIASES = new Map(Object.entries(ALIAS).map(([k, v]) => [foldWord(k), foldWord(v)]));
+/** Are the two words within one edit (two for long words)? */
+export function near(a, b) {
+  if (a === b || (a.length >= 3 && b.startsWith(a))) return true;
+  const max = a.length >= 8 ? 2 : a.length >= 5 ? 1 : 0;
+  if (!max || Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    let low = i;
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      low = Math.min(low, row[j]);
+    }
+    if (low > max) return false;
+    prev = row;
+  }
+  return prev[b.length] <= max;
+}
+export const queryWord = (w) => { const f = foldWord(w); return ALIASES.get(f) || f; };
+
+/**
  * Summary of one region right now.
  * kind: 'occupied' | 'nodata' | 'notoday' | 'live'
  */
@@ -270,17 +336,20 @@ export function regionSummary(entry, file, now) {
   const day = (file.days || []).find((d) => d.date === now.date);
   const groups = entry.groups && entry.groups.length ? entry.groups : Object.keys(day ? day.groups : {});
   const base = { status: file.status || entry.status, emergency: !!(file.emergency && file.emergency.active), updatedAt: file.updatedAt || entry.updatedAt, sourceUrl: file.sourceUrl };
+  if (base.emergency && file.status === 'no_schedules') return { ...base, kind: 'emergency' };
   if (file.status === 'no_schedules' || entry.status === 'no_schedules') {
     return { ...base, kind: 'live', share: 1, on: groups.length, off: 0, maybe: 0, total: groups.length, groups: groups.map((g) => ({ id: g, state: 'on', next: null })) };
   }
   if (!day) return { ...base, kind: 'notoday' };
   const after = (file.days || []).find((d) => d.date === addDays(now.date, 1));
-  const list = groups.map((g) => {
+  // Only the groups this day has: one that is missing is not "power on".
+  const list = groups.filter((g) => !Object.keys(day.groups).length || g in day.groups).map((g) => {
     const s = groupState(day.groups[g], now.minute);
     if (s.next != null && s.next < 1440) return { id: g, ...s };
     // The state lasts to midnight: look on into tomorrow, and promise nothing that is not published.
     if (!after) return { id: g, state: s.state, next: null };
     const first = groupState(after.groups[g], 0);
+    if (!(g in after.groups)) return { id: g, state: s.state, next: null };
     if (first.state !== s.state) return { id: g, state: s.state, next: 1440 };
     return { id: g, state: s.state, next: first.next == null || first.next >= 1440 ? null : 1440 + first.next };
   });
@@ -611,6 +680,8 @@ export function createPowerMap(opts) {
   if (map) {
     map.touchZoomRotate.disableRotation();
     map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
+    const zoomCtl = mapEl.querySelector('.maplibregl-ctrl-zoom-in');
+    if (zoomCtl) zoomCtl.parentElement.classList.add('pm-zoom');
     if (housesBase) {
       // "Where am I": our own button, so the fallback to the home region works everywhere.
       const ctl = {
@@ -681,6 +752,7 @@ export function createPowerMap(opts) {
       // The credit starts as its small button in the app layout; opened over the legend it hid both.
       if (full) { const credit = mapEl.querySelector('.maplibregl-ctrl-attrib'); if (credit) { credit.classList.remove('maplibregl-compact-show'); credit.removeAttribute('open'); } }
       setupLayers(); ready = true; paint(); refreshHouses();
+      if (housesBase) loadIndex().then(paintTowns);
       // Open where the map was left last time; the first time, where the user is (apps only).
       let last = null;
       try { last = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); } catch { /* no storage */ }
@@ -698,6 +770,7 @@ export function createPowerMap(opts) {
     });
     map.on('moveend', () => { refreshHouses(); updateLegend(); if (!houses.active()) cov.hidden = true; });
     map.on('zoom', updateLegend);
+    map.on('idle', () => { const v = blockView(); if (v !== blockSig) { blockSig = v; findBlocks(); } });
     map.on('click', onClick);
     map.on('mousemove', onHover);
     map.on('mouseout', () => { tip.hidden = true; });
@@ -711,6 +784,16 @@ export function createPowerMap(opts) {
     g.strokeStyle = theme === 'dark' ? '#3d4459' : '#b4bbcb'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(0, 8); g.lineTo(8, 0); g.moveTo(-2, 2); g.lineTo(2, -2); g.moveTo(6, 10); g.lineTo(10, 6); g.stroke();
     return g.getImageData(0, 0, 8, 8);
+  }
+
+  // A filled circle as a distance field, so one image takes any colour and size.
+  function disc() {
+    const n = 64, data = new Uint8Array(n * n * 4);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const d = 24 - Math.hypot(x - n / 2 + 0.5, y - n / 2 + 0.5);
+      data[(y * n + x) * 4 + 3] = Math.max(0, Math.min(255, 192 + d * 24));
+    }
+    return { width: n, height: n, data };
   }
 
   // The stock dark basemap keeps streets and their names very faint; at street level that leaves
@@ -749,6 +832,7 @@ export function createPowerMap(opts) {
     const lastBase = styled.reduce((n, l, i) => (l.type === 'symbol' ? n : i), -1);
     const overBase = (styled.slice(lastBase + 1).find((l) => l.type === 'symbol') || {}).id;
     map.addImage('pm-hatch', hatch(), { pixelRatio: 1 });
+    map.addImage('pm-town', disc(), { sdf: true });
     tuneBasemap();
     // The basemap style names a few icons its sprite does not have; an empty one keeps the console quiet.
     map.on('styleimagemissing', (e) => {
@@ -774,8 +858,13 @@ export function createPowerMap(opts) {
         'line-opacity': 0.9,
       },
     }, before);
-    map.addSource('houses', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     const houseColor = houseColorExpr(colors());
+    map.addSource('blocks', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({
+      id: 'blocks', type: 'fill', source: 'blocks', minzoom: SHAPES_FROM,
+      paint: { 'fill-color': houseColor, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], SHAPES_FROM, 0.3, 16, 0.5] },
+    }, overBase);
+    map.addSource('houses', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({
       id: 'houses-fill', type: 'fill', source: 'houses', minzoom: SHAPES_FROM - 0.5,
       filter: ['==', ['geometry-type'], 'Polygon'],
@@ -849,6 +938,20 @@ export function createPowerMap(opts) {
         'circle-radius': ['interpolate', ['exponential', 1.6], ['zoom'], 11, 6, 16, 10, 18, 16],
       },
     });
+    map.addSource('towns', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    const size = (k) => ['interpolate', ['linear'], ['sqrt', ['get', 'n']], 10, 14 * k, 60, 17 * k, 160, 23 * k];
+    map.addLayer({
+      id: 'towns', type: 'symbol', source: 'towns', minzoom: 6.6, maxzoom: HOUSES_FROM - 0.5,
+      layout: {
+        'icon-image': 'pm-town', 'icon-size': ['interpolate', ['linear'], ['zoom'], 6.6, size(0.034), 10, size(0.048)],
+        'icon-allow-overlap': false, 'icon-padding': 3, 'symbol-sort-key': ['get', 'rank'],
+        'text-field': ['get', 'text'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 6.6, 9.5, 10, 12], 'text-optional': true, 'text-allow-overlap': false,
+      },
+      paint: {
+        'icon-color': ['get', 'color'], 'icon-halo-color': C.halo, 'icon-halo-width': 1.5,
+        'text-color': ['case', ['==', ['get', 'dark'], 1], '#1d1400', '#f4f6fb'],
+      },
+    });
     map.addSource('labels', { type: 'geojson', data: regionsGeo.labels });
     map.addLayer({
       id: 'region-labels', type: 'symbol', source: 'labels', maxzoom: 9,
@@ -895,7 +998,35 @@ export function createPowerMap(opts) {
     const xs = new Float64Array(n), ys = new Float64Array(n);
     let x = 0, y = 0;
     for (let i = 0; i < n; i++) { x += t.x[i]; y += t.y[i]; xs[i] = ox + x / q; ys[i] = oy + y / q; }
-    return { ...t, xs, ys, est: new Set(t.e || []), key: t.tile[0] + '_' + t.tile[1], used: Date.now() };
+    const u = { ...t, xs, ys, est: new Set(t.e || []), key: t.tile[0] + '_' + t.tile[1], used: Date.now(), mine: new Map() };
+    applyMine(u);
+    return u;
+  }
+  const homeRegion = (t, i) => (t.in && t.in.length ? t.in[t.ri ? t.ri[i] : 0] : null);
+
+  // ---- groups people picked themselves for buildings the directories do not know ----
+  const MINE_KEY = 'koly-map-groups';
+  let mine = {};
+  try { mine = JSON.parse(localStorage.getItem(MINE_KEY) || '{}') || {}; } catch { /* no storage here */ }
+  const spot = (lon, lat) => lon.toFixed(5) + ',' + lat.toFixed(5);
+  function applyMine(t) {
+    t.mine = new Map();
+    const want = Object.keys(mine);
+    if (!want.length) return;
+    const size = hIndex.tileSize;
+    for (const k of want) {
+      const [lon, lat] = k.split(',').map(Number), p = toUnits(lon, lat);
+      if (Math.floor(p.x / size) !== t.tile[0] || Math.floor(p.y / size) !== t.tile[1]) continue;
+      for (let i = 0; i < t.xs.length; i++) if (Math.abs(t.xs[i] - p.x) < 0.002 && Math.abs(t.ys[i] - p.y) < 0.002) { t.mine.set(i, mine[k]); break; }
+    }
+  }
+  function setMine(hs, region, group) {
+    const k = spot(hs.lon, hs.lat);
+    if (group) mine[k] = [region, group]; else delete mine[k];
+    try { localStorage.setItem(MINE_KEY, JSON.stringify(mine)); } catch { /* kept until the page closes */ }
+    for (const t of tiles.values()) if (!(t instanceof Promise)) applyMine(t);
+    drawnSig = '';
+    recolorHouses();
   }
   async function loadTile(key) {
     let t = tiles.get(key);
@@ -932,32 +1063,33 @@ export function createPowerMap(opts) {
     const gi = t.g[i];
     const set = gi >= 0 ? t.groups[gi] : null;
     const [lon, lat] = toLonLat(t.xs[i], t.ys[i]);
+    const own = t.mine && t.mine.get(i);
+    if (own) return { x: t.xs[i], y: t.ys[i], lon, lat, city: t.cities[t.c[i]], street: t.streets[t.s[i]], number: t.n[i],
+      region: own[0], groups: [own[1]], est: false, mine: true, home: homeRegion(t, i) };
     return { x: t.xs[i], y: t.ys[i], lon, lat, city: t.cities[t.c[i]], street: t.streets[t.s[i]], number: t.n[i],
-      region: set ? t.regions[set[0]] : null, groups: set ? set.slice(1) : [], est: !!(t.est && t.est.has(i)) };
+      region: set ? t.regions[set[0]] : null, groups: set ? set.slice(1) : [], est: !!(t.est && t.est.has(i)), home: homeRegion(t, i) };
   }
   // State of each group at the moment on the map.
-  // Combined state of several groups at a minute of a day (off wins, then maybe).
-  function combined(day, groups, minute) {
-    let worst = 'on';
-    for (const g of groups) {
-      const v = stateAt(day.groups[g], minute);
-      if (v === 'off') return 'off';
-      if (v === 'maybe') worst = 'maybe';
+  const combined = (day, groups, minute) => scheduleState({ days: [day] }, groups, { date: day.date, minute });
+  // What every group of a region has in common at this moment ("nobody is off"), by region.
+  let common = new Map();
+  function commonOf(region, now) {
+    if (!region) return null;
+    if (!common.has(region)) {
+      const parts = ((index && index.regions) || []).filter((e) => e.area === region).map((e) => files[e.id]);
+      common.set(region, files[region] ? commonState([files[region], ...parts], now) : null);
     }
-    return worst;
+    return common.get(region);
   }
-  function stateOf(t, gi, now) {
-    if (gi < 0) return 'unknown';
-    const [ri, ...groups] = t.groups[gi];
+  function groupsState(region, groups, now) {
     // The group is known, its schedule for this day is not: "no schedule", never "group unknown".
-    const f = files[t.regions[ri]];
-    if (!f) return 'nosched';
-    if (f.status === 'no_schedules') return 'on';
+    const f = files[region];
+    const st = scheduleState(f, groups, now);
+    if (st === 'gone' || st === 'emerg') return 'nosched';
+    if (f && f.status === 'no_schedules') return st;
+    if (!look.soon || (st !== 'on' && st !== 'off')) return st;
     const days = f.days || [];
     const day = days.find((d) => d.date === now.date);
-    if (!day) return 'nosched';
-    const st = combined(day, groups, now.minute);
-    if (!look.soon || (st !== 'on' && st !== 'off')) return st;
     // "Soon": the state flips within the chosen minutes (into tomorrow when it is near midnight).
     const until = now.minute + look.soon;
     const edges = groups.flatMap((g) => (day.groups[g] || []).flatMap((i) => [toMin(i.from), toMin(i.to)])).filter((m) => m > now.minute && m <= until);
@@ -967,8 +1099,7 @@ export function createPowerMap(opts) {
       if (st === 'off' && next === 'on') return 'soonOn';
     }
     if (until > 1440) {
-      const i = days.indexOf(day);
-      const tomorrow = days[i + 1];
+      const tomorrow = days[days.indexOf(day) + 1];
       if (tomorrow) {
         const first = combined(tomorrow, groups, 0);
         const later = combined(tomorrow, groups, Math.min(1439, until - 1440));
@@ -978,8 +1109,14 @@ export function createPowerMap(opts) {
     }
     return st;
   }
+  function stateOf(t, gi, now, i) {
+    const own = t.mine.get(i);
+    if (own) return groupsState(own[0], [own[1]], now);
+    if (gi < 0) return commonOf(homeRegion(t, i), now) || 'unknown';
+    const [ri, ...groups] = t.groups[gi];
+    return groupsState(t.regions[ri], groups, now);
+  }
   let shown = [];
-  const warned = new Set(); // tiles whose "still collecting" note was already shown
   function buildFeatures() {
     const now = viewNow();
     const shapes = map.getZoom() >= SHAPES_FROM - 0.5;
@@ -990,8 +1127,9 @@ export function createPowerMap(opts) {
       const cache = new Map();
       for (let i = 0; i < t.xs.length; i++) {
         const gi = t.g[i];
-        let s = cache.get(gi);
-        if (s === undefined) { s = stateOf(t, gi, now); cache.set(gi, s); }
+        const own = t.mine.has(i), ck = own ? 'm' + i : gi < 0 && t.ri ? 'r' + t.ri[i] : gi;
+        let s = cache.get(ck);
+        if (s === undefined) { s = stateOf(t, gi, now, i); cache.set(ck, s); }
         // Zoomed out, a dot for every unknown building is only noise: those wait for street level.
         if (!shapes && s === 'unknown') continue;
         const p = shapes && t.p ? t.p[i] : 0;
@@ -1012,9 +1150,102 @@ export function createPowerMap(opts) {
     if ([...seen].join() !== [...seenStates].join()) { seenStates = seen; paintLegend(); }
     return { type: 'FeatureCollection', features: feats };
   }
+  // Redrawing a town is the map's most expensive step: skip it while no group on screen changed.
+  let drawnSig = '';
   function recolorHouses() {
-    if (ready && map.getSource('houses')) map.getSource('houses').setData(buildFeatures());
+    if (!ready || !map.getSource('houses')) return;
+    common = new Map();
+    const now = viewNow();
+    const sig = shown.map((t) => t.key + ':' + t.groups.map(([ri, ...gs]) => groupsState(t.regions[ri], gs, now)).join()
+      + (t.in || []).map((x) => commonOf(x, now) || '-').join('') + [...t.mine].map(([i, m]) => i + m.join() + groupsState(m[0], [m[1]], now)).join()).join('|')
+      + (map.getZoom() >= SHAPES_FROM - 0.5 ? 's' : 'p');
+    if (sig === drawnSig) return;
+    drawnSig = sig;
+    map.getSource('houses').setData(buildFeatures());
+    fillBlocks();
   }
+
+  let blockSig = '';
+  const blockView = () => { const c = map.getCenter(); return [c.lng.toFixed(4), c.lat.toFixed(4), map.getZoom().toFixed(1), shown.map((t) => t.key).join()].join(); };
+  // ---- buildings without an address: the basemap has their shapes, their neighbours have the group ----
+  // Done on the device from what is already loaded, so it costs no data. Only when every known building
+  // around agrees: the same rule, with the same accuracy, as for addresses missing from the directories.
+  const NEAR = 130 / 1357, NEAR_MIN = 3;
+  let blocks = [];
+  function findBlocks() {
+    if (!ready || !map.getSource('blocks')) return;
+    if (map.getZoom() < SHAPES_FROM + 0.3 || !shown.length) { if (blocks.length) { blocks = []; fillBlocks(); } return; }
+    const src = Object.entries(map.getStyle().sources || {}).find(([, v]) => v.type === 'vector');
+    if (!src) return;
+    const grid = new Map(), cell = (x, y) => Math.floor(x / NEAR) + ',' + Math.floor(y / NEAR);
+    for (const t of shown) for (let i = 0; i < t.xs.length; i++) {
+      const k = cell(t.xs[i], t.ys[i]);
+      if (!grid.has(k)) grid.set(k, []);
+      grid.get(k).push([t.xs[i], t.ys[i], t, t.g[i], i]);
+    }
+    const out = [], seen = new Set();
+    for (const f of map.querySourceFeatures(src[0], { sourceLayer: 'building' })) {
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+      for (const poly of polys) {
+        const ring = poly[0];
+        const id = ring[0][0].toFixed(5) + ring[0][1].toFixed(5) + ring.length;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        let w = 180, so = 90, e = -180, n = -90;
+        for (const [x, y] of ring) { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); }
+        const c = toUnits((w + e) / 2, (so + n) / 2), a = toUnits(w, n), z = toUnits(e, so);
+        const votes = new Map();
+        let count = 0, taken = false, home = null;
+        const gx = Math.floor(c.x / NEAR), gy = Math.floor(c.y / NEAR);
+        for (let dx = -1; dx <= 1 && !taken; dx++) for (let dy = -1; dy <= 1 && !taken; dy++) for (const p of grid.get((gx + dx) + ',' + (gy + dy)) || []) {
+          if (p[0] >= a.x && p[0] <= z.x && p[1] >= a.y && p[1] <= z.y) { taken = true; break; } // an addressed building stands here
+          if (Math.hypot(p[0] - c.x, p[1] - c.y) > NEAR) continue;
+          home = home || homeRegion(p[2], p[4]);
+          if (p[3] < 0) continue;
+          count++;
+          const [ri, ...gs] = p[2].groups[p[3]];
+          votes.set(p[2].regions[ri] + '|' + gs.join('|'), true);
+        }
+        if (taken) continue;
+        const [region, ...groups] = count >= NEAR_MIN && votes.size === 1 ? [...votes.keys()][0].split('|') : [null];
+        if (!region && !home) continue;
+        out.push({ poly, region, groups, home, lon: (w + e) / 2, lat: (so + n) / 2, x: c.x, y: c.y });
+        if (out.length >= 6000) break;
+      }
+    }
+    blocks = out;
+    fillBlocks();
+  }
+  function fillBlocks() {
+    if (!ready || !map.getSource('blocks')) return;
+    const now = viewNow();
+    map.getSource('blocks').setData({ type: 'FeatureCollection', features: blocks.map((b, i) => ({
+      type: 'Feature', geometry: { type: 'Polygon', coordinates: b.poly },
+      properties: { b: i, s: b.region ? groupsState(b.region, b.groups, now) : commonOf(b.home, now) || 'unknown' } })).filter((f) => f.properties.s !== 'unknown') });
+  }
+
+  // ---- towns, for the zooms between regions and buildings ----
+  let townList = [];
+  function paintTowns() {
+    if (!ready || !map.getSource('towns')) return;
+    const now = viewNow();
+    townList = ((hIndex && hIndex.towns) || []).map(([name, region, lon, lat, n, by]) => {
+      let on = 0, all = 0;
+      for (const [r, groups] of Object.entries(by)) for (const [g, k] of Object.entries(groups)) {
+        const st = scheduleState(files[r], [g], now);
+        if (st === 'on' || st === 'off' || st === 'maybe') { all += k; on += st === 'on' ? k : st === 'maybe' ? k / 2 : 0; }
+      }
+      const same = commonOf(region, now);
+      // A share counted on a handful of buildings says nothing about the town.
+      const share = same ? (same === 'on' ? 1 : 0) : all >= Math.max(20, n * 0.15) ? on / all : null;
+      return { name, region, lon, lat, n, share };
+    });
+    map.getSource('towns').setData({ type: 'FeatureCollection', features: townList.map((t, i) => (t.share == null ? null : {
+      type: 'Feature', geometry: { type: 'Point', coordinates: [t.lon, t.lat] },
+      properties: { i, n: t.n, rank: i, color: shareColor(t.share), dark: t.share >= 0.6 ? 1 : 0,
+        text: Math.round(t.share * 100) + '%' } })).filter(Boolean) });
+  }
+
   let refreshSeq = 0;
   async function refreshHouses() {
     if (!ready || !housesBase) return;
@@ -1037,14 +1268,6 @@ export function createPowerMap(opts) {
     shown = loaded;
     recolorHouses();
     showCoverage();
-    // Say so when most buildings in view have no group yet, instead of leaving a grey map unexplained.
-    let total = 0, known = 0;
-    for (const t of shown) { total += t.g.length; for (const g of t.g) if (g >= 0) known++; }
-    const fresh = shown.some((t) => !warned.has(t.key));
-    if (total > 200 && known / total < 0.6 && fresh) {
-      for (const t of shown) warned.add(t.key);
-      flash(fill(T.collecting, { p: Math.round((known / total) * 100) }), 7000);
-    }
   }
   // How much of the town in the middle of the view has a known group (from the published index).
   function showCoverage() {
@@ -1118,15 +1341,28 @@ export function createPowerMap(opts) {
         if (t && !(t instanceof Promise)) { selectHouse(houseAt(t, best.properties.i)); return; }
       }
     }
+    if (houses.active()) {
+      const f = map.queryRenderedFeatures(e.point, { layers: ['blocks'] })[0], b = f && blocks[f.properties.b];
+      if (b) { selectHouse({ x: b.x, y: b.y, lon: b.lon, lat: b.lat, city: '', street: '', number: '', region: b.region, groups: b.region ? b.groups : [], est: false, plain: true, home: b.home }); return; }
+    } else {
+      const f = map.queryRenderedFeatures(e.point, { layers: ['towns'] })[0], t = f && townList[f.properties.i];
+      if (t) { openTown(t); return; }
+    }
     const id = regionAt(e.point);
     if (id) select(id, !houses.active() && map.getZoom() < 7);
   }
+  function openTown(t) {
+    if (house || selected) select(null);
+    moved = true;
+    map.flyTo({ center: [t.lon, t.lat], zoom: t.n > 5000 ? 13 : 14, duration: reduceMotion() ? 0 : 900 });
+  }
   function onHover(e) {
-    if (map.getZoom() >= 9 || (e.originalEvent && e.originalEvent.pointerType && e.originalEvent.pointerType !== 'mouse')) { tip.hidden = true; return; }
-    const id = regionAt(e.point);
+    if (map.getZoom() >= HOUSES_FROM - 0.5 || (e.originalEvent && e.originalEvent.pointerType && e.originalEvent.pointerType !== 'mouse')) { tip.hidden = true; return; }
+    const tf = map.queryRenderedFeatures(e.point, { layers: ['towns'] })[0], town = tf && townList[tf.properties.i];
+    const id = town ? town.region : regionAt(e.point);
     if (!id) { tip.hidden = true; map.getCanvas().style.cursor = ''; return; }
     map.getCanvas().style.cursor = 'pointer';
-    tip.replaceChildren(h('strong', null, nameOf(id)), h('span', null, statusLine(id)));
+    tip.replaceChildren(h('strong', null, town ? town.name : nameOf(id)), h('span', null, town ? (town.share == null ? T.townUnknown : fill(T.townLit, { p: Math.round(town.share * 100) })) : statusLine(id)));
     tip.hidden = false;
     tip.style.left = Math.max(12, Math.min(stage.clientWidth - 12, e.point.x)) + 'px';
     tip.style.top = e.point.y + 'px';
@@ -1206,7 +1442,7 @@ export function createPowerMap(opts) {
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
         .then((j) => {
           streetIndex = j.items.map(([ri, city, street, keys]) => ({
-            region: j.regions[ri], city, street, keys, hay: words(street + ' ' + city).join(' '),
+            region: j.regions[ri], city, street, keys, sw: words(street).map(foldWord), cw: words(city).map(foldWord),
           }));
         })
         .catch(() => { streetLoading = null; });
@@ -1217,21 +1453,51 @@ export function createPowerMap(opts) {
     const m = q.trim().match(/^(.*?)[\s,]+(\d+[\p{L}\d/\-]*)$/u);
     return m ? { name: m[1], number: m[2] } : { name: q.trim(), number: '' };
   }
+  // Every word must be in the street or its town. Exact words beat typos, streets near the middle of
+  // the map beat the rest, then bigger streets (the index is sorted by size).
+  function findStreets(ws) {
+    const middle = map ? (() => { const c = map.getCenter(), u = toUnits(c.lng, c.lat); return [Math.floor(u.x / 8), Math.floor(u.y / 8)]; })() : null;
+    const close = (s) => middle && map.getZoom() > 8 && s.keys.some((k) => { const [x, y] = k.split('_').map(Number); return Math.abs(x - middle[0]) <= 2 && Math.abs(y - middle[1]) <= 2; });
+    const scored = [];
+    for (const typo of [false, true]) {
+      const fits = typo ? near : (w, x) => x.startsWith(w) || (w.length >= 4 && x.includes(w));
+      for (const s of streetIndex || []) {
+        let inStreet = 0;
+        const ok = ws.every((w) => { if (s.sw.some((x) => fits(w, x))) { inStreet++; return true; } return s.cw.some((x) => fits(w, x)); });
+        if (!ok || !inStreet) continue;
+        scored.push([(close(s) ? 4 : 0) + (ws.every((w) => s.sw.includes(w) || s.cw.includes(w)) ? 2 : 0) + (s.sw.length === inStreet ? 1 : 0), s]);
+      }
+      if (scored.length) break;
+    }
+    return scored.sort((a, b) => b[0] - a[0]).slice(0, 8).map((x) => x[1]);
+  }
   let searchSeq = 0;
   async function runSearch() {
     const seq = ++searchSeq;
     const q = parseQuery(input.value);
     const ws = words(q.name);
     if (!ws.length || ws.join('').length < 3) { results.hidden = true; return; }
+    loadIndex();
     if (!streetIndex) {
       results.replaceChildren(h('li', 'pm-res-note', T.searchLoading));
       results.hidden = false;
       await loadStreets();
       if (seq !== searchSeq) return;
     }
-    const found = (streetIndex || []).filter((s) => ws.every((w) => s.hay.includes(w))).slice(0, 8);
+    const found = findStreets(ws.map(queryWord));
+    const towns = q.number ? [] : ((hIndex && hIndex.towns) || []).filter((t) => { const tw = words(t[0]).map(foldWord); return ws.length <= tw.length && ws.map(queryWord).every((w) => tw.some((x) => near(w, x))); }).slice(0, 3);
     results.replaceChildren();
-    if (!found.length) results.append(h('li', 'pm-res-note', T.searchNone));
+    for (const t of towns) {
+      const li = h('li', 'pm-res pm-res-town');
+      li.setAttribute('role', 'option');
+      li.tabIndex = 0;
+      li.append(h('b', null, t[0]), h('span', null, nameOf(t[1]) + ' · ' + fill(T.houses, { n: t[4].toLocaleString(lang) })));
+      const go = () => { results.hidden = true; input.blur(); openTown({ lon: t[2], lat: t[3], n: t[4] }); };
+      li.addEventListener('click', go);
+      li.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+      results.append(li);
+    }
+    if (!found.length && !towns.length) results.append(h('li', 'pm-res-note', T.searchNone));
     for (const s of found) {
       const li = h('li', 'pm-res');
       li.setAttribute('role', 'option');
@@ -1328,6 +1594,7 @@ export function createPowerMap(opts) {
     if (occupied.has(id)) return T.occupied;
     const s = summaries[id];
     if (!s || s.kind === 'nodata') return NO_SOURCE.has(id) ? T.noSource : T.noData;
+    if (s.kind === 'emergency') return T.emerg;
     if (s.kind === 'notoday') return noDay();
     if (!s.off && !s.maybe) return at ? T.offWhenNone : T.noOutages;
     return fill(T.groupsOn, { on: s.on, total: s.total }) + (s.maybe ? ' · ' + fill(T.groupsMaybe, { n: s.maybe }) : '');
@@ -1392,19 +1659,9 @@ export function createPowerMap(opts) {
   // ---- a house's schedule over time (today and tomorrow, as published) ----
   const DAY_MS = 86400000;
   function houseStateAt(hs, when) {
-    const f = files[hs.region];
-    if (!f || !hs.groups || !hs.groups.length) return 'unknown';
-    if (f.status === 'no_schedules') return 'on';
-    const k = kyivNow(when);
-    const day = (f.days || []).find((d) => d.date === k.date);
-    if (!day) return 'unknown';
-    let worst = 'on';
-    for (const g of hs.groups) {
-      const v = stateAt(day.groups[g], k.minute);
-      if (v === 'off') return 'off';
-      if (v === 'maybe') worst = 'maybe';
-    }
-    return worst;
+    if (!hs.groups || !hs.groups.length) return 'unknown';
+    const st = scheduleState(files[hs.region], hs.groups, kyivNow(when));
+    return st === 'on' || st === 'off' || st === 'maybe' ? st : 'unknown';
   }
   /** When the state of the house next changes after `from` (a Date), or null if not within the published days. */
   function nextChange(hs, from) {
@@ -1798,13 +2055,14 @@ export function createPowerMap(opts) {
     saveLook();
     const P = colors();
     if (ready) {
-      for (const id of ['houses-fill', 'houses']) {
+      for (const id of ['houses-fill', 'houses', 'blocks']) {
         if (map.getLayer(id)) map.setPaintProperty(id, id === 'houses' ? 'circle-color' : 'fill-color', houseColorExpr(P));
       }
       if (map.getLayer('route-stops')) map.setPaintProperty('route-stops', 'circle-color', houseColorExpr({ ...P, unknown: C.unknownEdge }));
     }
     root.style.setProperty('--pm-h-on', P.on); root.style.setProperty('--pm-h-off', P.off); root.style.setProperty('--pm-h-maybe', P.maybe);
     paintLegend();
+    drawnSig = '';
     recolorHouses();
   }
   // ---- saving the town on screen for offline use ----
@@ -1960,6 +2218,75 @@ export function createPowerMap(opts) {
     return null;
   }
 
+  async function sendReport(hs, region, group, comment) {
+    const r = await fetch(opts.reportUrl || REPORT_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        address: [hs.street, hs.number, hs.city].filter(Boolean).join(', '), region: region || 'unknown',
+        shown: hs.mine ? '' : hs.groups.join(', '), actual: group, comment, lon: hs.lon, lat: hs.lat,
+        app: opts.appName || (typeof location !== 'undefined' ? location.host : 'map'),
+      }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(String(r.status));
+    return j.number;
+  }
+  /** Groups a building can be in: those of its region and of other operators in the same area. */
+  function groupChoices(hs) {
+    const base = hs.home || (hs.region && (((index && index.regions) || []).find((e) => e.id === hs.region) || {}).area) || hs.region || regionOfPoint(hs.lon, hs.lat);
+    const ids = [base, ...((index && index.regions) || []).filter((e) => e.area && e.area === base).map((e) => e.id)].filter(Boolean);
+    return ids.map((id) => {
+      const f = files[id], day = f && (f.days || [])[0];
+      return [id, day ? Object.keys(day.groups).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : []];
+    }).filter(([, g]) => g.length);
+  }
+  /** "Which group is this building in?": pick it once, and this device remembers. */
+  function groupPicker(hs) {
+    const lists = groupChoices(hs);
+    if (!lists.length) return null;
+    const box = h('div', 'pm-choose');
+    box.append(h('p', 'pm-hg', T.pickGroup), h('p', 'pm-sum', T.pickHint));
+    for (const [id, groups] of lists) {
+      if (lists.length > 1) box.append(h('p', 'pm-choose-op', nameOf(id)));
+      const row = h('div', 'pm-chips');
+      for (const g of groups) {
+        const b = h('button', 'pm-chip', g);
+        b.type = 'button';
+        b.dataset.state = scheduleState(files[id], [g], viewNow());
+        b.addEventListener('click', () => {
+          setMine(hs, id, g);
+          house = { ...hs, region: id, groups: [g], est: false, plain: false, mine: true, was: hs.was || hs };
+          renderPanel();
+          sheet.scrollTop = 0;
+        });
+        row.append(b);
+      }
+      box.append(row);
+    }
+    return box;
+  }
+  function mineNote(hs) {
+    const row = h('div', 'pm-mine');
+    row.append(h('span', null, T.pickMine));
+    const change = h('button', 'pm-link', T.pickChange); change.type = 'button';
+    change.addEventListener('click', () => {
+      setMine(hs, null, null);
+      house = { ...(hs.was || hs), ...(hs.was ? {} : { region: null, groups: [] }), mine: false };
+      renderPanel();
+    });
+    row.append(change);
+    if (hs.street) {
+      const share = h('button', 'pm-link', T.pickShare); share.type = 'button';
+      share.addEventListener('click', async () => {
+        share.disabled = true; share.textContent = T.repSending;
+        try { await sendReport(hs, hs.region, hs.groups[0], ''); share.replaceWith(h('span', null, T.pickShared)); }
+        catch { share.disabled = false; share.textContent = T.pickShare; flash(T.repFail); }
+      });
+      row.append(share);
+    }
+    return row;
+  }
+
   // ---- "wrong group" report from a building's card ----
   function reportForm(hs) {
     const box = h('div', 'pm-report');
@@ -1968,17 +2295,10 @@ export function createPowerMap(opts) {
     box.append(open);
     open.addEventListener('click', () => {
       box.replaceChildren(h('p', 'pm-hg', T.repTitle));
-      // Groups to pick from: those of the building's region and of other operators in the same area.
-      const base = hs.region || regionOfPoint(hs.lon, hs.lat);
-      const ids = [base, ...((index && index.regions) || []).filter((e) => e.area && (e.area === base || e.id === base)).map((e) => e.id)]
-        .filter((v, i, a) => v && a.indexOf(v) === i);
+      const base = hs.region || hs.home || regionOfPoint(hs.lon, hs.lat);
       const sel = h('select');
       const none = h('option', null, T.repUnknown); none.value = ''; sel.append(none);
-      for (const id of ids) {
-        const f = files[id];
-        const day = f && (f.days || [])[0];
-        const groups = day ? Object.keys(day.groups).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : [];
-        if (!groups.length) continue;
+      for (const [id, groups] of groupChoices(hs)) {
         const og = h('optgroup'); og.label = nameOf(id);
         for (const g of groups) { const o = h('option', null, g); o.value = id + '|' + g; og.append(o); }
         sel.append(og);
@@ -1994,17 +2314,8 @@ export function createPowerMap(opts) {
         if (!grp && !ta.value.trim()) { msg.textContent = T.repNeed; return; }
         send.disabled = true; send.textContent = T.repSending; msg.textContent = '';
         try {
-          const r = await fetch(opts.reportUrl || REPORT_URL, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              address: [hs.street, hs.number, hs.city].filter(Boolean).join(', '), region: rid || base || 'unknown',
-              shown: hs.groups.join(', '), actual: grp, comment: ((whole.checked ? '[whole street] ' : '') + ta.value.trim()).trim(), lon: hs.lon, lat: hs.lat,
-              app: opts.appName || (typeof location !== 'undefined' ? location.host : 'map'),
-            }),
-          });
-          const j = await r.json().catch(() => ({}));
-          if (!r.ok || !j.ok) throw new Error(String(r.status));
-          box.replaceChildren(h('p', 'pm-sum', fill(T.repDone, { n: j.number })));
+          const number = await sendReport(hs, rid || base, grp, ((whole.checked ? '[whole street] ' : '') + ta.value.trim()).trim());
+          box.replaceChildren(h('p', 'pm-sum', fill(T.repDone, { n: number })));
         } catch {
           send.disabled = false; send.textContent = T.repSend; msg.textContent = T.repFail;
         }
@@ -2072,6 +2383,14 @@ export function createPowerMap(opts) {
     if (file && file.updatedAt) kids.push(h('p', 'pm-upd', fill(T.updated, { t: kyivClock(file.updatedAt) })));
     return kids.length ? [more(T.srcTitle, kids)] : [];
   }
+  function plainStatus(st, text) {
+    const box = h('div', 'pm-status');
+    box.dataset.state = st;
+    const w = h('div');
+    w.append(h('b', null, stateWordOf(st)), h('span', null, text));
+    box.append(h('i', 'pm-dot'), w);
+    return box;
+  }
   /** Big status line: a dot, the state in words, and until when. */
   function statusBlock(hs, when) {
     const st = houseStateAt(hs, when);
@@ -2107,35 +2426,39 @@ export function createPowerMap(opts) {
   function renderHouse() {
     const head = h('div', 'pm-head');
     const addr = [house.street, house.number].filter(Boolean).join(', ');
-    head.append(h('h3', null, addr || T.houseTitle), closeButton(() => { house = null; pick(null); renderPanel(); }));
+    head.append(h('h3', null, addr || (house.plain ? T.noAddr : T.houseTitle)), closeButton(() => { house = null; pick(null); renderPanel(); }));
     panel.append(head);
     const g = house.groups.join(', ');
-    const sub = [house.city || (house.region && nameOf(house.region)), house.groups.length ? fill(house.groups.length > 1 ? T.houseGroups : T.houseGroup, { g }) : '']
+    const sub = [house.city || (house.region || house.home ? nameOf(house.region || house.home) : ''), house.groups.length ? fill(house.groups.length > 1 ? T.houseGroups : T.houseGroup, { g }) : '']
       .filter(Boolean).join(', ');
     if (sub) panel.append(h('p', 'pm-sub', sub));
     panel.append(...whenRow());
     if (!house.groups.length) {
-      panel.append(h('p', 'pm-sum', T.houseNoGroup));
-      if (cov.textContent) panel.append(h('p', 'pm-sum', cov.textContent + '.'));
+      // While nobody in the region is off (or everybody is), the state is known without the group.
+      const all = commonOf(house.home || regionOfPoint(house.lon, house.lat), viewNow());
+      if (all) panel.append(plainStatus(all, all === 'on' ? T.allOn : T.allOff));
+      const picker = groupPicker(house);
+      panel.append(picker || h('p', 'pm-sum', T.houseNoGroup));
       if (courier && !inRoute(house)) {
         const toRoute = h('button', 'pm-btn pm-btn-quiet', T.routeAdd);
         toRoute.type = 'button';
         toRoute.addEventListener('click', () => { addStop(house); toRoute.disabled = true; toRoute.textContent = T.routeAdded; });
         panel.append(toRoute);
       }
-      panel.append(reportForm(house));
       return;
     }
-    if (house.est) panel.append(h('p', 'pm-est', T.estLine));
     const file = files[house.region];
     const now = viewNow();
     const day = file && (file.days || []).find((d) => d.date === now.date);
     const when = at || new Date();
-    if (file && file.status === 'no_schedules') {
-      const box = h('div', 'pm-status'); box.dataset.state = 'on';
-      const w = h('div'); w.append(h('b', null, cap(T.legendOn)), h('span', null, T.noOutages));
-      box.append(h('i', 'pm-dot'), w);
-      panel.append(box);
+    const st = scheduleState(file, house.groups, now);
+    if (st === 'emerg') panel.append(h('p', 'pm-warn', T.emerg));
+    else if (file && file.status === 'no_schedules') panel.append(plainStatus('on', T.noOutages));
+    else if (st === 'gone') {
+      panel.append(h('p', 'pm-warn', fill(T.groupGone, { g })));
+      const picker = groupPicker(house);
+      if (picker) panel.append(picker);
+      return;
     } else if (!day) {
       panel.append(h('p', 'pm-sum', noDay()));
     } else {
@@ -2148,11 +2471,14 @@ export function createPowerMap(opts) {
         const later = now.date !== kyivNow().date;
         const text = off.length ? fill(later ? T.tomorrowOff : T.offWhen, { t: spans(off) }) : (later ? T.tomorrowNone : T.offWhenNone);
         panel.append(h('p', 'pm-offlist', prefix + text));
-        panel.append(...possibleOf(file, grp, now.date));
+        // The weekly "possible" hours matter only when the schedule in force lists none.
+        if (!off.length) panel.append(...possibleOf(file, grp, now.date));
       }
     }
+    if (house.mine) panel.append(mineNote(house));
+    else if (house.est || house.plain) panel.append(h('p', 'pm-est', house.plain ? T.nearLine : T.estLine));
     if (file && file.status === 'stale') panel.append(h('p', 'pm-warn', T.stale));
-    if (file && file.emergency && file.emergency.active) panel.append(h('p', 'pm-warn', T.emergency));
+    if (st !== 'emerg' && file && file.emergency && file.emergency.active) panel.append(h('p', 'pm-warn', T.emergency));
     panel.append(...noticeBox(file));
     const actions = h('div', 'pm-actions');
     if (opts.onAddPlace) {
@@ -2162,7 +2488,7 @@ export function createPowerMap(opts) {
       const done = () => { add.disabled = true; add.textContent = T.placeAdded; };
       if (added.has(key)) done();
       add.addEventListener('click', () => {
-        const label = [house.street, house.number].filter(Boolean).join(', ');
+        const label = [house.street, house.number].filter(Boolean).join(', ') || house.city || nameOf(house.region);
         Promise.resolve(opts.onAddPlace({ regionId: house.region, group: house.groups[0], label })).then((ok) => {
           if (ok !== false) { added.add(key); done(); }
         });
@@ -2178,7 +2504,8 @@ export function createPowerMap(opts) {
     }
     if (actions.children.length) panel.append(actions);
     const foot = h('div', 'pm-sheet-foot');
-    foot.append(reportForm(house), ...sources(file));
+    if (!house.mine && !house.plain) foot.append(reportForm(house));
+    foot.append(...sources(file));
     panel.append(foot);
   }
 
@@ -2240,7 +2567,7 @@ export function createPowerMap(opts) {
     for (const part of ((index && index.regions) || []).filter((e) => e.area === selected)) {
       const ps = regionSummary(part, files[part.id], viewNow());
       panel.append(h('h4', 'pm-part', nameOf(part.id)));
-      if (ps.kind !== 'live') { panel.append(h('p', 'pm-sum', ps.kind === 'notoday' ? noDay() : T.noData)); continue; }
+      if (ps.kind !== 'live') { panel.append(h('p', 'pm-sum', ps.kind === 'emergency' ? T.emerg : ps.kind === 'notoday' ? noDay() : T.noData)); continue; }
       panel.append(groupList(ps.groups));
     }
     const foot = h('div', 'pm-sheet-foot');
@@ -2305,6 +2632,7 @@ export function createPowerMap(opts) {
     if (ready) setLabelNames();
     foot.textContent = fill(T.asOf, { t: hm(now.minute) }) + ' · ' + T.hint;
     recolorHouses();
+    paintTowns();
     refreshPanel(force);
     renderRoute();
   }

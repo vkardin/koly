@@ -49,8 +49,40 @@ def _groups_for(addr: Address, caches: dict[str, dict[str, dict]]) -> tuple[str,
             continue
         entry = caches.get(crawler.id, {}).get(addr.key)
         if entry and entry.get("g"):
-            return crawler.publishes_as, tuple(entry["g"])
+            return entry.get("r") or crawler.publishes_as, tuple(entry["g"])
     return None
+
+
+# No schedule is published for these, and most of what is mapped there is occupied.
+NOT_SHOWN = {"donetsk", "kherson"}
+# South of this Zaporizhzhia region is occupied or at the front (no finer line is needed for towns).
+ZAPORIZHZHIA_SOUTH = 47.55
+STRAY_KM = 15  # a building further than this from the middle of its settlement...
+STRAY_MAX_TOWN = 3000  # ...unless it is a city (Kryvyi Rih is 60 km long)
+
+
+def _shown(region: str, lat: float) -> bool:
+    return region not in NOT_SHOWN and not (region == "zaporizhzhia" and lat < ZAPORIZHZHIA_SOUTH)
+
+
+def _town_centres(osm: Path) -> dict[tuple[str, str], tuple[float, float]]:
+    """The middle (median point) of every settlement small enough to be confused with a namesake."""
+    points: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)
+    for addr, lon, lat in read_buildings(osm / "buildings.tsv.gz"):
+        if addr.city:
+            points[(addr.region, addr.city)].append((lon, lat))
+    out = {}
+    for key, pts in points.items():
+        if len(pts) <= STRAY_MAX_TOWN:
+            out[key] = tuple(sorted(p[i] for p in pts)[len(pts) // 2] for i in (0, 1))
+    return out
+
+
+def _is_stray(centres, addr: Address, lon: float, lat: float) -> bool:
+    """A village with the same name elsewhere in the region: directory answers are kept by name, and
+    belong to the bigger of the two."""
+    c = centres.get((addr.region, addr.city))
+    return c is not None and math.hypot((lon - c[0]) * 73, (lat - c[1]) * 111) > STRAY_KM
 
 
 def _outline(shape: str, qx: int, qy: int, ox: float, oy: float) -> list[int] | int:
@@ -132,7 +164,7 @@ def infer_from_neighbours(tiles) -> dict[tuple[float, float], tuple[str, tuple[s
     for houses in tiles.values():
         for x, y, addr, found, _ in houses:
             if found:
-                grid[(int(x // cell), int(y // cell))].append((x, y, addr.city, addr.street.casefold(), found))
+                grid[(int(x // cell), int(y // cell))].append((x, y, addr.region, addr.city, addr.street.casefold(), found))
     out = {}
     for houses in tiles.values():
         for x, y, addr, found, _ in houses:
@@ -144,7 +176,9 @@ def infer_from_neighbours(tiles) -> dict[tuple[float, float], tuple[str, tuple[s
             street = addr.street.casefold()
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1):
-                    for hx, hy, hc, hs, hg in grid.get((cx + dx, cy + dy), ()):
+                    for hx, hy, hr, hc, hs, hg in grid.get((cx + dx, cy + dy), ()):
+                        if hr != addr.region:
+                            continue  # across the border another operator feeds the houses
                         d = math.hypot(hx - x, hy - y) * M_PER_UNIT
                         if d <= SAME_STREET_M and hc == addr.city and hs == street:
                             same.add(hg)
@@ -159,25 +193,57 @@ def infer_from_neighbours(tiles) -> dict[tuple[float, float], tuple[str, tuple[s
     return out
 
 
+TOWN_MIN = 120  # settlements smaller than this are not worth a mark of their own
+
+
+def _towns(tiles, inferred) -> list[list]:
+    """Settlements with how many of their buildings are in each group, so the map can say how much
+    of a town has power before single buildings can be seen."""
+    data: dict[tuple[str, str], dict] = {}
+    for houses in tiles.values():
+        for x, y, addr, found, _ in houses:
+            if not addr.city and addr.region != "kyiv-city":
+                continue
+            t = data.setdefault((addr.region, addr.city or "Київ"), {"x": [], "y": [], "g": {}})
+            t["x"].append(x)
+            t["y"].append(y)
+            found = found or inferred.get((x, y))
+            if found:
+                region, groups = found
+                per = t["g"].setdefault(region, {})
+                per[groups[0]] = per.get(groups[0], 0) + 1
+    out = []
+    for (region, city), t in data.items():
+        n = len(t["x"])
+        if n < TOWN_MIN:
+            continue
+        x, y = sorted(t["x"])[n // 2], sorted(t["y"])[n // 2]
+        out.append([city, region, round(x / (COS * K) + LON0, 4), round(LAT0 - y / K, 4), n,
+                    {r: dict(sorted(g.items())) for r, g in sorted(t["g"].items())}])
+    return sorted(out, key=lambda t: (-t[4], t[1], t[0]))
+
+
 def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
     caches = {cid: load_cache(cache_dir / f"{cid}.json.gz") for cid in CRAWLERS}
     overrides = load_overrides()
     streets_set = load_street_overrides()
-    # Only regions with an open address directory: elsewhere every building would be "group unknown",
-    # and the map keeps showing the region instead.
-    covered = {c.region for c in CRAWLERS.values()}
+    # Every region with a published schedule. Where the operator has no open address directory the
+    # groups stay unknown, but the map can still say "power on" while no group of the region is off,
+    # and people can pick their group on the building.
+    centres = _town_centres(osm)
     tiles: dict[tuple[int, int], list] = defaultdict(list)
     coverage: dict[str, dict[str, int]] = defaultdict(lambda: {"houses": 0, "withGroup": 0})
     by_city: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     for addr, lon, lat, shape in read_buildings(osm / "buildings.tsv.gz", shapes=True):
-        if addr.region not in covered:
+        if not _shown(addr.region, lat):
             continue
         x, y = project(lon, lat)
         key = (math.floor(x / TILE), math.floor(y / TILE))
         # An approved report wins over the directory: someone who lives there said so.
         # A confirmed building wins; a confirmed street only fills buildings the directory has no group for
         # (long streets are often split between groups).
-        found = (_override_for(overrides, x, y) or _groups_for(addr, caches)
+        found = (_override_for(overrides, x, y)
+                 or (None if _is_stray(centres, addr, lon, lat) else _groups_for(addr, caches))
                  or streets_set.get((addr.city.casefold(), addr.street.casefold())))
         tiles[key].append((x, y, addr, found, shape))
         coverage[addr.region]["houses"] += 1
@@ -208,6 +274,7 @@ def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
                 if t in tiles:
                     roads[t].append((int(cls), pts))
 
+    towns = _towns(tiles, inferred)
     out_dir = site / "v1" / "houses"
     written = 0
     # Street index for the map's address search: (region, city, street) -> tiles it is in.
@@ -222,6 +289,7 @@ def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
         streets: dict[str, int] = {}
         cities: dict[str, int] = {}
         xs, ys, gs, ss, cs, ns, est = [], [], [], [], [], [], []
+        inside = sorted({h[2].region for h in houses})
         px = py = 0
         for i, (x, y, addr, found, shape) in enumerate(houses):
             if not found and (x, y) in inferred:
@@ -267,6 +335,10 @@ def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
             "p": outlines,
             "roads": lines,
         }
+        # The region each building is in, for buildings without a group (one list entry when all share it).
+        data["in"] = inside
+        if len(inside) > 1:
+            data["ri"] = [inside.index(h[2].region) for h in houses]
         if est:
             # Buildings whose group is inferred from their neighbours, not from a directory.
             data["e"] = est
@@ -286,6 +358,8 @@ def build(osm: Path, cache_dir: Path, site: Path, generated_at: str) -> dict:
         # Per town with at least CITY_MIN buildings: [buildings, with a known group, inferred from neighbours].
         "cities": {r: {c: v for (rr, c), v in sorted(by_city.items()) if rr == r and v[0] >= CITY_MIN}
                    for r in sorted(coverage)},
+        # Towns for the middle zooms: [name, region, lon, lat, buildings, {schedule region: {group: buildings}}].
+        "towns": towns,
     }
     region_list = sorted({r for r, _, _ in street_tiles})
     items = sorted(street_tiles.items(), key=lambda kv: -sum(kv[1].values()))

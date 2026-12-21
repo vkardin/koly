@@ -95,13 +95,21 @@ class Address:
         return "|".join(x.casefold() for x in (self.region, self.city, self.street, self.number))
 
 
+def _street_only(street: str) -> str:
+    """Some mappers put the whole address into the street: "вулиця Шевченка, 45, Полтава, 36000"."""
+    parts = [p.strip() for p in street.split(",") if p.strip()]
+    if len(parts) < 2:
+        return street
+    return next((p for p in parts if any(w.strip(".").casefold() in _KINDS and _KINDS[w.strip(".").casefold()] for w in p.split())), parts[0])
+
+
 def read_buildings(path: Path, region: str | None = None, shapes: bool = False) -> Iterable[tuple]:
     """(address, lon, lat), plus the outline ("lon,lat lon,lat …" or "") when `shapes` is set."""
     with gzip.open(path, "rt", encoding="utf-8", newline="") as f:
         for row in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
             if region and row["region"] != region:
                 continue
-            addr = Address(row["region"], row["city"], row["street"], row["old_street"], row["number"])
+            addr = Address(row["region"], row["city"], _street_only(row["street"]), row["old_street"], row["number"])
             if shapes:
                 yield addr, float(row["lon"]), float(row["lat"]), row.get("shape") or ""
             else:

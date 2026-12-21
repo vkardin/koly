@@ -80,3 +80,11 @@ def test_a_found_group_survives_one_miss(monkeypatch):
     assert c[a.key]["g"] == ["5.1"] and c[a.key]["x"]
     c[a.key]["t"] = "2026-01-01"
     assert run(monkeypatch, [a], c)[a.key]["m"] == "house"
+
+
+def test_whole_addresses_in_the_street_are_cut():
+    from houses.crawl import _street_only
+
+    assert _street_only("вулиця Шевченка, 45, Полтава, 36000") == "вулиця Шевченка"
+    assert _street_only("Байківці, вул. Смиковецька") == "вул. Смиковецька"
+    assert _street_only("вулиця Шевченка") == "вулиця Шевченка"
