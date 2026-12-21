@@ -142,3 +142,41 @@ def test_a_notice_about_the_site_is_not_about_the_power():
 
     assert _notice({"attention": {"text": "Ми проводимо технічні роботи, деякі сервіси тимчасово недоступні."}}) is None
     assert _notice({"attention": {"text": "Діють аварійні відключення, графіки не застосовуються."}})
+
+
+def test_poltava_gets_back_the_halves_its_format_loses():
+    from providers._mirror import restore_lost_halves
+
+    d = DaySchedule(date=T, groups={"1.2": [Interval(**{"from": a, "to": b, "type": t}) for a, b, t in
+                                            [("09:30", "11:00", "off"), ("11:30", "12:00", "maybe"), ("15:00", "17:00", "off"), ("17:00", "17:30", "maybe")]]})
+    got = [(i.from_, i.to, i.type) for i in restore_lost_halves(d).groups["1.2"]]
+    assert got == [("09:30", "11:30", "off"), ("11:30", "12:00", "maybe"), ("15:00", "17:00", "off"), ("17:00", "17:30", "maybe")]
+
+
+def test_khmelnytskyi_numeric_dates():
+    from datetime import date
+
+    from providers.khmelnytskoblenergo import parse
+
+    page = ("<p>За розпорядженням НЕК «Укренерго» 22.12.2026 р. на Хмельниччині будуть застосовані графіки погодинних відключень (ГПВ).</p>"
+            "<p>Години відсутності електроенергії:</p><p>Підчерга 1.1 – 08:00-11:00; 20:00-22:00.</p><p>Підчерга 1.2 – 08:00-11:00.</p>"
+            "<p>За розпорядженням НЕК «Укренерго» 21.12.2026 р. на Хмельниччині будуть застосовані графіки.</p>"
+            "<p>Години відсутності електроенергії:</p><p>Підчерга 1.1 – 06:00-08:00.</p><p>Підчерга 1.2 – 22:00-24:00.</p>")
+    r = parse(page, date(2026, 12, 21))
+    assert [d.date for d in r.days] == ["2026-12-21", "2026-12-22"]
+    assert r.days[1].groups["1.1"][1].from_ == "20:00" and r.days[0].groups["1.2"][0].to == "24:00"
+
+
+def test_mykolaiv_possible_background():
+    from providers.mykolaivoblenergo import parse
+
+    series = [{"id": i + 1, "start": f"{i // 2:02d}:{i % 2 * 30:02d}:00"} for i in range(48)]
+    queues = [{"id": 1, "name": "1.1"}]
+    row = lambda slot, kind: {"time_series_id": slot, "outage_queue_id": 1, "type": kind}  # noqa: E731
+    every = [row(i + 1, "POSSIBLE_OUTAGE") for i in range(48)]
+    day = lambda d, rows: {"from": f"2026-12-{d - 1}T22:00:00Z", "to": f"2026-12-{d}T21:59:00Z", "series": rows}  # noqa: E731
+    r = parse([day(21, [row(3, "OFF")] + every), day(22, every)], queues, series)
+    assert [d.date for d in r.days] == ["2026-12-21"]
+    assert [(i.from_, i.to, i.type) for i in r.days[0].groups["1.1"]] == [("01:00", "01:30", "off")]
+    r = parse([day(21, [row(3, "OFF"), row(4, "POSSIBLE_OUTAGE")])], queues, series)
+    assert [i.type for i in r.days[0].groups["1.1"]] == ["off", "maybe"]

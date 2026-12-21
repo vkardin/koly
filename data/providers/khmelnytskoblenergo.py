@@ -1,5 +1,6 @@
 """Khmelnytskoblenergo (Khmelnytskyi region): schedule published as page text.
 
+    "За розпорядженням НЕК «Укренерго» 22.12.2026 р. на Хмельниччині будуть застосовані графіки …", before that
     "... 07 листопада на Хмельниччині будуть застосовані графіки погодинних
      відключень (ГПВ): Підчерга 1.1 – 00:00-04:00; 09:00-13:00. Підчерга 1.2 – ..."
 """
@@ -22,7 +23,8 @@ _WORDS = re.compile(r"[A-Za-zА-Яа-яІіЇїЄєҐґ'’]{3,}")
 # Words that can stand where a group has no hours; they are not the heading of a new block.
 _NO_HOURS = re.compile(r"відсутн\w*|немає|без\s+відключень|не\s+застосовується", re.I)
 _ADDITIONAL = re.compile(r"Додатков", re.I)
-_DATE = re.compile(rf"(\d{{1,2}})\s+({MONTH_PATTERN})", re.I)
+# "07 листопада" or, since December 2026, "22.12.2026 р.".
+_DATE = re.compile(rf"(\d{{1,2}})\s+({MONTH_PATTERN})|\b(\d{{1,2}})\.(\d{{2}})\.(20\d{{2}})\b", re.I)
 
 
 class Khmelnytskoblenergo:
@@ -37,6 +39,12 @@ class Khmelnytskoblenergo:
 def _last_date(text: str, today: date) -> date | None:
     found = None
     for match in _DATE.finditer(text):
+        if match.group(5):
+            try:
+                found = date(int(match.group(5)), int(match.group(4)), int(match.group(3)))
+            except ValueError:
+                pass
+            continue
         found = resolve_day_month(int(match.group(1)), MONTHS_GENITIVE[match.group(2).lower()], today)
     return found
 

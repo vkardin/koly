@@ -6,7 +6,8 @@
   "series": [{"time_series_id": 1, "outage_queue_id": 21, "type": "OFF", "updated_at": UTC}]}]
 Slot types follow the site legend: `OFF` a planned outage, `SURE_OFF` an outage
 confirmed for now ("Актуальне відключення"), `PROBABLY_OFF` a possible outage,
-`ENABLE` power on.
+`ENABLE` power on. `POSSIBLE_OUTAGE` (since December 2026) is laid under a whole day, all 48 slots of
+every queue, to say that the day may still change: such a day says nothing about hours by itself.
 """
 
 from __future__ import annotations
@@ -65,11 +66,15 @@ def parse(schedules: list, queues: list, series: list) -> RegionSchedule:
     for schedule in schedules:
         day = _utc(schedule["from"]).astimezone(KYIV).date().isoformat()
         spans: dict[str, list[Span]] = {name: [] for name in names.values()}
+        background: dict[str, set[int]] = {name: set() for name in names.values()}
         for entry in schedule.get("series", []):
             name = names.get(entry["outage_queue_id"])
             if name is None:
                 continue  # other queue types (industry, emergency) share the table
             if entry["type"] in _POWER_ON:
+                continue
+            if entry["type"] == "POSSIBLE_OUTAGE" and entry["time_series_id"] in slots:
+                background[name].add(slots[entry["time_series_id"]])
                 continue
             kind = _TYPES.get(entry["type"])
             if kind is None:
@@ -80,6 +85,14 @@ def parse(schedules: list, queues: list, series: list) -> RegionSchedule:
             spans[name].append((start, start + 30, kind))
             if entry.get("updated_at"):
                 updated.append(_utc(entry["updated_at"]))
+        marked = [s for s in background.values() if s]
+        if marked and all(len(s) == 48 for s in marked):
+            if not any(spans.values()):
+                continue  # nothing but "may be off at any time": the day is not published yet
+        else:
+            for name, starts in background.items():
+                taken = {start for start, _, _ in spans[name]}
+                spans[name].extend((s, s + 30, "maybe") for s in sorted(starts - taken))
         try:
             groups = {n: build_intervals(s) for n, s in spans.items()}
         except ValueError as error:

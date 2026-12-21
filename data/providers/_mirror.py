@@ -17,7 +17,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from common.http import NotPublished, ProviderError, get
-from common.models import DaySchedule, RegionSchedule
+from common.intervals import build_intervals
+from common.models import DaySchedule, RegionSchedule, hm_to_minutes
 from common.timeutil import iso_kyiv
 
 from . import _dtek_site
@@ -37,6 +38,10 @@ class Mirror:
     # Other files of the same mirror; one of them refreshed within `alive_age` shows it works.
     sentinels: tuple[str, ...] = ()
     alive_age: timedelta = timedelta(hours=36)
+    # In Poltava "possible" is always the half hour after an outage (switching back on). The format has one
+    # value per hour, so an hour that is off for its first half and "possible" for the second is written
+    # as "msecond" alone, and the first half would read as power on in the middle of an outage.
+    maybe_ends_outage: bool = False
 
 
 def outage_data_ua(name: str) -> Mirror:
@@ -47,10 +52,22 @@ def outage_data_ua(name: str) -> Mirror:
     )
 
 
+def restore_lost_halves(day: DaySchedule) -> DaySchedule:
+    """Off for the half hour before every "possible" one that no outage leads to (see `maybe_ends_outage`)."""
+    groups = {}
+    for name, intervals in day.groups.items():
+        spans = [(hm_to_minutes(i.from_), hm_to_minutes(i.to), i.type) for i in intervals]
+        ends = {end for _, end, _ in spans}
+        lost = [(s - 30, s, "off") for s, _, kind in spans if kind == "maybe" and s % 60 == 30 and s not in ends]
+        groups[name] = build_intervals(spans + lost)
+    return DaySchedule(date=day.date, groups=groups)
+
+
 def oe_outage_data(name: str) -> Mirror:
     return Mirror(
         OE_OUTAGE_DATA.format(name=name),
         "https://github.com/yaroslav2901/OE_OUTAGE_DATA",
+        maybe_ends_outage=name == "Poltavaoblenergo",
         sentinels=tuple(OE_OUTAGE_DATA.format(name=n) for n in _OE_SENTINELS if n != name),
     )
 
@@ -81,6 +98,8 @@ def parse(payload: object, region_id: str, today: date, now: datetime, mirror: M
         # the mirror's own refresh time is the latest moment it can have been.
         schedule = schedule.model_copy(update={"updated_at": iso_kyiv(refreshed)})
     days = [d for d in schedule.days if date.fromisoformat(d.date) >= today]
+    if mirror.maybe_ends_outage:
+        days = [restore_lost_halves(d) for d in days]
     if days:
         return schedule.model_copy(update={"days": days})
     if not (alive or now - refreshed <= mirror.alive_age):

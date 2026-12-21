@@ -14,6 +14,7 @@
 - The status card lights up while there is power, so the answer is seen before it is read.
 - The operator's "we are working on our site" notice no longer takes a third of the card, and the weekly "possible" hours show only when the schedule in force lists none.
 - Fewer false "sources disagree": "schedules not in effect" and a day without outages are the same thing.
+- Schedules: Poltava no longer shows power for half an hour in the middle of an outage; Khmelnytskyi shows tomorrow again (the operator changed how it writes dates); Mykolaiv is read from the operator again.
 - The map redraws only when a group on screen changes, which saves battery.
 
 ## desktop 2.0.0 — 2026-12-21
