@@ -129,6 +129,8 @@ def main(argv: list[str] | None = None) -> int:
         save_cache(ours, merged)
         print(json.dumps({"merged": len(merged)}))
         return 0
+    if crawler.source:
+        parser.error(f"{crawler.id} is read by the GitHub workflows (houses/bystreet.py), not from here")
     # Next to the cache clone, not in it: the list is ours, not something to save to GitHub.
     found = addresses(crawler.region, keep=args.cache.resolve().parent.parent / "koly-addresses")
     logging.info("%d published addresses in %s", len(found), crawler.region)
