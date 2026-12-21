@@ -20,7 +20,7 @@ body.product[data-family=koly] .btn-primary,body.product[data-family=koly] .btn-
 body.product[data-family=koly] .s-own .btn-primary,body.product[data-family=koly] .s-own .btn-primary:hover{background:#ffc24a;border-color:#ffc24a;color:#1d1400}
 @media(max-width:960px){body.product[data-family=koly] .hero>.wrap{grid-template-columns:minmax(0,1fr)}}
 .product .pm{min-width:0}.product .pm>*{min-width:0}
-.product .map-host:not(.pm-full) .pm-stage{border-radius:12px;min-height:0;aspect-ratio:16/8.4}
-@media(max-width:700px){.product .map-host:not(.pm-full) .pm-stage{aspect-ratio:4/4.6}}
+.product .map-host .pm:not(.pm-full) .pm-stage{border-radius:12px;min-height:0;aspect-ratio:16/8.4}
+@media(max-width:700px){.product .map-host .pm:not(.pm-full) .pm-stage{aspect-ratio:4/4.6}}
 .product .pick{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.product .pick select{width:100%;min-width:0}
 .product #download .meta{color:var(--family-text)}
