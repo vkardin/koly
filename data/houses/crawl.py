@@ -45,9 +45,20 @@ class Crawler:
     # The directory answers only connections from Ukraine: collected with houses/local.py on a
     # computer there, not by the GitHub workflow.
     local: bool = False
+    # Answers with a whole street at once (houses/bystreet.py); the value names the source there.
+    source: str | None = None
 
 
+# In order of trust: the first one that placed a building gives its group.
 CRAWLERS: dict[str, Crawler] = {c.id: c for c in [
+    Crawler("dtek-kem", "dtek-kem", "kyiv-city", "kyiv-city", source="dtek-kem"),
+    Crawler("dtek-krem", "dtek-krem", "kyiv", "kyiv", source="dtek-krem"),
+    Crawler("dtek-dnem", "dtek-dnem", "dnipropetrovsk", "dnipropetrovsk", source="dtek-dnem"),
+    Crawler("dtek-oem", "dtek-oem", "odesa", "odesa", source="dtek-oem"),
+    Crawler("lviv", "lviv-oe", "lviv", "lviv", source="loe"),
+    Crawler("ternopil-streets", "ternopil-oe", "ternopil", "ternopil", source="ternopil"),
+    Crawler("zakarpattia", "zakarpattia-oe", "zakarpattia", "zakarpattia", source="zakarpattia"),
+    Crawler("prykarpattia", "prykarpattia-oe", "ivano-frankivsk", "ivano-frankivsk", source="prykarpattia"),
     Crawler("yasno-kem", "dtek-kem", "kyiv-city", "kyiv-city"),
     Crawler("yasno-dnem", "dtek-dnem", "dnipropetrovsk", "dnipropetrovsk"),
     Crawler("yasno-cek", "cek", "dnipropetrovsk", "dnipropetrovsk-cek", after="yasno-dnem"),
@@ -64,10 +75,10 @@ MIN_GAP = 1.0  # seconds between requests to one directory, whatever the library
 # are nothing next to that, and its directories are by far the largest (Kyiv, Dnipropetrovsk).
 GAPS = {"dtek-kem": 0.35, "dtek-dnem": 0.35, "cek": 0.5}
 # Raised whenever matching improves: addresses missed by an older matcher are looked up again.
-MATCHER = 7
+MATCHER = 8
 MISS_AGE_DAYS = 30
 # Cities looked up before the rest of their region: where the apps are tested first.
-FIRST = {"yasno-dnem": ["кривий ріг", "дніпро"], "yasno-cek": ["кривий ріг", "дніпро"]}
+FIRST = {"dtek-dnem": ["кривий ріг", "дніпро"], "yasno-dnem": ["кривий ріг", "дніпро"], "yasno-cek": ["кривий ріг", "дніпро"]}
 BAN_PAUSE = 20 * 60  # seconds to wait after a directory's firewall refused us (GitHub saw 15+ min bans)
 
 
@@ -126,7 +137,7 @@ _KINDS = {
     "проїзд": "проїзд", "алея": "алея", "в'їзд": "вїзд", "вїзд": "вїзд", "лінія": "лінія", "квартал": "кв", "кв": "кв",
     "мікрорайон": "мкр", "мкр": "мкр", "мкрн": "мкр", "мкр-н": "мкр", "м-н": "мкр", "мрн": "мкр", "мікр": "мкр",
     "масив": "масив", "урочище": "ур",
-    "місто": "", "м": "", "село": "", "с": "", "селище": "", "смт": "", "с-ще": "", "сщ": "", "хутір": "", "х": "",
+    "місто": "", "м": "", "село": "", "с": "", "сел": "", "селище": "", "смт": "", "с-ще": "", "сщ": "", "хутір": "", "х": "",
 }
 _TOKEN = __import__("re").compile(r"[^\W_]+(?:['’ʼ-][^\W_]+)*")
 # "1-ша", "1-й", "2-га", "3-я": an ordinal is its number, whatever the ending.
@@ -171,6 +182,19 @@ def _bare(text: str) -> str:
     return " ".join(named or words) or text
 
 
+def _searches(text: str) -> list[str]:
+    """What to ask a directory for: the name, its surname alone ("Шевченка Т." is not found by
+    "Тараса Шевченка"), and both ways to write an apostrophe."""
+    name = _bare(text)
+    last = name.split()[-1]
+    out = [name] + ([last] if last != name and len(last) >= 4 else [])
+    for s in list(out):
+        for a in "'’ʼ":
+            if any(x in s for x in "'’ʼ`"):
+                out.append(__import__("re").sub(r"['’ʼ`]", a, s))
+    return list(dict.fromkeys(out))
+
+
 def same_name(a: str, b: str, kinds: bool = True) -> bool:
     """ "вулиця Тараса Шевченка" = "Шевченка Т. вул." ≠ "пров. Шевченка"."""
     ka, wa = _parts(a)
@@ -205,9 +229,9 @@ _CORNER = __import__("re").compile(r"\bріг\b|/", __import__("re").I)
 
 
 def _house(text: str) -> str:
-    from ua_outages.providers._address import compact, strip_kind
+    from .match import house_key
 
-    return compact(strip_kind(_PARENS.sub(" ", text))).replace("корпус", "к").replace("корп", "к")
+    return house_key(text)
 
 
 def best(choices, query: str, house: bool = False):
@@ -221,6 +245,11 @@ def best(choices, query: str, house: bool = False):
         feeds = sorted((c for c in choices if _house(_FEED.sub("", c.label)) == want), key=lambda c: c.label)
         return feeds[0] if feeds and not exact else None
     found = [c for c in choices if same_name(c.label, query)]
+    if not found:
+        from .match import match_streets
+
+        fits = match_streets([(str(i), c.label) for i, c in enumerate(choices)], query)
+        found = [choices[int(i)] for i, _ in fits]
     if not found:
         # The map and the directory disagree on the kind ("Європейська площа", "вул. Європейська"):
         # fine when the name itself is unmistakable, i.e. only one street of any kind has it.
@@ -269,9 +298,13 @@ class Walker:
         # Even for a step that can list everything, search by the name: lists are cut at 40 entries,
         # a search puts the exact match first (and the library caches the whole list it filters).
         # Directories search by the name alone: "Інженерна вулиця" finds nothing, "Інженерна" does.
-        search = query if step.house else _bare(query)
-        choices = await self.options(path, search)
-        found = best(choices, query, house=step.house)
+        choices = []
+        found = None
+        for search in [query] if step.house else _searches(query):
+            choices = await self.options(path, search)
+            found = best(choices, query, house=step.house)
+            if found is not None:
+                break
         if found is None:
             if self.samples.get(role, 0) < 12:
                 self.samples[role] = self.samples.get(role, 0) + 1
@@ -290,7 +323,13 @@ class Walker:
                 # Try every area: the same village name can be in two of them.
                 found: list[tuple[str, ...]] = []
                 misses: list[str] = []
-                for area in await self.options(path, ""):
+                areas = await self.options(path, "")
+                if not areas:
+                    # The first list of a directory is never empty: the site is in trouble. On 10.12.2026 one
+                    # such answer marked 20 thousand buildings of Zhytomyr region as "not in the directory".
+                    self.options_cache.pop((path, ""), None)
+                    raise RuntimeError("the directory has no areas right now")
+                for area in areas:
                     try:
                         found.append(await self.find(addr, path + (area.id,), i + 1))
                     except Miss as miss:
@@ -388,7 +427,7 @@ async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir
                 walker.requests += 1
                 res = await lookup.resolve(http, list(path))
                 groups = list(res.groups)
-                cache[addr.key] = {"g": groups, "t": today.isoformat()} if groups else {"m": "nogroup", "t": today.isoformat(), "v": MATCHER}
+                cache[addr.key] = {"g": groups, "t": today.isoformat(), "v": MATCHER} if groups else {"m": "nogroup", "t": today.isoformat(), "v": MATCHER}
                 stats["found" if groups else "nogroup"] += 1
                 errors_in_row = 0
                 bans = 0
@@ -454,6 +493,19 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     crawler = CRAWLERS[args.crawler]
+    if crawler.source:
+        from . import bystreet
+
+        path = args.cache / f"{crawler.id}.json.gz"
+        cache = load_cache(path)
+        addrs = (a for a, _, _ in read_buildings(args.buildings, crawler.region))
+        save = lambda: save_cache(path, cache)  # noqa: E731
+        first = [c.strip() for c in args.first.split(",") if c.strip()] or FIRST.get(crawler.id, [])
+        summary = (bystreet.collect_prykarpattia(crawler, addrs, cache, save, args.budget * 60, args.max_age)
+                   if crawler.source == "prykarpattia"
+                   else bystreet.collect(crawler, addrs, cache, save, args.budget * 60, args.max_age, first))
+        print(json.dumps(summary, ensure_ascii=False))
+        return 0
     first = [c.strip() for c in args.first.split(",") if c.strip()] or FIRST.get(crawler.id, [])
     summary = asyncio.run(crawl(crawler, args.buildings, args.cache, args.budget * 60, args.max_age, first))
     print(json.dumps(summary, ensure_ascii=False))
