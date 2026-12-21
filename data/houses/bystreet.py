@@ -142,7 +142,7 @@ class Inneti:
         if isinstance(j, dict):
             j = j.get("hydra:member", j.get("member", j.get("buildingNames")))
         if not isinstance(j, list):
-            raise Refused("not a list")
+            raise Refused(f"{path}: HTTP {r.status_code}, not a list: {r.text[:160]!r}")
         return [x for x in j if isinstance(x, dict)]
 
     def open(self) -> None:
