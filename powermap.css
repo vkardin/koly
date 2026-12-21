@@ -112,19 +112,23 @@
 .pm-upd{margin-top:6px!important;font-size:12.5px;color:var(--pm-muted)}
 .pm-foot{margin:0;font-size:12.5px;color:var(--pm-muted)}
 
-.pm-status{display:flex;align-items:flex-start;gap:12px;margin-top:14px;padding:12px 18px 12px 14px;border-radius:14px;background:var(--pm-card);width:fit-content;min-width:min(100%,300px);box-sizing:border-box}
+/* The status is a lamp: the whole block is lit while there is power, and dark while there is none. */
+.pm-status{display:flex;align-items:flex-start;gap:14px;margin-top:14px;padding:16px 18px;border-radius:18px;background:var(--pm-card);border:1px solid var(--pm-line);width:fit-content;min-width:min(100%,340px);box-sizing:border-box}
+.pm-status[data-state="on"]{background:linear-gradient(135deg,#ffd271,#ffb938);border-color:transparent}
+.pm-status[data-state="maybe"]{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--pm-h-maybe) 22%,var(--pm-card)) 0 10px,var(--pm-card) 10px 20px)}
 .pm-full .pm-status{width:auto}
 .pm-status .pm-dot{width:12px;height:12px;margin-top:6px;box-shadow:0 0 0 4px color-mix(in srgb,var(--pm-off) 30%,transparent)}
-.pm-status[data-state="on"] .pm-dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--pm-h-on) 28%,transparent)}
+.pm-status[data-state="on"] .pm-dot{box-shadow:0 0 0 5px rgba(255,255,255,.35),0 0 18px 6px rgba(255,255,255,.55)}
 .pm-status[data-state="maybe"] .pm-dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--pm-h-maybe) 28%,transparent)}
-.pm-status b{display:block;font-size:19px;line-height:1.25;font-weight:700}
-.pm-status[data-state="on"] b{color:var(--pm-amber-text)}
+.pm-status b{display:block;font-size:23px;line-height:1.2;font-weight:750;letter-spacing:-.015em}
+.pm-status[data-state="on"] b,.pm-status[data-state="on"] span{color:var(--pm-ink)}
+.pm-status[data-state="on"] .pm-dot{background:#fff8e6}
 .pm-status[data-state="maybe"] b{color:var(--pm-warn)}
-.pm-status span{display:block;margin-top:1px;font-size:14px;color:var(--pm-muted)}
+.pm-status span{display:block;margin-top:3px;font-size:15px;line-height:1.4;color:var(--pm-muted)}
 
 .pm-bars{display:grid;gap:7px;margin-top:14px}
 .pm-bar-row,.pm-axis{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:10px;font-size:12.5px;color:var(--pm-muted)}
-.pm-bar{position:relative;height:16px;border-radius:5px;background:var(--pm-amber);overflow:hidden}
+.pm-bar{position:relative;height:22px;border-radius:7px;background:var(--pm-amber);overflow:hidden}
 .pm-seg{position:absolute;top:0;bottom:0}
 .pm-seg-off{background:var(--pm-off)}
 .pm-seg-maybe{background:repeating-linear-gradient(45deg,#ff8a3d 0 4px,#c9642a 4px 8px)}
@@ -150,6 +154,22 @@
 .pm-more[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
 .pm-more[open] summary{color:var(--pm-text)}
 .pm-more>:not(summary){margin-top:8px!important}
+
+/* Picking the group of a building nobody knows yet */
+.pm-choose{margin-top:16px}
+.pm-choose .pm-sum{margin-top:4px!important}
+.pm-choose-op{margin-top:14px!important;font-size:13px;font-weight:600;color:var(--pm-muted)}
+.pm-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px;margin-top:10px}
+.pm-chip{min-height:44px;border:1px solid var(--pm-line);border-radius:12px;background:var(--pm-card);color:var(--pm-text);font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;cursor:pointer}
+.pm-chip::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--pm-off);vertical-align:2px}
+.pm-chip[data-state="on"]::before{background:var(--pm-h-on)}
+.pm-chip[data-state="maybe"]::before{background:var(--pm-h-maybe)}
+.pm-chip:hover{border-color:var(--pm-amber)}
+.pm-chip:focus-visible{outline:2px solid var(--pm-amber);outline-offset:2px}
+.pm-mine{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:13.5px;color:var(--pm-muted)}
+.pm-res-town b::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--pm-amber);vertical-align:1px}
+/* Fingers zoom the map; the buttons are for a mouse. */
+@media (pointer:coarse){.pm-full .pm-zoom{display:none!important}}
 
 /* Region: its groups */
 .pm-glist{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 18px}
