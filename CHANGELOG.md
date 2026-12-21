@@ -1,5 +1,27 @@
 # Changelog
 
+## android 2.0.0 — 2026-12-21
+
+- Map: buildings of every region with a published schedule, 800 thousand of them instead of 410. New sources of groups: the DTEK sites (Kyiv, Kyiv region, Dnipropetrovsk with Kryvyi Rih, Odesa), Zakarpattia and Ivano-Frankivsk. They are read slowly, so the map keeps filling up for some weeks after the release.
+- Map: buildings without an address take the group of the buildings around them when all of those agree.
+- Map: where a group is not known, the state often still is: while no group of the region is off, there is power everywhere, and the map says so.
+- Map: tap a building whose group nobody knows and pick it yourself. The phone remembers it, and one tap offers it for everyone.
+- Map: towns show the share of buildings with power before you zoom in to single buildings.
+- Map: search understands Russian spelling and typos, finds towns, and puts streets near the middle of the map first.
+- Fixed: a building whose group is not in the operator's schedule (after a renumbering) was shown as "power on".
+- Fixed: with emergency outages in place of the schedule, the map and the status card said "power on". The widgets also said so for a group that no longer exists.
+- Fixed: building 41 could get the group of building 4/1. Streets named after people are now matched by surname and initials, which the directories use.
+- The status card lights up while there is power, so the answer is seen before it is read.
+- The operator's "we are working on our site" notice no longer takes a third of the card, and the weekly "possible" hours show only when the schedule in force lists none.
+- Fewer false "sources disagree": "schedules not in effect" and a day without outages are the same thing.
+- The map redraws only when a group on screen changes, which saves battery.
+
+## desktop 2.0.0 — 2026-12-21
+
+- The same new map: buildings of every region, towns, groups you pick yourself, search in Russian and with typos.
+- Fixed: a group missing from the operator's schedule and emergency outages were shown as "power on" on the map; the widget says "Emergency outages" instead of "schedules not in effect".
+- Fewer false "sources disagree".
+
 ## android 1.9.2 — 2026-12-18
 
 - Automatic updates (Android 12 and newer): over Wi-Fi, while the app is closed. They start working after one update made from inside the app, and can be turned off in settings.

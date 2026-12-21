@@ -56,6 +56,17 @@ data class KolyColors(
         PowerState.OFF -> offText
         PowerState.MAYBE -> maybeText
     }
+
+    /** Colours inside a card that is lit up because the power is on: dark ink on lamp amber. */
+    fun lit(): KolyColors = copy(
+        card = Color(0xFFFFC24A),
+        text = Color(0xFF1D1400),
+        textSecondary = Color(0xFF553D00),
+        on = Color(0xFFFFFBF0),
+        onText = Color(0xFF1D1400),
+        offText = Color(0xFF1D1400),
+        maybeText = Color(0xFF553D00),
+    )
 }
 
 val DarkKolyColors = KolyColors(

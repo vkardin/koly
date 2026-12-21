@@ -85,7 +85,8 @@
     const line = [...(a || []), ...((b || []).map(i => ({from: i.from + 1440, to: i.to + 1440, type: i.type})))]
       .sort((x, y) => x.from - y.from)
       .reduce((out, i) => { const last = out[out.length - 1]; if (last && last.type === i.type && last.to >= i.from) last.to = Math.max(last.to, i.to); else out.push({...i}); return out; }, []);
-    if (!a) setState('unknown', T.w_day_none, '');
+    if (region.status === 'no_schedules' && region.emergency?.active) setState('unknown', T.w_emergency, '');
+    else if (!a) setState('unknown', T.w_day_none, '');
     else {
       const current = line.find(i => i.from <= now.minute && now.minute < i.to);
       const upcoming = line.find(i => i.from > now.minute);
@@ -198,6 +199,14 @@
   function remember() { try { localStorage.setItem(key, JSON.stringify({region: regionSelect.value, group: groupSelect.value})); } catch {} }
 
   function regionStatuses() {
+    // The page lists the regions for people without scripts; with them it is the published list itself.
+    const ul = document.querySelector('#regions .regions');
+    if (ul) for (const r of index.regions) {
+      if (ul.querySelector(`[data-region="${r.id}"]`)) continue;
+      const li = el('li'); li.dataset.region = r.id;
+      li.append(el('span', 'rname', r.name[lang] || r.name.uk), el('span', 'rstatus'));
+      ul.append(li);
+    }
     document.querySelectorAll('#regions [data-region]').forEach(li => {
       const r = index.regions.find(x => x.id === li.dataset.region); if (!r) return;
       const s = li.querySelector('.rstatus'); s.dataset.status = r.status; s.textContent = T.st[r.status] || r.status;

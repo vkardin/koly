@@ -20,8 +20,8 @@ English · <a href="README.uk.md">Українська</a> · <a href="README.ru
 
 ## Download
 
-- **Windows widget:** [koly-widget-1.9.2-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v1.9.2/koly-widget-1.9.2-setup.exe), Windows 10 and 11. Installs for the current user, no admin rights needed.
-- **Android app:** [koly-1.9.2.apk](https://github.com/vkardin/koly/releases/download/android-v1.9.2/koly-1.9.2.apk), Android 8.0 and newer. The first time, Android asks you to allow installs from your browser or file manager.
+- **Windows widget:** [koly-widget-2.0.0-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v2.0.0/koly-widget-2.0.0-setup.exe), Windows 10 and 11. Installs for the current user, no admin rights needed.
+- **Android app:** [koly-2.0.0.apk](https://github.com/vkardin/koly/releases/download/android-v2.0.0/koly-2.0.0.apk), Android 8.0 and newer. The first time, Android asks you to allow installs from your browser or file manager.
 
 Older versions are in [Releases](https://github.com/vkardin/koly/releases).
 
@@ -31,7 +31,7 @@ The installer is not code-signed yet. If SmartScreen warns you, click **More inf
 
 - **Your group by address.** Pick your region and group (`1.1`, `3.2`…), or find your building on the map and the group is filled in for you.
 - **Up to 10 places:** home, work, parents, each with its own region and group.
-- **Power map, down to the building.** Zoomed out, every region is coloured by the share of groups with power right now. Zoom in on a town and each addressed building appears, coloured by its own group's schedule, with house numbers on the buildings. Tap one for its group and a plain forecast ("power on until 14:00 · 2 h left", "no power, back at 16:30"), with today and tomorrow as two bars. Find your house by street and number or with "Where am I" (precise location), and slide the time to see later today and tomorrow. Buildings about to lose or get back power have their own colours; pick standard, high-contrast, colour-blind friendly or your own colours. A wrong group can be reported right from the building's card. Buildings missing from the directories get the group of their neighbours when all of them agree, shown striped.
+- **A power map down to every building.** From afar each region is coloured by the share of groups with power right now; closer, every town shows the share of its buildings with power; closer still, every building is coloured by its own group. Tap one for its group, what comes next and the strips for today and tomorrow. Search by street and number (Ukrainian or Russian spelling, typos forgiven) or press “Where am I”; the clock button shows any later moment. Is a building's group unknown? Pick it on the spot, the map remembers it and can offer it to everyone. Colour sets: standard, high contrast, colour-blind friendly or your own.
 - **Map without internet.** Save your town and the map, buildings and schedules work offline.
 - **A short guide** on first launch; open it again any time from settings ("How it works").
 - **Checked across sources.** Each schedule is compared with other open sources. When they agree, the app says so; when another source shows other hours, both are shown, each with its source and update time.

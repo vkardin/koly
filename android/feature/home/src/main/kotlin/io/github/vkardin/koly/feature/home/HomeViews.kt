@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import io.github.vkardin.koly.core.ui.DayRing
 import io.github.vkardin.koly.core.ui.KolyCard
 import io.github.vkardin.koly.core.ui.KolyText
+import io.github.vkardin.koly.core.ui.LampCard
 import io.github.vkardin.koly.core.ui.LocalKolyColors
 import io.github.vkardin.koly.core.ui.R
 import io.github.vkardin.koly.core.ui.StatusDot
@@ -74,9 +75,14 @@ internal fun CardAndBarView(
 
 @Composable
 internal fun StatusCard(view: PlaceView, state: HomeState) {
+    LampCard(lit = view.hasData && view.status.state == PowerState.ON) { StatusCardContent(view, state) }
+}
+
+@Composable
+private fun StatusCardContent(view: PlaceView, state: HomeState) {
     val c = LocalKolyColors.current
     val ctx = LocalContext.current
-    KolyCard {
+    Column {
         Text(
             "${view.regionName} · ${stringResource(R.string.group_value, view.place.group)}",
             style = MaterialTheme.typography.bodySmall,
@@ -87,6 +93,11 @@ internal fun StatusCard(view: PlaceView, state: HomeState) {
             view.groupGone -> {
                 Text(stringResource(R.string.group_gone, view.place.group), style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.group_gone_hint), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+            }
+            // Emergency outages replace the schedule: that is the opposite of "power is on".
+            view.noSchedules && view.emergency -> {
+                Text(stringResource(R.string.emergency_title), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.emergency_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
             }
             view.noSchedules -> {
                 StatusLabel(PowerState.ON)
@@ -193,6 +204,7 @@ internal fun DayRingView(
                 stringResource(
                     when {
                         selected.groupGone -> R.string.group_gone_short
+                        selected.noSchedules && selected.emergency -> R.string.emergency_title
                         selected.noSchedules -> R.string.no_schedules
                         selected.region == null -> R.string.region_unavailable
                         else -> R.string.no_data_today
@@ -282,7 +294,7 @@ internal fun AllPlacesView(views: List<PlaceView>, state: HomeState) {
         KolyCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // No schedule is not "power on": a grey dot until there is something to say.
-                if (v.hasData || v.noSchedules) StatusDot(if (v.hasData) v.status.state else PowerState.ON) else Dot(c.textSecondary.copy(alpha = 0.4f))
+                if (v.hasData || (v.noSchedules && !v.emergency)) StatusDot(if (v.hasData) v.status.state else PowerState.ON) else Dot(c.textSecondary.copy(alpha = 0.4f))
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(v.place.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -298,6 +310,7 @@ internal fun AllPlacesView(views: List<PlaceView>, state: HomeState) {
                 Text(
                     when {
                         v.groupGone -> stringResource(R.string.group_gone_short)
+                        v.noSchedules && v.emergency -> stringResource(R.string.emergency_title)
                         v.noSchedules -> stringResource(R.string.no_schedules)
                         !v.hasData -> stringResource(R.string.status_region_off)
                         countdown != null -> KolyText.stillText(ctx, v.status.state, countdown.text)
@@ -382,7 +395,8 @@ private fun OperatorNotes(view: PlaceView, date: String) {
     val region = view.region ?: return
     val c = LocalKolyColors.current
     val possible = region.possible.firstOrNull { it.date == date }?.groups?.get(view.place.group).orEmpty()
-    if (possible.isNotEmpty()) {
+    // Only when the schedule in force lists nothing: next to real hours the weekly "possible" ones only confuse.
+    if (possible.isNotEmpty() && view.status.today.all { it.state == PowerState.ON }) {
         Spacer(Modifier.height(6.dp))
         val list = possible.joinToString(", ") { it.from + "–" + it.to }
         Text(stringResource(R.string.possible_outages, list), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)

@@ -208,6 +208,32 @@ fun KolyCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
     }
 }
 
+/**
+ * The status card is a lamp: lit while there is power, dark while there is none, so the answer
+ * is seen before it is read. The state is still written inside.
+ */
+@Composable
+fun LampCard(lit: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    if (!lit) {
+        KolyCard(modifier, content)
+        return
+    }
+    val c = LocalKolyColors.current.lit()
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalKolyColors provides c,
+        androidx.compose.material3.LocalContentColor provides c.text,
+    ) {
+        Column(
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFD271), Color(0xFFFFB938))))
+                .padding(18.dp),
+            content = content,
+        )
+    }
+}
+
 /** Small rounded tag. */
 @Composable
 fun Tag(text: String, modifier: Modifier = Modifier, color: Color = LocalKolyColors.current.track) {

@@ -49,7 +49,8 @@ function inText(ps: PlaceStatus): string {
 function placeIssue(place: Place): string | null {
   const region = data.regions[place.regionId];
   if (!region) return t("noData");
-  if (region.status === "no_schedules") return t("noSchedules");
+  // Emergency outages replace the schedule: that is not the same as "no outages planned".
+  if (region.status === "no_schedules") return t(region.emergency?.active ? "emergency" : "noSchedules");
   // The operator renumbered its queues: a group it no longer has would read as "power all day".
   const groups = data.index?.regions.find((r) => r.id === place.regionId)?.groups;
   if (groups && groups.length > 0 && !groups.includes(place.group)) return t("groupGone", { group: place.group });

@@ -224,6 +224,8 @@ private fun CountdownRow(v: PlaceView, color: ColorProvider, size: TextUnit) {
 }
 
 private fun stateText(context: Context, v: PlaceView): String = when {
+    v.groupGone -> context.getString(UiR.string.group_gone_short)
+    v.noSchedules && v.emergency -> context.getString(UiR.string.emergency_title)
     v.noSchedules -> context.getString(UiR.string.no_schedules)
     v.region == null -> context.getString(UiR.string.region_unavailable)
     !v.status.hasToday -> context.getString(UiR.string.no_data_today)

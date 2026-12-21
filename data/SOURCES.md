@@ -74,10 +74,13 @@ recovers. A failed workflow run opens a separate issue that closes after the nex
 `houses/` builds the house layer of the map (`v1/houses/`), run by `.github/workflows/houses.yml`:
 
 1. `houses/osm.py`: every building with a street and number from the OpenStreetMap extract of Ukraine (Geofabrik), with its settlement (`addr:city`, else the settlement area it is in, else a clearly nearest settlement point), and the streets around them. Temporarily occupied territory is left out.
-2. `houses/crawl.py`: the group of each address from the operators' own address directories (YASNO for Kyiv city and Dnipropetrovsk with CEK, Lviv, Ternopil, Khmelnytskyi, Mykolaiv, Zhytomyr), read through `ukraine-energy-monitor`. One request at a time, at least a second apart, every answer cached on the `houses-cache` branch; each address is looked up again after about six weeks. An address gets a group only when its settlement, street and number match exactly one directory entry.
-3. `houses/tiles.py`: tiles of about 11 km with the buildings, their groups and the streets. Clients colour each building by its group's schedule right now.
+2. `houses/crawl.py`: the group of each address from the operators' own address directories, those they offer on their sites for "find your group by address". Every answer is cached on the `houses-cache` branch and looked up again after about two and a half months. An address gets a group only when its settlement, street and number match without doubt (`houses/match.py`).
+   - `houses/bystreet.py`, a whole street in one request: the DTEK sites (Kyiv city, Kyiv region, Dnipropetrovsk with CEK, Odesa), Lviv, Ternopil, Zakarpattia; Ivano-Frankivsk address by address.
+   - through `ukraine-energy-monitor`, step by step: Khmelnytskyi, Mykolaiv, Zhytomyr (and Poltava, from a computer in Ukraine).
+   - The DTEK sites stop answering after about fifty requests in a row. That is respected: `houses-dtek.yml` asks once in a minute and a half, the streets that add the most buildings first, and a run ends at the first refusal. Checked 2026-12-21.
+3. `houses/tiles.py`: tiles of about 11 km with the buildings, their groups and the streets, and the list of towns with how many buildings are in each group. A building whose neighbours all share one group gets it too, marked as inferred.
 
-Regions without an open address directory still show their buildings, as "group unknown".
+Regions without an open address directory (Kharkiv, Chernihiv, Cherkasy, Chernivtsi, Kirovohrad, Rivne, Sumy, Vinnytsia, Volyn, Zaporizhzhia) still show their buildings: people can pick the group themselves, and while no group of the region is off the map says "power on". Donetsk and Kherson regions and the south of Zaporizhzhia region are left out: no schedule is published and most of them is occupied.
 
 Map data © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/); the published house tiles are under the same licence.
 
