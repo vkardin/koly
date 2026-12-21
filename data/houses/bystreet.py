@@ -69,12 +69,14 @@ class Http:
 
 
 class Dtek:
-    """One DTEK site. Groups come as "GPV4.1"; on the Dnipropetrovsk site "GPV1004.1" is CEK's 4.1."""
+    """One DTEK site, read slowly: it stops answering after about fifty requests in a row, so there is
+    one request in a minute and a half, and the streets that add the most buildings go first.
+    Groups come as "GPV4.1"; on the Dnipropetrovsk site "GPV1004.1" is CEK's 4.1."""
 
-    def __init__(self, host: str, region: str, cek_region: str | None = None) -> None:
+    def __init__(self, host: str, region: str, cek_region: str | None = None, gap: float = 90.0) -> None:
         self.base = f"https://www.{host}"
         self.region, self.cek_region = region, cek_region
-        self.http = Http(1.0)
+        self.http = Http(gap)
         self.token = ""
         self.all: dict[str, list[str]] = {}
 
@@ -83,7 +85,7 @@ class Dtek:
         m = re.search(r"DisconSchedule\.streets\s*=\s*", html)
         token = re.search(r'name="csrf-token" content="([^"]+)"', html)
         if not m or not token:
-            raise Refused("the page has no street list")
+            raise Refused(f"the page has no street list (HTTP answer of {len(html)} characters)")
         streets, _ = json.JSONDecoder().raw_decode(html, m.end())
         # Kyiv's site has one city and so a plain list.
         self.all = streets if isinstance(streets, dict) else {"": streets}
@@ -179,7 +181,7 @@ def sources() -> dict:
         "dtek-oem": lambda: Dtek("dtek-oem.com.ua", "odesa"),
         "loe": lambda: Inneti("https://power-api.loe.lviv.ua/api", "lviv", 2.5, "accounts"),
         "ternopil": lambda: Inneti("https://api-poweron.toe.com.ua/api", "ternopil", 1.0, "names"),
-        "zakarpattia": lambda: Inneti("https://api-outage-zakarpat-energy.inneti.net/api", "zakarpattia", 1.0, "names"),
+        "zakarpattia": lambda: Inneti("https://api-outage-zakarpat-energy.inneti.net/api", "zakarpattia", 1.5, "accounts"),
     }
 
 
@@ -202,8 +204,11 @@ def pick_city(source, name: str, streets: list[str]) -> str | None:
     raise LookupError("ambiguous")
 
 
-def collect(crawler, addresses, cache: dict, save, budget_s: float, max_age_days: int, first=()) -> dict:
-    """Looks up every address of the region street by street; fills `cache` (see `crawl`)."""
+def collect(crawler, addresses, cache: dict, save, budget_s: float, max_age_days: int, first=(), known=frozenset()) -> dict:
+    """Looks up every address of the region street by street; fills `cache` (see `crawl`).
+
+    `known`: addresses whose group another directory already gave; streets of those can wait.
+    """
     source = sources()[crawler.source]()
     today = date.today()
     stale_before = (today - timedelta(days=max_age_days)).isoformat()
@@ -243,60 +248,74 @@ def collect(crawler, addresses, cache: dict, save, budget_s: float, max_age_days
     try:
         if todo:
             source.open()
-        for city in sorted(todo, key=lambda c: (order.get(c.casefold(), len(order)), -size[c], c)):
+        places: dict[str, tuple[str, list] | None] = {}
+
+        def place_of(city: str):
+            """(settlement id, its streets), or None when the directory does not have it."""
+            if city not in places:
+                try:
+                    cid = pick_city(source, city, [s for s, _ in by_city[city]]) if city else ""
+                    why = "city"
+                except LookupError as error:
+                    cid, why = None, str(error)
+                if cid is None:
+                    for l in todo[city].values():
+                        for a in l:
+                            put(a, {"m": why})
+                    places[city] = None
+                else:
+                    entries = source.streets(cid)
+                    if not entries and size[city] > 300:
+                        raise Refused(f"no streets for {city}")  # a town without streets is a broken answer
+                    places[city] = (cid, entries)
+            return places[city]
+
+        def gain(city: str, addrs: list) -> float:
+            """How much a street adds: its buildings without a group anywhere, more in the first cities."""
+            new = sum(a.key not in known for a in addrs)
+            return (new + 0.1 * (len(addrs) - new)) * (2.5 if city.casefold() in order else 1)
+
+        jobs = [(city, street, addrs) for city, st in todo.items() for street, addrs in st.items()]
+        if getattr(source, "all", None) is not None:
+            jobs.sort(key=lambda j: (-gain(j[0], j[2]), j[0], j[1]))  # every request counts
+        else:
+            jobs.sort(key=lambda j: (order.get(j[0].casefold(), len(order)), -size[j[0]], j[0], -len(j[2]), j[1]))
+        for city, (street, old), addrs in jobs:
             if time.monotonic() - started > budget_s:
                 break
-            streets = todo[city]
-            if city:
-                try:
-                    cid = pick_city(source, city, [s for s, _ in by_city[city]])
-                except LookupError as why:
-                    for l in streets.values():
-                        for a in l:
-                            put(a, {"m": str(why)})
-                    continue
-                if cid is None:
-                    for l in streets.values():
-                        for a in l:
-                            put(a, {"m": "city"})
-                    continue
-            else:
-                cid = ""
-            entries = source.streets(cid)
-            if not entries and size[city] > 300:
-                raise Refused(f"no streets for {city}")  # a town without streets is a broken answer, not a miss
-            for (street, old), addrs in sorted(streets.items(), key=lambda x: -len(x[1])):
-                if time.monotonic() - started > budget_s:
-                    break
-                matched = match_streets(entries, street) or (match_streets(entries, old) if old else [])
-                if not matched:
-                    for a in addrs:
-                        put(a, {"m": "street"})
-                    if stats["logged"] < 40:
-                        stats["logged"] += 1
-                        log.info("no street %r in %r", street, city)
-                    continue
-                answers: dict[str, list[tuple[str, tuple[str, ...]]]] = defaultdict(list)
-                for sid, _ in matched[:6]:
-                    for label, (region, groups) in source.houses(cid, sid).items():
-                        for key in house_keys(label):
-                            value = (region, tuple(groups))
-                            if value not in answers[key]:
-                                answers[key].append(value)
+            place = place_of(city)
+            if place is None:
+                continue
+            cid, entries = place
+            matched = match_streets(entries, street) or (match_streets(entries, old) if old else [])
+            if not matched:
                 for a in addrs:
-                    known = answers.get(house_key(a.number), [])
-                    with_group = [v for v in known if v[1]]
-                    if len(with_group) == 1:
-                        region, groups = with_group[0]
-                        entry = {"g": list(groups)}
-                        if region != crawler.publishes_as:
-                            entry["r"] = region
-                        put(a, entry)
-                    else:
-                        put(a, {"m": "ambiguous" if with_group else "nogroup" if known else "house"})
-                if time.monotonic() - last_save > 120:
-                    save()
-                    last_save = time.monotonic()
+                    put(a, {"m": "street"})
+                if stats["logged"] < 40:
+                    stats["logged"] += 1
+                    log.info("no street %r in %r", street, city)
+                continue
+            answers: dict[str, list[tuple[str, tuple[str, ...]]]] = defaultdict(list)
+            for sid, _ in matched[:6]:
+                for label, (region, groups) in source.houses(cid, sid).items():
+                    for key in house_keys(label):
+                        value = (region, tuple(groups))
+                        if value not in answers[key]:
+                            answers[key].append(value)
+            for a in addrs:
+                seen = answers.get(house_key(a.number), [])
+                with_group = [v for v in seen if v[1]]
+                if len(with_group) == 1:
+                    region, groups = with_group[0]
+                    entry = {"g": list(groups)}
+                    if region != crawler.publishes_as:
+                        entry["r"] = region
+                    put(a, entry)
+                else:
+                    put(a, {"m": "ambiguous" if with_group else "nogroup" if seen else "house"})
+            if time.monotonic() - last_save > 120:
+                save()
+                last_save = time.monotonic()
     except Refused as why:
         stats["refused"] += 1
         log.error("%s: %s, stopping this run", crawler.id, why)

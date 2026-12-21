@@ -501,9 +501,11 @@ def main(argv: list[str] | None = None) -> int:
         addrs = (a for a, _, _ in read_buildings(args.buildings, crawler.region))
         save = lambda: save_cache(path, cache)  # noqa: E731
         first = [c.strip() for c in args.first.split(",") if c.strip()] or FIRST.get(crawler.id, [])
+        known = {k for c in CRAWLERS.values() if c.region == crawler.region and c.id != crawler.id
+                 for k, e in load_cache(args.cache / f"{c.id}.json.gz").items() if e.get("g")}
         summary = (bystreet.collect_prykarpattia(crawler, addrs, cache, save, args.budget * 60, args.max_age)
                    if crawler.source == "prykarpattia"
-                   else bystreet.collect(crawler, addrs, cache, save, args.budget * 60, args.max_age, first))
+                   else bystreet.collect(crawler, addrs, cache, save, args.budget * 60, args.max_age, first, known))
         print(json.dumps(summary, ensure_ascii=False))
         return 0
     first = [c.strip() for c in args.first.split(",") if c.strip()] or FIRST.get(crawler.id, [])
