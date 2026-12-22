@@ -57,7 +57,7 @@ function PlaceEditor({ place, close, dark }: { place: Place | null; close: () =>
           <label class="field"><span>{t("region")}</span>
             <select value={regionId ?? ""} onChange={(e) => { setRegion(e.currentTarget.value); setGroup(null); }}><option value="" disabled>{t("choose_region")}</option>{sortedRegions(regions, s.prefs.lang).map((r) => <option value={r.id}>{r.name[s.prefs.lang] || r.name.uk}</option>)}</select></label>
           <h2 class="card-title">{t("group")}</h2>
-          {region ? <><Chips wrap label={t("group")} options={region.groups.map((g) => [g, g])} value={group} set={setGroup} /><HowToFindGroup region={region.id} /></> : <p class="muted">{t("choose_region")}</p>}
+          {region ? <><Chips label={t("group")} options={region.groups.map((g) => [g, g])} value={group} set={setGroup} /><HowToFindGroup region={region.id} /></> : <p class="muted">{t("choose_region")}</p>}
         </> : <NoRegions />}
         <button type="button" class="btn wide" disabled={!ok} onClick={save}>{t("save")}</button>
       </div>

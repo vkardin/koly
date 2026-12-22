@@ -37,7 +37,7 @@ export function Settings({ openPlaces, openGuide }: { openPlaces: () => void; op
         <Switch label={t("schedule_changed")} on={n.scheduleChanged} set={(scheduleChanged) => changeNotify({ scheduleChanged })} />
         <Switch label={t("tomorrow_published")} on={n.tomorrowPublished} set={(tomorrowPublished) => changeNotify({ tomorrowPublished })} />
         <Switch label={t("quiet_night")} on={n.quietNight} set={(quietNight) => changeNotify({ quietNight })} />
-        <Label k="lead_time" /><Chips wrap label={t("lead_time")} options={LEADS.map((m) => [m, t("minutes_short", m)])} value={n.leadMinutes} set={(leadMinutes) => changeNotify({ leadMinutes })} />
+        <Label k="lead_time" /><Chips label={t("lead_time")} options={LEADS.map((m) => [m, t("minutes_short", m)])} value={n.leadMinutes} set={(leadMinutes) => changeNotify({ leadMinutes })} />
         <Label k="for_places" /><Chips label={t("for_places")} options={[["main", t("for_main")], ["all", t("for_all")]]} value={n.scope} set={(scope) => changeNotify({ scope })} />
         {tg && s.canWrite && <button type="button" class="btn quiet" disabled={testing} onClick={() => { setTesting(true); void sendTest().finally(() => setTesting(false)); }}>{t("test_notification")}</button>}
       </Card>

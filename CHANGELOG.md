@@ -1,5 +1,9 @@
 # Changelog
 
+## telegram 1.2.1 — 2026-12-22
+
+- Fixed: in Telegram for computers the home screen views and the places did not fit and could not be scrolled with a mouse. Now they wrap and are all visible.
+
 ## android 2.1.0 — 2026-12-22
 
 - A new look. The status card is a lamp: the letter Є glows while there is power, dims towards the outage, and its cold filament warms up to the moment the power is back.

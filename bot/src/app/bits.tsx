@@ -124,9 +124,9 @@ export function Switch({ label, hint, on, set }: { label: string; hint?: string;
       <input type="checkbox" role="switch" checked={on} onChange={(e) => { tick(); set(e.currentTarget.checked); }} /><i aria-hidden="true" /></label>
   );
 }
-export function Chips<T extends string | number>({ options, value, set, label, wrap }: { options: Array<[T, string]>; value: T | null; set: (v: T) => void; label: string; wrap?: boolean }) {
+export function Chips<T extends string | number>({ options, value, set, label }: { options: Array<[T, string]>; value: T | null; set: (v: T) => void; label: string }) {
   return (
-    <div class={`chips ${wrap ? "wrap" : ""}`} role="radiogroup" aria-label={label}>
+    <div class="chips" role="radiogroup" aria-label={label}>
       {options.map(([v, text]) => <button type="button" role="radio" aria-checked={v === value} class="chip" onClick={() => { tick(); set(v); }}>{text}</button>)}
     </div>
   );

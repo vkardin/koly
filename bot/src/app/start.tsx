@@ -38,8 +38,8 @@ export function Onboarding({ dark }: { dark: boolean }) {
         {step === 2 && entry && <><h1 class="big">{t("onb_group_title")}</h1><p class="muted">{entry.name[s.prefs.lang]}</p><p class="muted">{t("onb_group_hint")}</p>
           <button type="button" class="btn wide" onClick={() => setPicking(true)}><Icon name="map" size={20} />{t("find_by_address")}</button>
           {address && group && <p class="picked"><Icon name="check" size={18} />{t("picked_from_map", address, group)}</p>}
-          <Chips wrap label={t("group")} options={entry.groups.map((g) => [g, g])} value={group} set={(g) => { setGroup(g); setAddress(null); }} /><HowToFindGroup region={entry.id} /></>}
-        {step === 3 && <><h1 class="big">{t("onb_view_title")}</h1><p class="muted">{t("change_anytime")}</p><ViewPicker value={s.prefs.homeView} set={(homeView) => change({ homeView })} wrap /></>}
+          <Chips label={t("group")} options={entry.groups.map((g) => [g, g])} value={group} set={(g) => { setGroup(g); setAddress(null); }} /><HowToFindGroup region={entry.id} /></>}
+        {step === 3 && <><h1 class="big">{t("onb_view_title")}</h1><p class="muted">{t("change_anytime")}</p><ViewPicker value={s.prefs.homeView} set={(homeView) => change({ homeView })} /></>}
         {step === 4 && <><h1 class="big">{t("onb_notify_title")}</h1><p>{t("onb_notify_body")}</p><AlertSample />
           {s.canWrite ? <p class="picked"><Icon name="check" size={18} />{t("onb_notify_granted")}</p> : <button type="button" class="btn wide" onClick={() => void askToWrite()}><Icon name="bell" size={20} />{t("onb_notify_allow")}</button>}</>}
       </div>
@@ -51,8 +51,8 @@ export function Onboarding({ dark }: { dark: boolean }) {
 }
 
 const VIEW_NAME = { card: "view_a", ring: "view_b", list: "view_c", details: "view_d", agenda: "view_e" } as const;
-export function ViewPicker({ value, set, wrap }: { value: HomeView; set: (v: HomeView) => void; wrap?: boolean }) {
-  return <div class={`views ${wrap ? "wrap" : ""}`} role="radiogroup" aria-label={t("home_view")}>{HOME_VIEWS.map((v) =>
+export function ViewPicker({ value, set }: { value: HomeView; set: (v: HomeView) => void }) {
+  return <div class="views" role="radiogroup" aria-label={t("home_view")}>{HOME_VIEWS.map((v) =>
     <button type="button" role="radio" aria-checked={v === value} onClick={() => { tick(); set(v); }}><Mini v={v} /><b>{t(VIEW_NAME[v])}</b>{v === "card" && <small>{t("recommended")}</small>}</button>)}</div>;
 }
 function Mini({ v }: { v: HomeView }) {
