@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSegments, formatCountdown, kyivNow, placeStatus, type KyivNow } from "../src/core/schedule";
+import { buildSegments, filamentShare, formatCountdown, kyivNow, placeStatus, type KyivNow } from "../src/core/schedule";
 import type { RegionFile } from "../src/core/types";
 
 function region(days: RegionFile["days"]): RegionFile {
@@ -164,4 +164,15 @@ test("detailed view: sources summary counts the matching ones", () => {
   assert.equal(s.updatedAt, "12:03");
   assert.equal(s.agree, 1);
   assert.equal(s.checks.length, 2);
+});
+
+test("the filament burns down to an outage and warms up to the power", () => {
+  const r = region([{ date: "2026-11-28", groups: { "1.1": [{ from: "10:00", to: "14:00", type: "off" }] } }]);
+  const share = (hh: number) => {
+    const now = at("2026-11-28", "2026-11-29", hh, 0);
+    return filamentShare(placeStatus(r, "1.1", now), now.minutes);
+  };
+  assert.equal(share(5), 0.5);
+  assert.equal(share(13), 0.75);
+  assert.equal(share(20), 1);
 });
