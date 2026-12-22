@@ -1,17 +1,16 @@
+<!-- header:start -->
 <p align="center"><img src=".github/assets/banner-en.png" alt="Коли Є: When the power goes off, and when it is back" width="100%"></p>
 
-<h1 align="center">Коли Є</h1>
-
-<p align="center"><b>Planned power outage schedules for every region of Ukraine, right on your desktop</b><br>
-English · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a></p>
-
 <p align="center">
-<a href="https://github.com/vkardin/koly/releases"><img alt="Release" src="https://img.shields.io/github/v/release/vkardin/koly?include_prereleases&color=FFC24A&labelColor=0F1422"></a>
-<a href="https://github.com/vkardin/koly/actions/workflows/data.yml"><img alt="Data" src="https://github.com/vkardin/koly/actions/workflows/data.yml/badge.svg"></a>
-<a href="https://github.com/vkardin/koly/actions/workflows/data-tests.yml"><img alt="Tests" src="https://github.com/vkardin/koly/actions/workflows/data-tests.yml/badge.svg"></a>
-<img alt="Windows 10/11, Android 8+" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20%7C%20Android%208%2B-5B6B96">
-<a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+<a href="https://vkardin.github.io/koly/#download"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-koly-windows-en.svg" height="46" alt="Windows"></a>
+<a href="https://vkardin.github.io/koly/#download"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-koly-android-en.svg" height="46" alt="Android"></a>
+<a href="https://vkardin.github.io/koly/#map"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-koly-map-en.svg" height="46" alt="Power map"></a>
+<a href="https://vkardin.github.io/koly/"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-koly-site-en.svg" height="46" alt="Website"></a>
 </p>
+
+<p align="center">Windows 10 and 11, Android 8 and newer · free · MIT<br>
+<b>English</b> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a></p>
+<!-- header:end -->
 
 **Koly Ye** (Ukrainian for *"when is there [power]"*) shows when the lights go off and come back for your region and outage group. Pick a region, pick your group, and see the status right now, a countdown to the next change and a 24-hour strip for today and tomorrow. Free, no account, no tracking, works offline.
 
@@ -82,9 +81,10 @@ Bug reports, wrong schedules and new sources are welcome. See [CONTRIBUTING.md](
 
 Koly Ye has no accounts, no analytics and no ads. It only downloads the public schedule files listed above.
 
-## Support
+## Feedback and support
 
-Koly Ye is free. If it helps you, you can support development on [Ko-fi](https://ko-fi.com/vkardin) or [Donatello](https://donatello.to/vkardin). A ⭐ helps other people find it.
+- Bugs and ideas: [GitHub Issues](https://github.com/vkardin/koly/issues)
+- The program is free. If it helps you, you can support it on [Ko-fi](https://ko-fi.com/vkardin) or [Donatello](https://donatello.to/vkardin). A star here helps too.
 
 ## License
 
@@ -93,19 +93,9 @@ Koly Ye is free. If it helps you, you can support development on [Ko-fi](https:/
 Some schedules are cross-checked against open data: [Svitlobot timetables](https://github.com/Svitlobot-official/timetables) (CC BY 4.0), [outage-data-ua](https://github.com/Baskerville42/outage-data-ua) and [OE_OUTAGE_DATA](https://github.com/yaroslav2901/OE_OUTAGE_DATA).
 
 <!-- project-family:start -->
+## More programs
 
-[**vkardin / tools — all projects ↗**](https://vkardin.github.io/)
-## More tools by vkardin
+<p><a href="https://vkardin.github.io/video-glow/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-video-glow-en.svg" alt="Video Glow: Soft light around the video, in the colours of the picture"></a><a href="https://vkardin.github.io/leveler/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-leveler-en.svg" alt="Leveler: You hear the dialogue, explosions don’t blast"></a><a href="https://vkardin.github.io/snapt/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-snapt-en.svg" alt="Snapt: A screenshot in one key, arrows right on top"></a><a href="https://vkardin.github.io/video-drift/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-video-drift-en.svg" alt="Video Drift: Video in a small window above everything else"></a><a href="https://github.com/vkardin/porih"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-porih-en.svg" alt="Поріг: A courier’s route right to the door, with the intercom code"></a><a href="https://vkardin.github.io/blackoutmode/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-blackoutmode-en.svg" alt="BlackoutMode: Your laptop lasts until the power is back"></a><a href="https://vkardin.github.io/tukk/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-tukk-en.svg" alt="Tukk: Shake the phone, the flashlight is on"></a><a href="https://vkardin.github.io/klokko/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-klokko-en.svg" alt="Klokko: A calm clock while your phone charges"></a><a href="https://vkardin.github.io/uni-homebot/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-uni-homebot-en.svg" alt="UNI: Your home server answers in Telegram"></a></p>
 
-| Project | Description |
-| --- | --- |
-| **[Video Glow](https://vkardin.github.io/video-glow/)** | Ambient light around web videos. Soft glow, LED strips and room colour. [GitHub](https://github.com/vkardin/video-glow) |
-| **[Leveler](https://vkardin.github.io/leveler/)** | Even loudness, clearer dialogue, an equalizer and playback speed controls. [GitHub](https://github.com/vkardin/leveler) |
-| **[Snapt](https://vkardin.github.io/snapt/)** | Capture, annotate and export. A Windows, macOS and Linux app, plus a browser extension. [GitHub](https://github.com/vkardin/snapt) |
-| **[Video Drift](https://vkardin.github.io/video-drift/)** | Floating video with subtitles, saved playback positions and timestamped notes. [GitHub](https://github.com/vkardin/video-drift) |
-| **[BlackoutMode](https://vkardin.github.io/blackoutmode/)** | Keeps a laptop alive through power outages: cuts the draw, counts the time left on battery and power bank. Windows. [GitHub](https://github.com/vkardin/blackoutmode) |
-| **[Tukk](https://vkardin.github.io/tukk/)** | Phone gestures for everyday actions: shake for the flashlight, flip for silence. Android. [GitHub](https://github.com/vkardin/tukk) |
-| **[UNI](https://vkardin.github.io/uni-homebot/)** | Your home server in Telegram: apps, monitoring, notifications and a Mini App. [GitHub](https://github.com/vkardin/uni-homebot) |
-
-[github.com/vkardin](https://github.com/vkardin) · Independent tools · open source
+<p align="center"><a href="https://vkardin.github.io/">All programs</a> · <a href="https://github.com/vkardin">github.com/vkardin</a></p>
 <!-- project-family:end -->

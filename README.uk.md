@@ -1,17 +1,16 @@
+<!-- header:start -->
 <p align="center"><img src=".github/assets/banner-uk.png" alt="Коли Є: Коли вимкнуть і коли ввімкнуть світло" width="100%"></p>
 
-<h1 align="center">Коли Є</h1>
-
-<p align="center"><b>Графіки планових відключень світла для всіх областей України просто на робочому столі</b><br>
-<a href="README.md">English</a> · Українська · <a href="README.ru.md">Русский</a></p>
-
 <p align="center">
-<a href="https://github.com/vkardin/koly/releases"><img alt="Release" src="https://img.shields.io/github/v/release/vkardin/koly?include_prereleases&color=FFC24A&labelColor=0F1422"></a>
-<a href="https://github.com/vkardin/koly/actions/workflows/data.yml"><img alt="Data" src="https://github.com/vkardin/koly/actions/workflows/data.yml/badge.svg"></a>
-<a href="https://github.com/vkardin/koly/actions/workflows/data-tests.yml"><img alt="Tests" src="https://github.com/vkardin/koly/actions/workflows/data-tests.yml/badge.svg"></a>
-<img alt="Windows 10/11, Android 8+" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20%7C%20Android%208%2B-5B6B96">
-<a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+<a href="https://vkardin.github.io/koly/uk/#download"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-koly-windows-uk.svg" height="46" alt="Windows"></a>
+<a href="https://vkardin.github.io/koly/uk/#download"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-koly-android-uk.svg" height="46" alt="Android"></a>
+<a href="https://vkardin.github.io/koly/uk/#map"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-koly-map-uk.svg" height="46" alt="Карта світла"></a>
+<a href="https://vkardin.github.io/koly/uk/"><img src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/button-koly-site-uk.svg" height="46" alt="Сайт"></a>
 </p>
+
+<p align="center">Windows 10 і 11, Android 8 і новіші · безкоштовно · MIT<br>
+<a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <b>Українська</b></p>
+<!-- header:end -->
 
 **Коли Є** показує, коли зникне і коли повернеться світло для вашої області та черги. Оберіть область, оберіть чергу і бачите статус просто зараз, зворотний відлік до наступної зміни та смугу доби на сьогодні й завтра. Безкоштовно, без акаунта, без стеження, працює офлайн.
 
@@ -82,10 +81,19 @@
 
 У Коли Є немає акаунтів, аналітики та реклами. Застосунок завантажує лише відкриті файли графіків, наведені вище.
 
-## Підтримка
+## Зворотний зв’язок і підтримка
 
-Коли Є безкоштовний. Якщо він вам допомагає, підтримайте розробку на [Donatello](https://donatello.to/vkardin) або [Ko-fi](https://ko-fi.com/vkardin). ⭐ на GitHub допомагає іншим його знайти.
+- Помилки та ідеї: [GitHub Issues](https://github.com/vkardin/koly/issues)
+- Програма безкоштовна. Якщо вона вам допомагає, її можна підтримати на [Ko-fi](https://ko-fi.com/vkardin) або [Donatello](https://donatello.to/vkardin). Зірка тут теж допомагає.
 
 ## Ліцензія
 
 [MIT](LICENSE) © vkardin
+
+<!-- project-family:start -->
+## Інші програми
+
+<p><a href="https://vkardin.github.io/video-glow/uk/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-video-glow-uk.svg" alt="Video Glow: М’яке світло навколо відео в колір кадру"></a><a href="https://vkardin.github.io/leveler/uk/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-leveler-uk.svg" alt="Leveler: Діалоги чути, вибухи не глушать"></a><a href="https://vkardin.github.io/snapt/uk/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-snapt-uk.svg" alt="Snapt: Скриншот однією клавішею, стрілки одразу поверх"></a><a href="https://vkardin.github.io/video-drift/uk/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-video-drift-uk.svg" alt="Video Drift: Відео у віконці поверх усього іншого"></a><a href="https://github.com/vkardin/porih"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-porih-uk.svg" alt="Поріг: Маршрут кур’єра до самих дверей, з кодом домофона"></a><a href="https://vkardin.github.io/blackoutmode/uk/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-blackoutmode-uk.svg" alt="BlackoutMode: Ноутбук доживає до кінця відключення"></a><a href="https://vkardin.github.io/tukk/uk/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-tukk-uk.svg" alt="Tukk: Струснув телефон, засвітився ліхтарик"></a><a href="https://vkardin.github.io/klokko/uk/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-klokko-uk.svg" alt="Klokko: Спокійний годинник, поки телефон заряджається"></a><a href="https://vkardin.github.io/uni-homebot/uk/"><img align="top" width="33.33%" src="https://raw.githubusercontent.com/vkardin/vkardin/main/assets/readme/tile-uni-homebot-uk.svg" alt="UNI: Домашній сервер відповідає в Telegram"></a></p>
+
+<p align="center"><a href="https://vkardin.github.io/uk/">Усі програми</a> · <a href="https://github.com/vkardin">github.com/vkardin</a></p>
+<!-- project-family:end -->
