@@ -114,7 +114,7 @@
     <string name="sec_about">About</string>
     <string name="home_view">Home screen layout</string>
     <string name="view_a">Card and bar</string>
-    <string name="view_b">Day ring</string>
+    <string name="view_b">Clock</string>
     <string name="view_c">All places as a list</string>
     <string name="recommended">recommended</string>
     <string name="change_anytime">You can change it any time in settings</string>
@@ -336,4 +336,8 @@
     <string name="view_e">Coming up</string>
     <string name="two_days_next">Today and tomorrow</string>
     <string name="two_days_none">No more changes in the schedule</string>
+    <string name="clock_off">Off at %1$s</string>
+    <string name="clock_on">On at %1$s</string>
+    <string name="clock_maybe">May go off at %1$s</string>
+    <string name="clock_for">for %1$s</string>
 </resources>

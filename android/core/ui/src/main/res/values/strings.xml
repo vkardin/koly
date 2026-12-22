@@ -130,7 +130,7 @@
     <string name="sec_about">Про застосунок</string>
     <string name="home_view">Вигляд головного екрана</string>
     <string name="view_a">Картка і смуга</string>
-    <string name="view_b">Кільце доби</string>
+    <string name="view_b">Годинник</string>
     <string name="view_c">Усі місця списком</string>
     <string name="recommended">рекомендовано</string>
     <string name="change_anytime">Змінити можна будь-коли в налаштуваннях</string>
@@ -358,4 +358,8 @@
     <string name="view_e">Що далі</string>
     <string name="two_days_next">Сьогодні й завтра</string>
     <string name="two_days_none">Змін за графіком більше немає</string>
+    <string name="clock_off">Вимкнуть о %1$s</string>
+    <string name="clock_on">Увімкнуть о %1$s</string>
+    <string name="clock_maybe">Можливо вимкнуть о %1$s</string>
+    <string name="clock_for">на %1$s</string>
 </resources>

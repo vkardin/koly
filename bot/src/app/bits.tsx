@@ -1,8 +1,8 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import icons from "../shared/icons.gen.json";
-import { DAY_MINUTES, countdownParts, formatHm, type Segment, type SegmentState } from "../../../desktop/src/core/schedule";
-import { filamentSvg } from "../../../desktop/src/core/render";
+import { DAY_MINUTES, countdownParts, formatHm, type PlaceStatus, type Segment, type SegmentState } from "../../../desktop/src/core/schedule";
+import { filamentSvg, renderClock } from "../../../desktop/src/core/render";
 import { endHm, hours, stateLabel } from "../shared/text";
 import { state, t } from "./store";
 import { pushBack, tick } from "./tg";
@@ -97,7 +97,7 @@ export function DayBar({ segments, now = null, plain }: { segments: Segment[]; n
       {now != null && !plain && <Scale class="now-at" items={[{ at: now, text: t("now_at", formatHm(Math.floor(now))) }]} />}
       <div class="bar">
         <div class="segs">{segments.map((s) => <i class={s.state} style={{ left: pct(s.start), width: pct(s.end - s.start) }} />)}</div>
-        {!plain && segments.map((s) => { const at = s.state === "off" ? place(s, now) : null; return at && <span class="len" style={at}>{t("hours_short", hours(state.prefs.lang, s.end - s.start))}</span>; })}
+        {!plain && segments.map((s) => { const at = s.state === "maybe" ? null : place(s, now); return at && <span class={`len ${s.state}`} style={at}>{t("hours_short", hours(state.prefs.lang, s.end - s.start))}</span>; })}
         {now != null && <i class="marker" style={{ left: pct(now) }} />}
       </div>
       {!plain && <Scale class="marks" items={[{ at: 0, text: "00:00" }, ...labels(segments)]} />}
@@ -112,32 +112,9 @@ export function Legend({ days }: { days: Array<Segment[] | null> }) {
   return <p class="legend">{items.map((s) => <span><i class={`sw ${s}`} />{t(s === "on" ? "legend_on" : s === "off" ? "legend_off" : "legend_maybe")}</span>)}</p>;
 }
 
-/** 24-hour ring with midnight at the top. */
-export function DayRing({ segments, now, children }: { segments: Segment[]; now: number; children: ComponentChildren }) {
-  const R = 86, len = 2 * Math.PI * R;
-  const at = (m: number, r: number) => { const a = (m / DAY_MINUTES) * 2 * Math.PI; return [100 + r * Math.sin(a), 100 - r * Math.cos(a)]; };
-  const arc = (s: Segment, stroke: string) =>
-    <circle cx="100" cy="100" r={R} fill="none" stroke={stroke} stroke-width="13" stroke-dasharray={`${((s.end - s.start) / DAY_MINUTES) * len} ${len}`} stroke-dashoffset={-(s.start / DAY_MINUTES) * len} transform="rotate(-90 100 100)" />;
-  const [x, y] = at(now, R);
-  return (
-    <div class="ring">
-      <svg viewBox="0 0 200 200" role="img" aria-label={describe(segments)}>
-        {segments.map((s) => arc(s, s.state === "on" ? "var(--on)" : s.state === "off" ? "var(--off)" : "var(--maybe-base)"))}
-        {segments.filter((s) => s.state === "maybe").flatMap((s) => {
-          const out = [];
-          for (let m = s.start; m < s.end; m += 18) out.push(arc({ ...s, start: m, end: Math.min(m + 9, s.end) }, "var(--maybe-stripe)"));
-          return out;
-        })}
-        {Array.from({ length: 24 }, (_, h) => {
-          const big = h % 6 === 0, [a, b] = at(h * 60, 77), [c, d] = at(h * 60, big ? 72.5 : 75);
-          return <line x1={a} y1={b} x2={c} y2={d} stroke="var(--muted)" stroke-opacity={big ? 0.8 : 0.35} stroke-width="1" stroke-linecap="round" />;
-        })}
-        <circle cx={x} cy={y} r="8.5" fill="var(--bg)" /><circle cx={x} cy={y} r="6" fill="var(--text)" />
-      </svg>
-      <div class="ring-in">{children}</div>
-    </div>
-  );
-}
+/** An ordinary clock with the next twelve hours around it. */
+export const Clock = ({ ps, now }: { ps: PlaceStatus; now: number }) =>
+  <div class="clock" dangerouslySetInnerHTML={{ __html: renderClock(ps, now, (m) => t("hours_short", hours(state.prefs.lang, m))) }} />;
 
 // ---- controls ----
 

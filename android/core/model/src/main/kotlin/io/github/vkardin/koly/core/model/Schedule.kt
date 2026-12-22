@@ -222,3 +222,32 @@ fun PlaceStatus.timeline(): List<Segment> {
     }
     return out
 }
+
+const val DIAL_MINUTES = 12 * 60
+
+/** A stretch on the clock: [from] and [to] in minutes from today's midnight, inside the next twelve hours. */
+data class DialPart(
+    val from: Double,
+    val to: Double,
+    val state: PowerState,
+    /** Whole length of the stretch in minutes, or null while its end is not known yet. */
+    val length: Int?,
+    val current: Boolean,
+)
+
+/**
+ * The next twelve hours, one turn of the hour hand: every moment has one place on an ordinary
+ * clock face, so the hand itself comes to the stretch where the power goes off.
+ */
+fun PlaceStatus.dialParts(now: Double): List<DialPart> {
+    val horizon = if (tomorrow != null) DAY_MINUTES * 2 else DAY_MINUTES
+    return timeline().filter { it.end > now && it.start < now + DIAL_MINUTES }.map {
+        DialPart(
+            from = maxOf(now, it.start.toDouble()),
+            to = minOf(now + DIAL_MINUTES, it.end.toDouble()),
+            state = it.state,
+            length = if (it.end < horizon) it.end - it.start else null,
+            current = it.start <= now,
+        )
+    }
+}

@@ -8,10 +8,10 @@ import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { LogicalSize, PhysicalPosition, availableMonitors, getCurrentWindow } from "@tauri-apps/api/window";
 import { ensureDemoRegions, loadCachedState, refresh, type DataState } from "./core/data";
 import { dayDetails, sourceSummary, type DayDetails } from "./core/details";
-import { agoText, durationText, setLang, t, trayLabels, type StringKey } from "./core/i18n";
+import { agoText, durationText, getLang, setLang, t, trayLabels, type StringKey } from "./core/i18n";
 import { checkAfterRefresh, checkUpcoming } from "./core/notify";
-import { countdownHtml, countdownSvg, esc, filamentSvg, logoMark, renderBar, renderRing } from "./core/render";
-import { filamentShare, formatHm, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
+import { countdownHtml, esc, filamentSvg, logoMark, renderBar, renderClock } from "./core/render";
+import { dialParts, filamentShare, formatHm, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
 import { loadSettings, onSettingsChanged, readJson, saveSettings, writeJson } from "./core/store";
 import { applyTheme, onSystemThemeChange } from "./core/theme";
 import { findUpdate, installAndRestart } from "./core/update";
@@ -122,7 +122,7 @@ function emptyState(): string {
 
 /** The small Є whose filament shows the time left: in the compact views it stands where a dot would. */
 const markOf = (ps: PlaceStatus, issue: string | null, now: number, size: number) =>
-  logoMark(size, issue ? "none" : ps.state, issue ? 0 : Math.min(0.999, filamentShare(ps, now)));
+  logoMark(size, issue ? "none" : ps.state, issue ? 0 : filamentShare(ps, now));
 const lit = (ps: PlaceStatus, issue: string | null) => (!issue && ps.state === "on" ? " lit" : "");
 
 /** The main place as a lamp: lit while there is power, the filament burning down to the outage. */
@@ -216,15 +216,19 @@ function renderRingView(): string {
   const now = kyivNow();
   const issue = placeIssue(place);
   const ps = placeStatus(data.regions[place.regionId], place.group, now);
-  const center = issue ? "—" : ps.untilChange != null ? countdownSvg(ps.untilChange) : "—";
-  const sub = issue ?? (ps.changeAt != null ? inText(ps) : t("noChangesToday"));
-  const foot = issue ? "" : [stateLabel(ps.state), changeAtText(ps)].filter(Boolean).join(" ");
   const spoken = spokenStatus(place, ps, issue);
-  return `<div class="widget ring-view" role="group" aria-label="${esc(spoken)}" title="${esc(spoken)}">
+  const next = issue ? [] : dialParts(ps, now.minutes).filter((p) => !p.current).slice(0, 2);
+  const lines = next.map((p) => {
+    const at = t("atTime", { time: momentText(p.from) });
+    const what = p.state === "on" ? t("clockOn") : p.state === "off" ? t("clockOff") : t("clockMaybe");
+    return `<div>${esc(`${what} ${at}${p.length != null ? `, ${t("clockFor", { len: durationText(p.length) })}` : ""}`)}</div>`;
+  });
+  const head = issue ?? `${stateLabel(ps.state)}${ps.untilChange != null ? `, ${t("clockLeft", { len: durationText(ps.untilChange) })}` : ""}`;
+  return `<div class="widget ring-view${lit(ps, issue)}" role="group" aria-label="${esc(spoken)}" title="${esc(spoken)}">
     <div class="ring-actions">${refreshButton()}${settingsButton()}</div>
     <div class="ring-head"><span class="place-label">${esc(place.label)}</span></div>
-    ${renderRing(issue ? [] : ps.today, now.minutes, center, sub, issue ? "none" : ps.state)}
-    ${foot ? `<div class="ring-foot muted small">${esc(foot)}</div>` : ""}
+    ${renderClock(issue ? null : ps, now.minutes, (m) => t("hours", { n: (m / 60).toLocaleString(getLang(), { maximumFractionDigits: 1 }) }))}
+    <div class="ring-foot"><b>${esc(head)}</b>${lines.join("") || (issue ? "" : `<div>${esc(t("noChangesToday"))}</div>`)}</div>
     ${compactAlerts(place)}
   </div>`;
 }

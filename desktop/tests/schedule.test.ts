@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSegments, filamentShare, formatCountdown, kyivNow, placeStatus, type KyivNow } from "../src/core/schedule";
+import { buildSegments, dialParts, filamentShare, formatCountdown, kyivNow, placeStatus, type KyivNow } from "../src/core/schedule";
 import type { RegionFile } from "../src/core/types";
 
 function region(days: RegionFile["days"]): RegionFile {
@@ -175,4 +175,21 @@ test("the filament burns down to an outage and warms up to the power", () => {
   assert.equal(share(5), 0.5);
   assert.equal(share(13), 0.75);
   assert.equal(share(20), 1);
+});
+
+test("the clock shows the next twelve hours, over midnight too", () => {
+  const r = region([
+    { date: "2026-11-28", groups: { "1.1": [{ from: "20:00", to: "24:00", type: "off" }] } },
+    { date: "2026-11-29", groups: { "1.1": [{ from: "00:00", to: "02:00", type: "off" }] } },
+  ]);
+  const now = at("2026-11-28", "2026-11-29", 18, 30);
+  const parts = dialParts(placeStatus(r, "1.1", now), now.minutes);
+  assert.deepEqual(parts.map((p) => [p.from, p.to, p.state, p.length, p.current]), [
+    [1110, 1200, "on", 1200, true],
+    [1200, 1560, "off", 360, false],
+    [1560, 1830, "on", null, false],
+  ]);
+  // Tomorrow is not published: nobody knows how long the last stretch is.
+  const alone = dialParts(placeStatus(region([r.days[0]]), "1.1", now), now.minutes);
+  assert.deepEqual(alone.map((p) => [p.to, p.length]), [[1200, 1200], [1440, null]]);
 });

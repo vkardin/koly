@@ -1,10 +1,10 @@
 import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import { DAY_MINUTES, filamentShare, formatHm, type Segment } from "../../../desktop/src/core/schedule";
+import { DAY_MINUTES, dialParts, filamentShare, formatHm, type Segment } from "../../../desktop/src/core/schedule";
 import { plural } from "../shared/i18n";
 import { changeLine, duration, endHm, hours, offMinutes, stateLabel, untilCaption } from "../shared/text";
 import { MAX_PLACES } from "../shared/types";
-import { Card, Countdown, DayBar, DayRing, Dot, Filament, Fold, Icon, Legend, StatusLabel, Wordmark } from "./bits";
+import { Card, Clock, Countdown, DayBar, Dot, Filament, Fold, Icon, Legend, StatusLabel, Wordmark } from "./bits";
 import { mainPlace, refresh, set, t, useStore, viewOf, type PlaceView, type State } from "./store";
 import { tick } from "./tg";
 
@@ -105,17 +105,15 @@ function CardView({ v, s }: { v: PlaceView; s: State }) {
 
 function RingView({ v, s }: { v: PlaceView; s: State }) {
   if (!v.hasData) return <StatusCard v={v} s={s} />;
-  const st = v.status, next = st.today.find((x) => x.state !== "on" && x.end > s.now.minutes);
+  const st = v.status, lang = s.prefs.lang;
+  const ahead = dialParts(st, s.now.minutes).filter((x) => !x.current).slice(0, 2);
   return <>
-    <DayRing segments={st.today} now={s.now.minutes}>
-      <Dot s={st.state} />
-      <b class={`state-${st.state}`}>{stateLabel(s.prefs.lang, st.state)}</b>
-      {st.untilChange != null ? <><Countdown minutes={st.untilChange} small /><p class="small muted">{changeLine(s.prefs.lang, st)}</p></> : <p class="muted">{t("no_changes_today")}</p>}
-    </DayRing>
-    <div class="tiles">
-      <Card><b>{next ? t(next.state === "off" ? "off_window" : "maybe_window", formatHm(next.start), endHm(next.end)) : t("no_more_outages")}</b></Card>
-      <Card><b>{t("today_total", hours(s.prefs.lang, st.offMinutesToday))}</b></Card>
-    </div>
+    <section class={`card lamp dial-card ${st.state === "on" ? "lit" : ""}`}>
+      <Clock ps={st} now={s.now.minutes} />
+      <div class="dial-line"><StatusLabel s={st.state} />{st.untilChange != null ? <p>{t(st.state === "on" ? "still_on" : st.state === "off" ? "still_off" : "still_maybe", duration(lang, st.untilChange))}</p> : <p>{t("no_changes_today")}</p>}</div>
+    </section>
+    {ahead.length > 0 && <div class="tiles">{ahead.map((x) =>
+      <Card><b>{t(x.state === "off" ? "clock_off" : x.state === "on" ? "clock_on" : "clock_maybe", endHm(x.from))}</b>{x.length != null && <p class="muted">{t("clock_for", duration(lang, x.length))}</p>}</Card>)}</div>}
     <p class="line">{!st.hasTomorrow ? t("tomorrow_not_published") : st.offCountTomorrow === 0 ? t("tomorrow_no_outages") : plural(s.prefs.lang, "tomorrow_outages", st.offCountTomorrow)}</p>
   </>;
 }

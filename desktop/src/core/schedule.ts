@@ -175,6 +175,46 @@ export function filamentShare(ps: PlaceStatus, now: number): number {
   return ps.state === "off" ? 1 - left : left;
 }
 
+/** Today and tomorrow (if published) as one timeline, in minutes from today's midnight. */
+export function timeline(ps: PlaceStatus): Segment[] {
+  const out = ps.today.map((s) => ({ ...s }));
+  for (const s of ps.tomorrow ?? []) {
+    const last = out[out.length - 1];
+    if (last && s.start === 0 && last.end === DAY_MINUTES && last.state === s.state) last.end = DAY_MINUTES + s.end;
+    else out.push({ ...s, start: DAY_MINUTES + s.start, end: DAY_MINUTES + s.end });
+  }
+  return out;
+}
+
+export const DIAL_MINUTES = 720;
+
+export interface DialPart {
+  /** Where the stretch lies on the dial, in minutes from today's midnight, inside the next twelve hours. */
+  from: number;
+  to: number;
+  state: SegmentState;
+  /** Whole length of the stretch, or null while its end is not known yet. */
+  length: number | null;
+  current: boolean;
+}
+
+/**
+ * The next twelve hours, one turn of the hour hand: every moment has one place on an ordinary
+ * clock face, so the hand itself comes to the stretch where the power goes off.
+ */
+export function dialParts(ps: PlaceStatus, now: number): DialPart[] {
+  const horizon = ps.tomorrow ? DAY_MINUTES * 2 : DAY_MINUTES;
+  return timeline(ps)
+    .filter((s) => s.end > now && s.start < now + DIAL_MINUTES)
+    .map((s) => ({
+      from: Math.max(now, s.start),
+      to: Math.min(now + DIAL_MINUTES, s.end),
+      state: s.state,
+      length: s.end < horizon ? s.end - s.start : null,
+      current: s.start <= now,
+    }));
+}
+
 /** Moments where the state changes during the day (excluding midnight). */
 export function changePoints(segments: Segment[]): number[] {
   return segments.slice(1).map((s) => s.start);

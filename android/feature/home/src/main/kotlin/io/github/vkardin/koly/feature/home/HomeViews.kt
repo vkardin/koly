@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,7 +47,9 @@ import io.github.vkardin.koly.core.ui.Dot
 import io.github.vkardin.koly.core.ui.drawHatch
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.foundation.layout.fillMaxHeight
-import io.github.vkardin.koly.core.ui.DayRing
+import io.github.vkardin.koly.core.ui.ClockCard
+import io.github.vkardin.koly.core.ui.PowerClock
+import io.github.vkardin.koly.core.model.dialParts
 import io.github.vkardin.koly.core.ui.KolyCard
 import io.github.vkardin.koly.core.ui.KolyText
 import io.github.vkardin.koly.core.ui.LampCard
@@ -173,7 +173,7 @@ private fun TodayAndTomorrow(view: PlaceView, state: HomeState) {
     }
 }
 
-/** View B "Кільце доби". */
+/** View B "Годинник": an ordinary clock with the next twelve hours around it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DayRingView(
@@ -225,55 +225,47 @@ internal fun DayRingView(
         }
         return
     }
+    val status = selected.status
     val countdown = countdownOf(selected, state)
-    Centered {
-    DayRing(
-        segments = selected.status.today,
-        nowMinutes = state.now.minutes,
-        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f),
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.countdownSemantics(countdown)) {
-            StatusDot(selected.status.state)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                KolyText.stateLabel(ctx, selected.status.state),
-                style = MaterialTheme.typography.titleSmall,
-                color = c.stateText(selected.status.state),
-            )
-            if (countdown != null) {
-                CountdownText(countdown.duration, numberSize = 44.sp)
-                Text(
-                    KolyText.changeLine(ctx, selected.status),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.textSecondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(max = 180.dp),
-                )
-            } else {
-                Text(stringResource(R.string.no_changes_today), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+    ClockCard(lit = status.state == PowerState.ON) {
+        PowerClock(status, state.now.minutes, Modifier.widthIn(max = 420.dp))
+        Spacer(Modifier.height(4.dp))
+        StatusLabel(status.state)
+        Text(
+            if (countdown != null) KolyText.stillText(ctx, status.state, countdown.text) else stringResource(R.string.no_changes_today),
+            style = MaterialTheme.typography.titleMedium,
+            color = LocalKolyColors.current.text,
+            modifier = Modifier.countdownSemantics(countdown),
+        )
+    }
+    val ahead = status.dialParts(state.now.minutes).filter { !it.current }.take(2)
+    if (ahead.isNotEmpty()) {
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (part in ahead) {
+                KolyCard(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(
+                            when (part.state) {
+                                PowerState.OFF -> R.string.clock_off
+                                PowerState.ON -> R.string.clock_on
+                                PowerState.MAYBE -> R.string.clock_maybe
+                            },
+                            formatHm(part.from.toInt()),
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = c.text,
+                    )
+                    part.length?.let {
+                        Text(
+                            stringResource(R.string.clock_for, KolyText.durationWords(ctx, java.time.Duration.ofMinutes(it.toLong()))),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textSecondary,
+                        )
+                    }
+                }
             }
         }
-    }
-    }
-    Spacer(Modifier.height(16.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        val outage = selected.status.nextOutage(state.now.minutes)
-        Tile(
-            modifier = Modifier.weight(1f),
-            text = if (outage != null) {
-                stringResource(
-                    if (outage.state == PowerState.OFF) R.string.off_window else R.string.maybe_window,
-                    formatHm(outage.start),
-                    formatHm(outage.end, allowMidnightEnd = true),
-                )
-            } else {
-                stringResource(R.string.no_more_outages)
-            },
-        )
-        Tile(
-            modifier = Modifier.weight(1f),
-            text = stringResource(R.string.today_total, KolyText.hours(selected.status.offMinutesToday)),
-        )
     }
     Spacer(Modifier.height(12.dp))
     Text(
@@ -285,13 +277,6 @@ internal fun DayRingView(
         style = MaterialTheme.typography.bodyLarge,
         color = c.text,
     )
-}
-
-@Composable
-private fun Tile(text: String, modifier: Modifier = Modifier) {
-    KolyCard(modifier) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = LocalKolyColors.current.text)
-    }
 }
 
 /** View C "Усі місця списком". */

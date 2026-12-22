@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -22,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,31 +31,22 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.vkardin.koly.core.model.DAY_MINUTES
 import io.github.vkardin.koly.core.model.PowerState
-import io.github.vkardin.koly.core.model.Segment
-import kotlin.math.cos
-import kotlin.math.min
-import kotlin.math.sin
 
 /** Status dot: brightness differs per state, "maybe" is hatched. */
 @Composable
@@ -100,71 +89,6 @@ fun StatusLabel(state: PowerState, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleLarge,
             color = c.stateText(state),
         )
-    }
-}
-
-/** 24-hour ring with midnight at the top, a "now" marker and free content in the middle. */
-@Composable
-fun DayRing(
-    segments: List<Segment>,
-    nowMinutes: Double?,
-    modifier: Modifier = Modifier,
-    stroke: Dp = 22.dp,
-    center: @Composable BoxScope.() -> Unit = {},
-) {
-    val c = LocalKolyColors.current
-    val ctx = LocalContext.current
-    val description = remember(segments) { KolyText.describeSegments(ctx, segments) }
-    val tickStyle = MaterialTheme.typography.labelSmall
-    Box(modifier.semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
-            val sw = stroke.toPx()
-            val d = min(size.width, size.height) - sw - 8.dp.toPx()
-            val topLeft = Offset((size.width - d) / 2, (size.height - d) / 2)
-            val arcSize = Size(d, d)
-            drawArc(c.track, 0f, 360f, false, topLeft, arcSize, style = Stroke(sw))
-            for (s in segments) {
-                val start = s.start * 360f / DAY_MINUTES - 90f
-                val sweep = s.length * 360f / DAY_MINUTES
-                when (s.state) {
-                    PowerState.ON -> drawArc(c.on, start, sweep, false, topLeft, arcSize, style = Stroke(sw))
-                    PowerState.OFF -> drawArc(c.off, start, sweep, false, topLeft, arcSize, style = Stroke(sw))
-                    PowerState.MAYBE -> {
-                        drawArc(c.maybeBase, start, sweep, false, topLeft, arcSize, style = Stroke(sw))
-                        // Dashes across the ring stand in for the hatching.
-                        var a = start
-                        val dash = 2.2f
-                        while (a < start + sweep) {
-                            drawArc(c.maybeStripe, a, min(dash, start + sweep - a), false, topLeft, arcSize, style = Stroke(sw))
-                            a += dash * 2
-                        }
-                    }
-                }
-            }
-            val cx = size.width / 2
-            val cy = size.height / 2
-            val r = d / 2
-            // Hour ticks.
-            for (h in 0 until 24) {
-                val ang = Math.toRadians(h * 15.0 - 90.0)
-                val inner = r - sw / 2 - (if (h % 6 == 0) 8.dp.toPx() else 4.dp.toPx())
-                val outer = r - sw / 2 - 2.dp.toPx()
-                drawLine(
-                    c.textSecondary.copy(alpha = if (h % 6 == 0) 0.8f else 0.35f),
-                    Offset(cx + inner * cos(ang).toFloat(), cy + inner * sin(ang).toFloat()),
-                    Offset(cx + outer * cos(ang).toFloat(), cy + outer * sin(ang).toFloat()),
-                    strokeWidth = 1.5.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-            }
-            if (nowMinutes != null) {
-                val ang = Math.toRadians(nowMinutes * 360.0 / DAY_MINUTES - 90.0)
-                val p = Offset(cx + r * cos(ang).toFloat(), cy + r * sin(ang).toFloat())
-                drawCircle(c.background, sw / 2 + 3.dp.toPx(), p)
-                drawCircle(c.marker, sw / 2 - 1.dp.toPx(), p)
-            }
-        }
-        center()
     }
 }
 
@@ -228,8 +152,7 @@ fun Modifier.fullBleed(side: Dp): Modifier = layout { measurable, constraints ->
 
 /**
  * The status card is a lamp: lit while there is power, dark while there is none, so the answer
- * is seen before it is read. On top is the logo's own letter with its filament stretched across
- * the card: it burns down to the outage and warms up to the power. The state is still written below.
+ * is seen before it is read. On top is the logo's own letter with its filament: dimmer towards the outage, warming up towards the power. The state is still written below.
  */
 @Composable
 fun LampCard(
@@ -248,17 +171,35 @@ fun LampCard(
         LocalKolyColors provides c,
         androidx.compose.material3.LocalContentColor provides c.text,
     ) {
-        Column(modifier.fullBleed(bleed).background(if (lit) LitCard else SolidColor(c.night)).padding(top = 6.dp, bottom = 18.dp)) {
-            // The words stand in the letter's open side, above and below the wire; larger type needs more room there.
-            val scene = 108.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            Box(Modifier.fillMaxWidth().height(scene)) {
-                Filament(state, share, Modifier.matchParentSize(), side = bleed + 4.dp)
-                val start = bleed + 4.dp + LETTER + 12.dp
-                over?.let { Box(Modifier.align(Alignment.TopStart).fillMaxWidth().height(scene / 2 - 13.dp).padding(start = start, end = bleed), contentAlignment = Alignment.BottomStart) { it() } }
-                under?.let { Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(scene / 2 - 15.dp).padding(start = start, end = bleed), contentAlignment = Alignment.TopStart) { it() } }
+        Column(modifier.fullBleed(bleed).background(if (lit) LitCard else SolidColor(c.night)).padding(top = 18.dp, bottom = 18.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = bleed + 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Lamp(state, share, Modifier.size(LETTER))
+                Spacer(Modifier.width(18.dp))
+                Column {
+                    over?.invoke()
+                    under?.invoke()
+                }
             }
+            Spacer(Modifier.height(10.dp))
             Column(Modifier.fillMaxWidth().padding(horizontal = bleed + 4.dp), content = content)
         }
+    }
+}
+
+/** The clock on the same ground as the status card: amber while there is power. */
+@Composable
+fun ClockCard(lit: Boolean, bleed: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
+    val base = LocalKolyColors.current
+    val c = if (lit) base.lit() else base
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalKolyColors provides c,
+        androidx.compose.material3.LocalContentColor provides c.text,
+    ) {
+        Column(
+            Modifier.fullBleed(bleed).background(if (lit) LitCard else SolidColor(c.night)).padding(horizontal = 12.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = content,
+        )
     }
 }
 
@@ -266,33 +207,33 @@ fun LampCard(
 private val LitCard = Brush.linearGradient(listOf(Color(0xFFFFD271), Color(0xFFFFB938)))
 
 /** Diameter of the letter on the status card. */
-private val LETTER = 76.dp
+private val LETTER = 80.dp
 
-/** [share] of the filament glows; see PlaceStatus.filamentShare. */
+/**
+ * The mark as a lamp: Є with its filament glowing inside. The nearer the outage the dimmer the halo;
+ * without power the cold filament warms up to the moment it is back (see PlaceStatus.filamentShare).
+ */
 @Composable
-fun Filament(state: PowerState?, share: Float, modifier: Modifier = Modifier, side: Dp = 20.dp) {
+fun Lamp(state: PowerState?, share: Float, modifier: Modifier = Modifier) {
     val mark = LocalKolyColors.current.mark
     val shown by animateFloatAsState(share, tween(900), label = "filament")
     Canvas(modifier.clearAndSetSemantics { }) {
-        val y = size.height / 2
-        val pen = 13.dp.toPx()
-        val d = LETTER.toPx() - pen
-        val left = side.toPx() + pen / 2
-        val from = left + 15.dp.toPx()
-        val to = size.width - side.toPx()
+        val u = size.minDimension / 85f
         val lit = state == PowerState.ON
-        val frame = if (lit) Color(0xFF1D1400) else mark
-        drawArc(frame, -53f, -254f, false, Offset(left, y - d / 2), Size(d, d), style = Stroke(pen, cap = StrokeCap.Round))
-        drawLine(frame.copy(alpha = 0.6f), Offset(from, y), Offset(to, y), 2.5.dp.toPx(), StrokeCap.Round)
-        if (state == null || shown <= 0f) return@Canvas
-        val tip = Offset(from + (to - from) * shown, y)
-        val hot = 10.dp.toPx()
-        val glow = if (lit) Color.White else Color(0xFFFFB347)
-        // The glow: wide faint strokes laid over each other, cheaper than a blur and the same on every Android.
-        for (i in 1..12) drawLine(glow.copy(alpha = if (lit) 0.12f else 0.04f), Offset(from, y), tip, hot + i * 1.8.dp.toPx(), StrokeCap.Round)
-        val dashes = if (state == PowerState.MAYBE) PathEffect.dashPathEffect(floatArrayOf(11.dp.toPx(), 13.dp.toPx())) else null
-        drawLine(if (lit) Color.White else Color(0xFFE8872B), Offset(from, y), tip, hot, if (dashes == null) StrokeCap.Round else StrokeCap.Butt, dashes)
-        if (!lit && dashes == null) drawLine(Color(0xFFFFC98A), Offset(from, y), tip, 3.dp.toPx(), StrokeCap.Round)
+        val center = Offset(42.5f * u, 42.5f * u)
+        if (state != null) {
+            val glow = if (lit) Color.White.copy(alpha = 0.45f + 0.55f * shown) else Color(0xFFFF9A3C).copy(alpha = 0.6f * shown)
+            val r = 66f * u
+            drawCircle(Brush.radialGradient(0f to glow, 0.45f to glow.copy(alpha = glow.alpha * 0.45f), 1f to glow.copy(alpha = 0f), center = center, radius = r), r, center)
+        }
+        val pen = 13f * u
+        drawArc(if (lit) Color(0xFF1D1400) else mark, -53f, -254f, false, Offset(pen / 2, pen / 2), Size(72f * u, 72f * u), style = Stroke(pen, cap = StrokeCap.Round))
+        val from = Offset(24.5f * u, 42.5f * u)
+        val to = Offset(61.5f * u, 42.5f * u)
+        if (!lit) drawLine(mark.copy(alpha = 0.5f), from, to, 10f * u, StrokeCap.Round)
+        if (state == null) return@Canvas
+        drawLine(if (lit) Color.White else Color(0xFFE8872B).copy(alpha = 0.15f + 0.85f * shown), from, to, 10f * u, StrokeCap.Round)
+        if (!lit) drawLine(Color(0xFFFFD9A8).copy(alpha = shown), from, to, 3.5f * u, StrokeCap.Round)
     }
 }
 

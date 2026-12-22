@@ -186,6 +186,10 @@ button {
   background: repeating-linear-gradient(45deg, var(--maybe-a) 0 3px, var(--maybe-b) 3px 6px);
 }
 
+.dur-on {
+  color: #1d1400 !important;
+}
+
 .seg-dur {
   position: absolute;
   transform: translateX(-50%);
@@ -255,63 +259,13 @@ button {
 }
 
 /* Ring */
-.ring-track {
-  fill: none;
-  stroke: var(--track);
-  stroke-width: 18;
-}
-
-.ring-seg {
-  fill: none;
-  stroke-width: 18;
-}
-
-.ring-on {
-  stroke: var(--on);
-}
-
-.ring-off {
-  stroke: var(--off);
-}
-
-.ring-maybe {
-  stroke: url(#hatch);
-}
-
-.hatch-bg {
-  fill: var(--maybe-b);
-}
-
-.hatch-fg {
-  fill: var(--maybe-a);
-}
-
-.ring-now {
-  fill: var(--text);
-  stroke: rgb(var(--card-rgb));
-  stroke-width: 3;
-}
-
-.ring-tick {
-  font-size: 10px;
-  fill: var(--text-2);
-}
-
-.ring-count {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 27px;
-  fill: currentColor;
-}
-
-text .cd-u {
-  font-size: 12px;
-}
-
-.ring-sub {
-  font-size: 11px;
-  fill: var(--text-2);
-}
+.dial{display:block;width:100%;height:auto}.dial path{fill:none}.dial text{dominant-baseline:central}
+.dial-face{fill:var(--dial-face)}.dial-track{fill:none;stroke:var(--track);stroke-width:28}.dial-arc{stroke-width:28}
+.dial-on{stroke:var(--dial-on)}.dial-off{stroke:var(--off)}.dial-maybe{stroke:var(--maybe-dial);stroke-dasharray:4 4}
+.dial-len{text-anchor:middle;font:600 13px var(--font-text)}.dial-len-on{fill:#1d1400}.dial-len-off{fill:#f4f6fb}.dial-len-maybe{fill:var(--text)}
+.dial-time{font:650 16px var(--font-display);letter-spacing:-.02em;fill:var(--text)}.dial-cut,.dial-now{stroke:var(--dial-bg);stroke-width:3}.dial-now{stroke:var(--text);stroke-width:4}
+.dial-tick{stroke:var(--text);opacity:.3;stroke-width:1.2}.dial-hour{opacity:.8;stroke-width:2}.dial-num{text-anchor:middle;font:650 17px var(--font-display);fill:var(--text)}
+.hand-hour{stroke:var(--text);stroke-width:9;stroke-linecap:round}.hand-minute{stroke:var(--text);stroke-width:4.5;stroke-linecap:round}.hand-pin{fill:var(--text)}
 
 .btn {
   border: 0;

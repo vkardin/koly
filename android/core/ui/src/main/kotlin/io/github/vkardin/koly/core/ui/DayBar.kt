@@ -54,7 +54,7 @@ fun DrawScope.drawHatch(rect: Rect, base: Color, stripe: Color, step: Float = 6.
 
 /**
  * The 24-hour strip: segments, a "now" flag above the marker and labels at the
- * real moments of change below it. Durations are written inside dark segments when they fit.
+ * real moments of change below it. Durations are written inside the segments when they fit.
  */
 @Composable
 fun DayBar(
@@ -116,11 +116,11 @@ fun DayBar(
                 }
                 if (showDurations) {
                     for (s in segments) {
-                        if (s.state == PowerState.OFF) {
+                        if (s.state != PowerState.MAYBE) {
                             Text(
                                 stringResourceSafe(R.string.hours_short, KolyText.hours(s.length)),
                                 style = labelStyle,
-                                color = c.onOff,
+                                color = if (s.state == PowerState.ON) Color(0xFF1D1400) else c.onOff,
                             )
                         }
                     }
@@ -131,9 +131,9 @@ fun DayBar(
             val width = constraints.maxWidth
             val height = barHeight.roundToPx()
             val canvas = measurables.first().measure(Constraints.fixed(width, height))
-            val offSegments = segments.filter { it.state == PowerState.OFF }
+            val named = segments.filter { it.state != PowerState.MAYBE }
             val texts = measurables.drop(1).mapIndexed { i, m ->
-                val seg = offSegments[i]
+                val seg = named[i]
                 val segWidth = width * seg.length / DAY_MINUTES
                 val p = m.measure(Constraints())
                 Triple(p, seg, segWidth)

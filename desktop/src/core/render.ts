@@ -1,5 +1,5 @@
 import { getLang, t } from "./i18n";
-import { DAY_MINUTES, countdownParts, formatHm, type Segment, type SegmentState } from "./schedule";
+import { DAY_MINUTES, DIAL_MINUTES, countdownParts, formatHm, dialParts, type PlaceStatus, type Segment, type SegmentState } from "./schedule";
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -14,14 +14,6 @@ export function countdownHtml(minutes: number): string {
   const part = (n: number, unit: string) => `<span class="cd-n">${n}</span><span class="cd-u">${esc(unit)}</span>`;
   if (h === 0) return `<span class="cd">${part(m, t("unitM"))}</span>`;
   return `<span class="cd">${part(h, t("unitH"))}${m ? " " + part(m, t("unitM")) : ""}</span>`;
-}
-
-/** The same for the ring, as SVG text spans. */
-export function countdownSvg(minutes: number): string {
-  const { h, m } = countdownParts(minutes);
-  const part = (n: number, unit: string) => `<tspan>${n}</tspan><tspan class="cd-u" dx="2">${esc(unit)}</tspan>`;
-  if (h === 0) return part(m, t("unitM"));
-  return part(h, t("unitH")) + (m ? `<tspan dx="6">${m}</tspan><tspan class="cd-u" dx="2">${esc(t("unitM"))}</tspan>` : "");
 }
 
 export function describeSegments(segments: Segment[]): string {
@@ -63,8 +55,8 @@ export function renderBar(segments: Segment[], opts: BarOptions = {}): string {
       const hours = (s.end - s.start) / 60;
       const at = durationAt(pct(s.start), w, opts.nowMinutes == null ? null : pct(opts.nowMinutes));
       const dur =
-        opts.durations && s.state !== "on" && at != null
-          ? `<span class="seg-dur" style="left:${at}%">${esc(t("hours", { n: hours.toLocaleString(getLang(), { maximumFractionDigits: 1 }) }))}</span>`
+        opts.durations && at != null
+          ? `<span class="seg-dur dur-${s.state}" style="left:${at}%">${esc(t("hours", { n: hours.toLocaleString(getLang(), { maximumFractionDigits: 1 }) }))}</span>`
           : "";
       return `<div class="seg seg-${s.state}" style="left:${pct(s.start)}%;width:${w}%">${dur}</div>`;
     })
@@ -112,56 +104,87 @@ function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): str
   return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
 
-/** 24-hour ring with the current-time marker. Midnight is at the top. */
-export function renderRing(segments: Segment[], nowMinutes: number, center: string, sub: string, state: SegmentState | "none"): string {
-  const size = 200;
-  const c = size / 2;
-  const r = 80;
-  const arcs = segments
-    .map((s) => {
-      const a0 = (s.start / DAY_MINUTES) * 360;
-      const a1 = (s.end / DAY_MINUTES) * 360 - (s.end - s.start === DAY_MINUTES ? 0.01 : 0);
-      return `<path class="ring-seg ring-${s.state}" d="${arcPath(c, c, r, a0, a1)}"/>`;
+/**
+ * An ordinary clock: the hands show the time in Kyiv, the ring around it the next twelve hours.
+ * Where the hour hand meets a dark stretch the power goes off; the times stand outside the ring,
+ * the length of every stretch inside it.
+ */
+export function renderClock(ps: PlaceStatus | null, now: number, lengthText: (minutes: number) => string): string {
+  const cx = 180;
+  const cy = 160;
+  const R = 112;
+  const at = (deg: number, r: number): [string, string] => {
+    const a = ((deg - 90) * Math.PI) / 180;
+    return [(cx + r * Math.cos(a)).toFixed(1), (cy + r * Math.sin(a)).toFixed(1)];
+  };
+  const deg = (m: number) => (m / DIAL_MINUTES) * 360;
+  const parts = ps ? dialParts(ps, now) : [];
+  const arcs = parts.map((p) => `<path class="dial-arc dial-${p.state}" d="${arcPath(cx, cy, R, deg(p.from), Math.min(deg(p.to), deg(p.from) + 359.9))}"/>`).join("");
+  const lengths = parts
+    .map((p) => {
+      const text = p.current || p.state === "maybe" || p.length == null ? "" : lengthText(p.length);
+      const mid = deg((p.from + p.to) / 2) % 360;
+      if (!text || ((p.to - p.from) / DIAL_MINUTES) * 2 * Math.PI * R < text.length * 7.6 + 10) return "";
+      const [x, y] = at(mid, R);
+      // Along the ring; on the lower half turned over, so that it is never upside down.
+      return `<text class="dial-len dial-len-${p.state}" x="${x}" y="${y}" transform="rotate(${(mid > 90 && mid < 270 ? mid + 180 : mid).toFixed(1)} ${x} ${y})">${esc(text)}</text>`;
     })
     .join("");
-  const na = ((nowMinutes / DAY_MINUTES) * 360 - 90) * (Math.PI / 180);
-  const mx = c + r * Math.cos(na);
-  const my = c + r * Math.sin(na);
-  // Only midnight and noon: the numbers at the sides ran into the countdown in the middle.
-  const ticks = [0, 12]
-    .map((h) => {
-      const a = ((h * 15 - 90) * Math.PI) / 180;
-      const tx = c + (r - 26) * Math.cos(a);
-      const ty = c + (r - 26) * Math.sin(a) + 4;
-      return `<text class="ring-tick" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle">${String(h).padStart(2, "0")}</text>`;
+  let last = -Infinity;
+  const times = parts
+    .filter((p) => !p.current)
+    .map((p) => {
+      if (p.from - last < 45) return "";
+      last = p.from;
+      const d = deg(p.from) % 360;
+      const [x, y] = at(d, 133);
+      const side = Math.sin((d * Math.PI) / 180);
+      const [a, b] = at(d, 96);
+      const [c, e] = at(d, 128);
+      return `<path class="dial-cut" d="M${a} ${b}L${c} ${e}"/><text class="dial-time" x="${x}" y="${y}" text-anchor="${Math.abs(side) < 0.3 ? "middle" : side > 0 ? "start" : "end"}">${formatHm(p.from)}</text>`;
     })
     .join("");
-  return `<svg class="ring" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(segments.length ? describeSegments(segments) : sub)}">
-    <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="6" height="6" class="hatch-bg"/><rect width="3" height="6" class="hatch-fg"/></pattern></defs>
-    <circle cx="${c}" cy="${c}" r="${r}" class="ring-track"/>
-    ${arcs}${ticks}
-    <circle cx="${mx.toFixed(2)}" cy="${my.toFixed(2)}" r="7" class="ring-now"/>
-    <text x="${c}" y="${c + 4}" text-anchor="middle" class="ring-count state-${state}">${center}</text>
-    <text x="${c}" y="${c + 28}" text-anchor="middle" class="ring-sub">${esc(sub)}</text>
+  const ticks = Array.from({ length: 60 }, (_, i) => {
+    const [a, b] = at(i * 6, 92);
+    const [c, e] = at(i * 6, i % 5 ? 89 : 85);
+    return `<path class="dial-tick${i % 5 ? "" : " dial-hour"}" d="M${a} ${b}L${c} ${e}"/>`;
+  }).join("");
+  const numbers = Array.from({ length: 12 }, (_, i) => {
+    const [x, y] = at((i + 1) * 30, 72);
+    return `<text class="dial-num" x="${x}" y="${y}">${i + 1}</text>`;
+  }).join("");
+  const hand = (d: number, r: number, cls: string) => {
+    const [x, y] = at(d, r);
+    return `<path class="${cls}" d="M${cx} ${cy}L${x} ${y}"/>`;
+  };
+  const [n0, n1] = at(deg(now), 94);
+  const [n2, n3] = at(deg(now), 130);
+  const state = ps?.state ?? "none";
+  const label = `${formatHm(Math.floor(now))}. ${ps ? describeSegments(ps.today) : ""}`;
+  return `<svg class="dial dial-is-${state}" viewBox="0 14 360 292" role="img" aria-label="${esc(label)}">
+    <circle class="dial-face" cx="${cx}" cy="${cy}" r="97"/><circle class="dial-track" cx="${cx}" cy="${cy}" r="${R}"/>
+    ${arcs}${lengths}${times}<path class="dial-now" d="M${n0} ${n1}L${n2} ${n3}"/>${ticks}${numbers}
+    ${hand(deg(now), 50, "hand-hour")}${hand((now % 60) * 6, 80, "hand-minute")}<circle class="hand-pin" cx="${cx}" cy="${cy}" r="6"/>
   </svg>`;
 }
 
-/** The mark drawn large: Є whose middle bar runs across the card and shows the time left (see filamentShare). */
+/**
+ * The mark as a lamp: Є with its filament glowing inside. The nearer the outage the dimmer the halo;
+ * without power the cold filament warms up to the moment it is back (see filamentShare).
+ */
 export function filamentSvg(state: SegmentState | "none", share: number): string {
-  const from = 38;
-  const to = 340;
-  const tip = (from + (to - from) * share).toFixed(1);
-  const hot = state === "none" || share <= 0 ? "" : `<path class="fil-glow" d="M${from} 52H${tip}"/><path class="fil-hot" d="M${from} 52H${tip}"/><path class="fil-core" d="M${from} 52H${tip}"/>`;
-  return `<svg class="fil fil-${state}" viewBox="0 0 360 104" aria-hidden="true"><path class="fil-arc" d="M81.7 23.2A36 36 0 1 0 81.7 80.8"/><path class="fil-wire" d="M${from} 52H${to}"/>${hot}</svg>`;
+  const bar = `d="M37 48H74"`;
+  const dim = (from: number) => (from + (1 - from) * share).toFixed(2);
+  const halo = state === "none" ? "" : `<ellipse class="fil-halo" cx="55" cy="48" rx="46" ry="34" opacity="${dim(state === "on" ? 0.35 : 0)}"/>`;
+  const hot = state === "none" ? "" : `<path class="fil-hot" ${bar} opacity="${state === "on" ? 1 : dim(0.15)}"/><path class="fil-core" ${bar} opacity="${state === "on" ? 1 : dim(0)}"/>`;
+  return `<svg class="fil fil-${state}" viewBox="0 0 110 96" aria-hidden="true">${halo}<path class="fil-arc" d="M81.7 19.2A36 36 0 1 0 81.7 76.8"/><path class="fil-wire" ${bar}/>${hot}</svg>`;
 }
 
 /** The "Нитка" mark: Є with a glowing amber filament as its middle bar. */
-export function logoMark(size = 22, state: SegmentState | "none" = "on", share = 1): string {
-  if (state === "none" || state === "off" || share < 1) {
-    const tip = (17 + 40 * share).toFixed(1);
-    const hot = state === "none" || share <= 0 ? "" : `<path class="mark-hot" d="M17 32H${tip}" stroke-width="8" stroke-linecap="round"/>`;
-    return `<svg class="mark mark-${state}" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path class="mark-arc" d="M46 12.5A24 24 0 1 0 46 51.5" stroke-width="8" stroke-linecap="round"/><path class="mark-wire" d="M17 32H57" stroke-width="2.5" stroke-linecap="round"/>${hot}</svg>`;
+export function logoMark(size = 22, state?: SegmentState | "none", share = 1): string {
+  if (state) {
+    const hot = state === "none" ? "" : `<path class="mark-hot" d="M17 32H39" stroke-width="8" stroke-linecap="round" opacity="${state === "on" ? 1 : (0.15 + 0.85 * share).toFixed(2)}"/>`;
+    return `<svg class="mark mark-${state}" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path class="mark-arc" d="M46 12.5A24 24 0 1 0 46 51.5" stroke-width="8" stroke-linecap="round"/><path class="mark-wire" d="M17 32H39" stroke-width="8" stroke-linecap="round" opacity="0.5"/>${hot}</svg>`;
   }
   return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
     <path d="M50 14.5A24 24 0 1 0 50 49.5" fill="none" stroke="#5B6B96" stroke-width="7" stroke-linecap="round"/>

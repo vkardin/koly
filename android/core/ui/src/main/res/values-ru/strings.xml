@@ -116,7 +116,7 @@
     <string name="sec_about">О приложении</string>
     <string name="home_view">Вид главного экрана</string>
     <string name="view_a">Карточка и полоса</string>
-    <string name="view_b">Кольцо суток</string>
+    <string name="view_b">Часы</string>
     <string name="view_c">Все места списком</string>
     <string name="recommended">рекомендуется</string>
     <string name="change_anytime">Изменить можно в любой момент в настройках</string>
@@ -340,4 +340,8 @@
     <string name="view_e">Что дальше</string>
     <string name="two_days_next">Сегодня и завтра</string>
     <string name="two_days_none">Изменений по графику больше нет</string>
+    <string name="clock_off">Выключат в %1$s</string>
+    <string name="clock_on">Включат в %1$s</string>
+    <string name="clock_maybe">Возможно, выключат в %1$s</string>
+    <string name="clock_for">на %1$s</string>
 </resources>

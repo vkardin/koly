@@ -34,12 +34,12 @@ for view, theme in [("CARD", "DARK"), ("CARD", "LIGHT"), ("RING", "DARK"), ("LIS
         adb("shell", "input", "tap", str(w * 5 // 6), str(int(h * .93)))
         time.sleep(3)
         shot(f"settings-{theme}".lower())
-for theme in ("DARK", "LIGHT"):
+for view, theme in (("CARD", "DARK"), ("CARD", "LIGHT"), ("RING", "DARK"), ("RING", "LIGHT")):
     places.reverse()
-    seed("CARD", theme, "b")
+    seed(view, theme, "b")
     adb("shell", "am", "start", "-W", "-n", APP + "/.MainActivity")
     time.sleep(12)
-    shot(f"other-{theme}".lower())
+    shot(f"other-{view}-{theme}".lower())
     places.reverse()
 log = subprocess.run(["adb", "logcat", "-d", "-b", "crash"], capture_output=True, text=True).stdout
 open(out + "/crash.txt", "w").write(log)

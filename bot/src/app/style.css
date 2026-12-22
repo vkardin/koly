@@ -41,11 +41,13 @@ button:disabled{opacity:.4;cursor:default}
 .lamp.lit{--text:#1d1400;--muted:#5a4100;--on:#fffbf0;--on-text:#1d1400;--maybe-text:#5a4100;color:var(--text);background:#ffc24a}
 .lamp>.big{margin-top:4px}.lamp .change{font-size:18px;line-height:1.35;margin-top:4px}.lamp .where{margin-top:14px;font-size:14px}
 /* The logo's own letter, its filament stretched across the card: it burns down to the outage and warms up to the power. */
-.scene{position:relative;margin:0 -20px;padding:6px 0 2px;overflow:hidden}.scene>:not(.fil-box){position:absolute;left:28%;right:20px;margin:0}.scene>.status{bottom:calc(50% + 17px)}.scene>.cap{top:calc(50% + 17px)}.fil{display:block;width:100%;height:auto;overflow:visible}.fil path{fill:none;stroke-linecap:round}
-.fil-arc{stroke:var(--mark);stroke-width:13}.fil-wire{stroke:var(--mark);stroke-width:3;opacity:.7}
-.fil-glow{stroke:#ffb347;stroke-width:26;opacity:.28;filter:blur(8px)}.fil-hot{stroke:#e8872b;stroke-width:10}.fil-core{stroke:#ffc98a;stroke-width:4}
-.fil-on .fil-arc{stroke:#1d1400}.fil-on .fil-wire{stroke:#1d1400;opacity:.55}.fil-on .fil-glow{stroke:#fff;opacity:.95;filter:blur(7px)}.fil-on .fil-hot{stroke:#fff}.fil-on .fil-core{stroke:#fff}
-.fil-maybe .fil-hot{stroke-dasharray:11 13;stroke-linecap:butt}.fil-maybe .fil-core{display:none}
+.scene{display:grid;grid-template-columns:auto 1fr;column-gap:4px;align-items:center;margin:0 -12px 2px;padding-top:8px}.fil-box{grid-row:1/3;width:112px}
+.scene>.status.status{align-self:end;font-size:25px}.scene>.cap.cap{align-self:start;margin:1px 0 0}.scene>.status:last-child{align-self:center;grid-row:1/3}
+.fil{display:block;width:100%;height:auto;overflow:visible}.fil path{fill:none;stroke-linecap:round}
+.fil-arc{stroke:var(--mark);stroke-width:13}.fil-wire{stroke:var(--mark);stroke-width:10;opacity:.5}
+.fil .fil-halo{fill:#ff9a3c;filter:blur(12px)}.fil-hot{stroke:#e8872b;stroke-width:10}.fil-core{stroke:#ffd9a8;stroke-width:3.5}
+.fil-on .fil-arc{stroke:#1d1400}.fil-on .fil-wire{stroke:none}.fil-on .fil-halo{fill:#fff}.fil-on :is(.fil-hot,.fil-core){stroke:#fff}
+
 .status{display:flex;align-items:center;gap:6px;font:650 21px/1.2 Geologica,sans-serif;letter-spacing:-.03em}.status.on{color:var(--on-text)}.status.off{color:var(--off-text)}.status.maybe{color:var(--maybe-text)}
 .cap{margin-top:10px;font-size:16px}
 .count{display:flex;align-items:baseline;gap:14px;font:700 64px/1 Geologica,sans-serif;letter-spacing:-.06em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -60,7 +62,7 @@ button:disabled{opacity:.4;cursor:default}
 
 .bar{position:relative;height:28px}.segs{position:absolute;inset:0;border-radius:3px;overflow:hidden}
 .segs i{position:absolute;top:0;bottom:0}.segs .on{background:var(--on)}.segs .off{background:var(--off)}.segs .maybe{background:repeating-linear-gradient(135deg,var(--maybe-stripe) 0 4px,var(--maybe-base) 4px 8px)}
-.len{position:absolute;top:0;bottom:0;display:grid;place-items:center;font-size:12px;white-space:nowrap;color:var(--on-off)}
+.len{position:absolute;top:0;bottom:0;display:grid;place-items:center;font-size:12px;white-space:nowrap;color:var(--on-off)}.len.on{color:#1d1400}
 .marker{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--marker);box-shadow:0 0 0 1.5px var(--bg)}
 .scale{position:relative;height:18px;font-size:12px;line-height:18px;color:var(--muted);font-variant-numeric:tabular-nums}.scale span{position:absolute;left:0;top:0;white-space:nowrap}
 .now-at{color:var(--text);font-weight:600;margin-bottom:3px}.marks{margin-top:3px}.marks span:first-child{opacity:.6}
@@ -81,8 +83,16 @@ button:disabled{opacity:.4;cursor:default}
 .empty{display:grid;justify-items:center;gap:16px;padding:64px 0}
 .fold button{display:flex;align-items:center;gap:4px;min-height:36px;font-size:13px;color:var(--muted)}.fold .icon{transition:transform .2s}.fold [aria-expanded=true] .icon{transform:rotate(180deg)}
 
-.ring{position:relative;width:100%;max-width:360px;margin:4px auto 0}.ring svg{display:block;width:100%}
-.ring-in{position:absolute;inset:20%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}.ring-in p:last-child{max-width:170px}
+.dial{display:block;width:100%;height:auto}.dial path{fill:none}.dial text{dominant-baseline:central}
+.dial-face{fill:var(--dial-face)}.dial-track{fill:none;stroke:var(--track);stroke-width:28}.dial-arc{stroke-width:28}
+.dial-on{stroke:var(--dial-on)}.dial-off{stroke:var(--off)}.dial-maybe{stroke:var(--maybe-dial);stroke-dasharray:4 4}
+.dial-len{text-anchor:middle;font:600 13px Onest,sans-serif}.dial-len-on{fill:#1d1400}.dial-len-off{fill:#f4f6fb}.dial-len-maybe{fill:var(--text)}
+.dial-time{font:650 16px Geologica,sans-serif;letter-spacing:-.02em;fill:var(--text)}.dial-cut,.dial-now{stroke:var(--dial-bg);stroke-width:3}.dial-now{stroke:var(--text);stroke-width:4}
+.dial-tick{stroke:var(--text);opacity:.3;stroke-width:1.2}.dial-hour{opacity:.8;stroke-width:2}.dial-num{text-anchor:middle;font:650 17px Geologica,sans-serif;fill:var(--text)}
+.hand-hour{stroke:var(--text);stroke-width:9;stroke-linecap:round}.hand-minute{stroke:var(--text);stroke-width:4.5;stroke-linecap:round}.hand-pin{fill:var(--text)}
+.dial-card{--dial-face:#1a2342;--dial-bg:var(--night);--dial-on:#ffc24a;--maybe-dial:var(--maybe-stripe);padding:14px 14px 18px}[data-theme=light] .dial-card{--dial-face:#fffaf0}
+.dial-card.lit{--dial-face:#ffd98a;--dial-bg:#ffc24a;--dial-on:#fff6df;--track:#e0a22e;--off:#33406d;--maybe-dial:#7a5a14}.clock{max-width:420px;width:100%;margin:0 auto}
+.dial-line{display:grid;justify-items:center;gap:2px;margin-top:4px;font-size:17px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tiles b{font-size:15px;display:block}.tiles .card{border-top:1px solid var(--track);padding-top:14px}
 .still{max-width:46%;text-align:right;font-size:15px}
 .feed li{display:flex;align-items:center;gap:8px;padding:7px 0}.feed b{width:56px;font-variant-numeric:tabular-nums}
