@@ -106,7 +106,7 @@ fun PlacesScreen(
                             }
                             val entry = state.regions.firstOrNull { it.id == place.regionId }
                             Text(
-                                "${regionName(entry, place.regionId, lang)} · ${stringResource(R.string.group_value, place.group)}",
+                                "${regionName(entry, place.regionId, lang)}, ${stringResource(R.string.group_value, place.group)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = c.textSecondary,
                             )

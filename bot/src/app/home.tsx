@@ -1,10 +1,10 @@
 import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import { DAY_MINUTES, formatHm, type Segment } from "../../../desktop/src/core/schedule";
+import { DAY_MINUTES, filamentShare, formatHm, type Segment } from "../../../desktop/src/core/schedule";
 import { plural } from "../shared/i18n";
 import { changeLine, duration, endHm, hours, offMinutes, stateLabel, untilCaption } from "../shared/text";
 import { MAX_PLACES } from "../shared/types";
-import { Card, Countdown, DayBar, DayRing, Dot, Fold, Icon, Legend, StatusLabel, Wordmark } from "./bits";
+import { Card, Countdown, DayBar, DayRing, Dot, Filament, Fold, Icon, Legend, StatusLabel, Wordmark } from "./bits";
 import { mainPlace, refresh, set, t, useStore, viewOf, type PlaceView, type State } from "./store";
 import { tick } from "./tg";
 
@@ -91,7 +91,7 @@ export function StatusCard({ v, s }: { v: PlaceView; s: State }) {
     <Disagreement v={v} date={date} />
     <OperatorNotes v={v} date={date} />
   </>;
-  return <section class={`card lamp ${v.hasData && st.state === "on" ? "lit" : ""}`}><p class="small muted">{v.regionName} · {t("group_value", v.place.group)}</p>{body}</section>;
+  return <section class={`card lamp ${v.hasData && st.state === "on" ? "lit" : ""}`}><Filament s={v.hasData ? st.state : "none"} share={v.hasData ? filamentShare(st, s.now.minutes) : 0} />{body}<p class="small muted where">{v.regionName}, {t("group_value", v.place.group)}</p></section>;
 }
 
 function CardView({ v, s }: { v: PlaceView; s: State }) {
@@ -131,7 +131,7 @@ function ListView({ views, s }: { views: PlaceView[]; s: State }) {
       return (
         <Card class="place-row">
           <div class="row"><Dot s={v.hasData ? st.state : v.noSchedules && !v.emergency ? "on" : "none"} />
-            <div class="grow"><b class="cut">{v.place.label}</b><p class="small muted">{v.regionName} · {t("group_value", v.place.group)}</p></div>
+            <div class="grow"><b class="cut">{v.place.label}</b><p class="small muted">{v.regionName}, {t("group_value", v.place.group)}</p></div>
             <b class={v.hasData ? `state-${st.state} still` : "muted still"}>{text}</b></div>
           {v.hasData && <DayBar segments={st.today} now={s.now.minutes} plain />}
         </Card>
@@ -221,5 +221,5 @@ export function ago(at: number | null): string {
 }
 function Freshness({ s, stale }: { s: State; stale: boolean }) {
   const parts = [s.checkedAt == null ? t("never_updated") : t("updated_ago", ago(s.checkedAt)), s.offline && t("offline"), stale && t("data_stale"), t("unofficial_app")].filter(Boolean);
-  return <p class={`fresh small ${s.offline || stale ? "warn" : "muted"}`}>{parts.join(" · ")}</p>;
+  return <p class={`fresh small ${s.offline || stale ? "warn" : "muted"}`}>{parts.join(", ")}</p>;
 }

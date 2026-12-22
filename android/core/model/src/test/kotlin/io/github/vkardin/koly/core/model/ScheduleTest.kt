@@ -139,4 +139,18 @@ class ScheduleTest {
         org.junit.Assert.assertEquals("09:00", other[0].second[0].from)
         org.junit.Assert.assertEquals(CheckResult.FAILED, r.checks[2].result)
     }
+
+    @Test
+    fun filamentBurnsDownAndWarmsUp() {
+        fun status(state: PowerState, end: Int?) = PlaceStatus(
+            hasToday = true, hasTomorrow = false,
+            today = listOf(Segment(0, 600, PowerState.ON), Segment(600, 840, state), Segment(840, 1440, PowerState.ON)),
+            tomorrow = null, state = state, changeAt = null, changeAtMinutes = end, nextState = null, nextStateEnd = null,
+            offMinutesToday = 0, maybeMinutesToday = 0, outagesToday = 0, outagesTomorrow = 0,
+        )
+        assertEquals(0.25f, status(PowerState.ON, 840).filamentShare(780.0))
+        assertEquals(0.75f, status(PowerState.OFF, 840).filamentShare(780.0))
+        assertEquals(1f, status(PowerState.ON, null).filamentShare(780.0))
+        assertEquals(0f, status(PowerState.OFF, null).filamentShare(780.0))
+    }
 }

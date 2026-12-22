@@ -164,6 +164,17 @@ export function placeStatus(region: RegionFile | undefined, group: string, now: 
   };
 }
 
+/**
+ * How much of the filament glows, 0..1. While there is power it burns down to the outage;
+ * while there is none it warms up to the moment the power is back.
+ */
+export function filamentShare(ps: PlaceStatus, now: number): number {
+  if (ps.untilChange == null || ps.changeAt == null) return ps.state === "off" ? 0 : 1;
+  const cur = ps.today.find((s) => now >= s.start && now < s.end);
+  const left = Math.min(1, Math.max(0, ps.untilChange / Math.max(1, ps.changeAt - (cur?.start ?? 0))));
+  return ps.state === "off" ? 1 - left : left;
+}
+
 /** Moments where the state changes during the day (excluding midnight). */
 export function changePoints(segments: Segment[]): number[] {
   return segments.slice(1).map((s) => s.start);

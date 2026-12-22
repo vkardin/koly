@@ -75,7 +75,10 @@ internal fun CardAndBarView(
 
 @Composable
 internal fun StatusCard(view: PlaceView, state: HomeState) {
-    LampCard(lit = view.hasData && view.status.state == PowerState.ON) { StatusCardContent(view, state) }
+    LampCard(
+        state = view.status.state.takeIf { view.hasData },
+        share = if (view.hasData) view.status.filamentShare(state.now.minutes) else 0f,
+    ) { StatusCardContent(view, state) }
 }
 
 @Composable
@@ -83,12 +86,6 @@ private fun StatusCardContent(view: PlaceView, state: HomeState) {
     val c = LocalKolyColors.current
     val ctx = LocalContext.current
     Column {
-        Text(
-            "${view.regionName} · ${stringResource(R.string.group_value, view.place.group)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = c.textSecondary,
-        )
-        Spacer(Modifier.height(8.dp))
         when {
             view.groupGone -> {
                 Text(stringResource(R.string.group_gone, view.place.group), style = MaterialTheme.typography.headlineSmall)
@@ -115,7 +112,7 @@ private fun StatusCardContent(view: PlaceView, state: HomeState) {
                 StatusLabel(view.status.state)
                 val countdown = countdownOf(view, state)
                 if (countdown != null) {
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         countdownCaption(view.status.nextState),
                         style = MaterialTheme.typography.bodyMedium,
@@ -138,6 +135,12 @@ private fun StatusCardContent(view: PlaceView, state: HomeState) {
                 OperatorNotes(view, state.now.date.toString())
             }
         }
+        Spacer(Modifier.height(14.dp))
+        Text(
+            "${view.regionName}, ${stringResource(R.string.group_value, view.place.group)}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = c.textSecondary,
+        )
     }
 }
 
@@ -299,7 +302,7 @@ internal fun AllPlacesView(views: List<PlaceView>, state: HomeState) {
                 Column(Modifier.weight(1f)) {
                     Text(v.place.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        "${v.regionName} · ${stringResource(R.string.group_value, v.place.group)}",
+                        "${v.regionName}, ${stringResource(R.string.group_value, v.place.group)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = c.textSecondary,
                         maxLines = 2,
@@ -407,7 +410,7 @@ private fun OperatorNotes(view: PlaceView, date: String) {
     Column(
         Modifier
             .fillMaxWidth()
-            .background(c.maybeText.copy(alpha = 0.10f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(c.maybeText.copy(alpha = 0.10f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
             .clickable { open = !open }
             .padding(10.dp),
     ) {

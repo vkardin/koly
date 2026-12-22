@@ -149,7 +149,8 @@ internal fun PlaceChips(
                 selected = v.place.id == selected.place.id,
                 onClick = { onSelect(v.place.id) },
                 label = { Text(v.place.label) },
-                colors = FilterChipDefaults.filterChipColors(),
+                colors = kolyChipColors(),
+                border = null,
             )
         }
         if (onAddPlace != null && views.size < MAX_PLACES) {
@@ -157,11 +158,19 @@ internal fun PlaceChips(
                 selected = false,
                 onClick = onAddPlace,
                 label = { Text(stringResource(R.string.add)) },
+                colors = kolyChipColors(),
+                border = null,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.size(18.dp)) },
             )
         }
     }
 }
+
+@Composable
+private fun kolyChipColors() = FilterChipDefaults.filterChipColors(
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    labelColor = MaterialTheme.colorScheme.onSurface,
+)
 
 @Composable
 private fun EmptyPlaces(onAddPlace: () -> Unit) {
@@ -181,7 +190,7 @@ internal fun EmergencyBanner(view: PlaceView) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(c.emergency.copy(alpha = 0.16f))
             .padding(12.dp),
         verticalAlignment = Alignment.Top,
@@ -190,7 +199,7 @@ internal fun EmergencyBanner(view: PlaceView) {
         Spacer(Modifier.width(10.dp))
         Column {
             Text(
-                stringResource(R.string.emergency_title) + " · " + view.regionName,
+                stringResource(R.string.emergency_title) + ": " + view.regionName,
                 style = MaterialTheme.typography.titleSmall,
                 color = c.text,
                 modifier = Modifier.semantics { heading() },
@@ -217,7 +226,7 @@ private fun FreshnessLine(state: HomeState, selected: PlaceView) {
     }
     Spacer(Modifier.height(12.dp))
     Text(
-        parts.joinToString(" · "),
+        parts.joinToString(", "),
         style = MaterialTheme.typography.bodySmall,
         color = if (state.snapshot.offline || selected.stale) c.maybeText else c.textSecondary,
         modifier = Modifier.fillMaxWidth(),
@@ -271,9 +280,9 @@ internal fun Modifier.countdownSemantics(c: Countdown?): Modifier =
 internal fun SectionTitle(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleSmall,
-        color = LocalKolyColors.current.textSecondary,
-        modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleLarge,
+        color = LocalKolyColors.current.text,
+        modifier = Modifier.padding(bottom = 10.dp).semantics { heading() },
     )
 }
 

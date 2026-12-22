@@ -251,7 +251,7 @@ fun OnboardingScreen(viewModel: OnboardingViewModel = hiltViewModel()) {
                                 Button(
                                     onClick = { picking = true },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                 ) {
                                     Icon(painterResource(R.drawable.ic_map), contentDescription = null, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(10.dp))

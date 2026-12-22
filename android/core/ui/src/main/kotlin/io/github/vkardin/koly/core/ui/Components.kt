@@ -1,5 +1,7 @@
 package io.github.vkardin.koly.core.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,21 +20,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,18 +86,16 @@ fun StatusLabel(state: PowerState, modifier: Modifier = Modifier) {
     val c = LocalKolyColors.current
     val ctx = LocalContext.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        StatusDot(state)
-        Spacer(Modifier.width(8.dp))
         Icon(
             painterResource(KolyText.stateIcon(state)),
             contentDescription = null,
             tint = c.stateText(state),
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(6.dp))
         Text(
             KolyText.stateLabel(ctx, state),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = c.stateText(state),
         )
     }
@@ -190,7 +194,7 @@ fun Wordmark(modifier: Modifier = Modifier) {
             append(name)
         } else {
             append(name.substring(0, idx))
-            withStyle(SpanStyle(color = if (c.dark) Color(0xFFFFC24A) else Color(0xFFC98200))) { append(name.substring(idx)) }
+            withStyle(SpanStyle(color = if (c.dark) Color(0xFFFFC24A) else Color(0xFF8A5A00))) { append(name.substring(idx)) }
         }
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -200,37 +204,75 @@ fun Wordmark(modifier: Modifier = Modifier) {
     }
 }
 
+/** A part of a page: no box around it, only a rule above. */
 @Composable
 fun KolyCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val c = LocalKolyColors.current
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = c.card) {
-        Column(Modifier.padding(16.dp), content = content)
-    }
+    val line = LocalKolyColors.current.track
+    Column(
+        modifier
+            .fillMaxWidth()
+            .drawBehind { drawLine(line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
+            .padding(top = 18.dp, bottom = 8.dp),
+        content = content,
+    )
+}
+
+/** Draws past the page's side padding, edge to edge. */
+fun Modifier.fullBleed(side: Dp): Modifier = layout { measurable, constraints ->
+    val extra = side.roundToPx() * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra, maxWidth = constraints.maxWidth + extra))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
 /**
  * The status card is a lamp: lit while there is power, dark while there is none, so the answer
- * is seen before it is read. The state is still written inside.
+ * is seen before it is read. On top is the logo's own letter with its filament stretched across
+ * the card: it burns down to the outage and warms up to the power. The state is still written below.
  */
 @Composable
-fun LampCard(lit: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    if (!lit) {
-        KolyCard(modifier, content)
-        return
-    }
-    val c = LocalKolyColors.current.lit()
+fun LampCard(
+    state: PowerState?,
+    share: Float,
+    modifier: Modifier = Modifier,
+    bleed: Dp = 16.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val lit = state == PowerState.ON
+    val base = LocalKolyColors.current
+    val c = if (lit) base.lit() else base
     androidx.compose.runtime.CompositionLocalProvider(
         LocalKolyColors provides c,
         androidx.compose.material3.LocalContentColor provides c.text,
     ) {
-        Column(
-            modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFD271), Color(0xFFFFB938))))
-                .padding(18.dp),
-            content = content,
-        )
+        Column(modifier.fullBleed(bleed).background(if (lit) Color(0xFFFFC24A) else c.night).padding(bottom = 20.dp)) {
+            Filament(state, share, Modifier.fillMaxWidth().aspectRatio(360f / 168f))
+            Column(Modifier.fillMaxWidth().padding(horizontal = bleed + 4.dp), content = content)
+        }
+    }
+}
+
+/** [share] of the filament glows; see PlaceStatus.filamentShare. */
+@Composable
+fun Filament(state: PowerState?, share: Float, modifier: Modifier = Modifier) {
+    val mark = LocalKolyColors.current.mark
+    val shown by animateFloatAsState(share, tween(900), label = "filament")
+    Canvas(modifier.clearAndSetSemantics { }) {
+        val u = size.width / 360f
+        val y = 88f * u
+        val from = 60f * u
+        val to = 338f * u
+        val lit = state == PowerState.ON
+        val frame = if (lit) Color(0xFF1D1400) else mark
+        drawArc(frame, -53f, -254f, false, Offset(35f * u, 28f * u), Size(120f * u, 120f * u), style = Stroke(20f * u, cap = StrokeCap.Round))
+        drawLine(frame.copy(alpha = 0.6f), Offset(from, y), Offset(to, y), 3f * u, StrokeCap.Round)
+        if (state == null || shown <= 0f) return@Canvas
+        val tip = Offset(from + (to - from) * shown, y)
+        val glow = if (lit) Color.White else Color(0xFFFFB347)
+        // The glow: wide faint strokes laid over each other, cheaper than a blur and the same on every Android.
+        for (i in 1..9) drawLine(glow.copy(alpha = if (lit) 0.15f else 0.045f), Offset(from, y), tip, (15f + i * 5f) * u, StrokeCap.Round)
+        val dashes = if (state == PowerState.MAYBE) PathEffect.dashPathEffect(floatArrayOf(16f * u, 20f * u)) else null
+        drawLine(if (lit) Color.White else Color(0xFFE8872B), Offset(from, y), tip, 15f * u, if (dashes == null) StrokeCap.Round else StrokeCap.Butt, dashes)
+        if (!lit && dashes == null) drawLine(Color(0xFFFFC98A), Offset(from, y), tip, 4f * u, StrokeCap.Round)
     }
 }
 
@@ -239,7 +281,7 @@ fun LampCard(lit: Boolean, modifier: Modifier = Modifier, content: @Composable C
 fun Tag(text: String, modifier: Modifier = Modifier, color: Color = LocalKolyColors.current.track) {
     Text(
         text,
-        modifier = modifier.clip(RoundedCornerShape(50)).background(color).padding(horizontal = 8.dp, vertical = 2.dp),
+        modifier = modifier.clip(RoundedCornerShape(4.dp)).background(color).padding(horizontal = 8.dp, vertical = 2.dp),
         style = MaterialTheme.typography.labelSmall,
         color = LocalKolyColors.current.text,
     )

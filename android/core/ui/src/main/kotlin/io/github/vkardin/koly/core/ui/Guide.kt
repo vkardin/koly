@@ -195,7 +195,7 @@ private fun PlacesSample() {
         }
         Spacer(Modifier.height(12.dp))
         // A street from above: buildings in the colours of the map, one of them picked.
-        Box(Modifier.fillMaxWidth().aspectRatio(1.9f).clip(RoundedCornerShape(20.dp)).background(c.card)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.9f).clip(RoundedCornerShape(8.dp)).background(c.card)) {
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
@@ -257,7 +257,7 @@ private fun AlertSample() {
         // The small widget.
         Row(
             Modifier
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(c.card)
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,

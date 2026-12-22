@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import icons from "../shared/icons.gen.json";
 import { DAY_MINUTES, countdownParts, formatHm, type Segment, type SegmentState } from "../../../desktop/src/core/schedule";
+import { filamentSvg } from "../../../desktop/src/core/render";
 import { endHm, hours, stateLabel } from "../shared/text";
 import { state, t } from "./store";
 import { pushBack, tick } from "./tg";
@@ -28,8 +29,10 @@ export function Wordmark() {
 export const Card = ({ children, class: c = "", title }: { children: ComponentChildren; class?: string; title?: string }) =>
   <section class={`card ${c}`}>{title && <h2 class="card-title">{title}</h2>}{children}</section>;
 export const Dot = ({ s, size = 12 }: { s: SegmentState | "none"; size?: number }) => <i class={`dot ${s}`} style={{ width: size, height: size }} />;
+export const Filament = ({ s, share }: { s: SegmentState | "none"; share: number }) =>
+  <div class="scene" dangerouslySetInnerHTML={{ __html: filamentSvg(s, share) }} />;
 export const StatusLabel = ({ s }: { s: SegmentState }) =>
-  <p class={`status ${s}`}><Dot s={s} /><Icon name={s === "on" ? "power_on" : s === "off" ? "power_off" : "power_maybe"} size={18} />{stateLabel(state.prefs.lang, s)}</p>;
+  <p class={`status ${s}`}><Icon name={s === "on" ? "power_on" : s === "off" ? "power_off" : "power_maybe"} size={18} />{stateLabel(state.prefs.lang, s)}</p>;
 
 export function Countdown({ minutes, small }: { minutes: number; small?: boolean }) {
   const { h, m } = countdownParts(minutes);

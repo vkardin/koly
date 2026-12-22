@@ -147,8 +147,22 @@ export function renderRing(segments: Segment[], nowMinutes: number, center: stri
   </svg>`;
 }
 
+/** The mark drawn large: Є whose middle bar runs across the card and shows the time left (see filamentShare). */
+export function filamentSvg(state: SegmentState | "none", share: number): string {
+  const from = 60;
+  const to = 338;
+  const tip = (from + (to - from) * share).toFixed(1);
+  const hot = state === "none" || share <= 0 ? "" : `<path class="fil-glow" d="M${from} 88H${tip}"/><path class="fil-hot" d="M${from} 88H${tip}"/><path class="fil-core" d="M${from} 88H${tip}"/>`;
+  return `<svg class="fil fil-${state}" viewBox="0 0 360 168" aria-hidden="true"><path class="fil-arc" d="M131 40.3A60 60 0 1 0 131 135.7"/><path class="fil-wire" d="M${from} 88H${to}"/>${hot}</svg>`;
+}
+
 /** The "Нитка" mark: Є with a glowing amber filament as its middle bar. */
-export function logoMark(size = 22): string {
+export function logoMark(size = 22, state: SegmentState | "none" = "on", share = 1): string {
+  if (state === "none" || state === "off" || share < 1) {
+    const tip = (17 + 40 * share).toFixed(1);
+    const hot = state === "none" || share <= 0 ? "" : `<path class="mark-hot" d="M17 32H${tip}" stroke-width="8" stroke-linecap="round"/>`;
+    return `<svg class="mark mark-${state}" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path class="mark-arc" d="M46 12.5A24 24 0 1 0 46 51.5" stroke-width="8" stroke-linecap="round"/><path class="mark-wire" d="M17 32H57" stroke-width="2.5" stroke-linecap="round"/>${hot}</svg>`;
+  }
   return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
     <path d="M50 14.5A24 24 0 1 0 50 49.5" fill="none" stroke="#5B6B96" stroke-width="7" stroke-linecap="round"/>
     <path d="M17 32h22" stroke="#FFC24A" stroke-width="6" stroke-linecap="round"/>

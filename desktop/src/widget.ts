@@ -10,8 +10,8 @@ import { ensureDemoRegions, loadCachedState, refresh, type DataState } from "./c
 import { dayDetails, sourceSummary, type DayDetails } from "./core/details";
 import { agoText, durationText, setLang, t, trayLabels, type StringKey } from "./core/i18n";
 import { checkAfterRefresh, checkUpcoming } from "./core/notify";
-import { countdownHtml, countdownSvg, esc, logoMark, renderBar, renderRing } from "./core/render";
-import { formatHm, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
+import { countdownHtml, countdownSvg, esc, filamentSvg, logoMark, renderBar, renderRing } from "./core/render";
+import { filamentShare, formatHm, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
 import { loadSettings, onSettingsChanged, readJson, saveSettings, writeJson } from "./core/store";
 import { applyTheme, onSystemThemeChange } from "./core/theme";
 import { findUpdate, installAndRestart } from "./core/update";
@@ -65,7 +65,7 @@ function statusFooter(): string {
   else if (data.offline) parts.push(`<b class="warn">${esc(t("offline"))}</b>`);
   const stale = settings.places.some((p) => data.regions[p.regionId]?.status === "stale");
   if (stale && !data.demo) parts.push(`<b class="warn">${esc(t("stale"))}</b>`);
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 function emergencyBanner(places: Place[]): string {
@@ -120,6 +120,29 @@ function emptyState(): string {
     <button class="btn" data-action="settings">${esc(t("addPlace"))}</button></div>`;
 }
 
+/** The small Є whose filament shows the time left: in the compact views it stands where a dot would. */
+const markOf = (ps: PlaceStatus, issue: string | null, now: number, size: number) =>
+  logoMark(size, issue ? "none" : ps.state, issue ? 0 : Math.min(0.999, filamentShare(ps, now)));
+const lit = (ps: PlaceStatus, issue: string | null) => (!issue && ps.state === "on" ? " lit" : "");
+
+/** The main place as a lamp: lit while there is power, the filament burning down to the outage. */
+function lamp(place: Place): string {
+  const now = kyivNow();
+  const issue = placeIssue(place);
+  const ps = placeStatus(data.regions[place.regionId], place.group, now);
+  const spoken = spokenStatus(place, ps, issue);
+  const count = issue
+    ? `<div class="lamp-issue">${esc(issue)}</div>`
+    : ps.untilChange != null
+      ? `<div class="lamp-cap">${esc(inText(ps))}</div><div class="lamp-row"><span class="count">${countdownHtml(ps.untilChange)}</span>${ps.changeAt != null ? `<span class="lamp-at">${esc(t("atTime", { time: momentText(ps.changeAt) }))}</span>` : ""}</div>`
+      : `<div class="lamp-at">${esc(t("noChangesToday"))}</div>`;
+  return `<div class="lamp${lit(ps, issue)}" role="group" aria-label="${esc(spoken)}" title="${esc(spoken)}">
+    <div class="lamp-top"><span class="place-label">${esc(issue ? place.label : stateLabel(ps.state))}${issue ? "" : ` <small>${esc(place.label)}</small>`}</span><span class="head-right">${refreshButton()}${settingsButton()}</span></div>
+    ${filamentSvg(issue ? "none" : ps.state, issue ? 0 : filamentShare(ps, now.minutes))}
+    <div class="lamp-text">${count}</div>
+  </div>`;
+}
+
 function renderStrip(): string {
   const place = mainPlace();
   if (!place) return `<div class="widget strip">${emptyState()}</div>`;
@@ -129,11 +152,11 @@ function renderStrip(): string {
   const count = issue ? "—" : ps.untilChange != null ? countdownHtml(ps.untilChange) : "—";
   const caption = issue ?? (ps.untilChange != null ? inText(ps) : t("noChangesToday"));
   const tip = spokenStatus(place, ps, issue);
-  return `<div class="widget strip" role="group" aria-label="${esc(tip)}" title="${esc(tip)}">
-    <span class="dot state-${issue ? "none" : ps.state}" aria-hidden="true"></span>
+  return `<div class="widget strip${lit(ps, issue)}" role="group" aria-label="${esc(tip)}" title="${esc(tip)}">
+    ${markOf(ps, issue, now.minutes, 38)}
     <div class="strip-text">
       <div class="strip-place">${esc(place.label)}</div>
-      <div class="strip-caption">${esc(issue ? caption : `${stateLabel(ps.state)} · ${caption}`)}</div>
+      <div class="strip-caption">${esc(issue ? caption : `${stateLabel(ps.state)}, ${caption.toLowerCase()}`)}</div>
       ${compactAlerts(place)}
     </div>
     <div class="count state-${issue ? "none" : ps.state}">${count}</div>
@@ -158,6 +181,7 @@ function renderCardPlace(place: Place): string {
       ? `<div class="tomorrow"><span class="muted small">${esc(t("tomorrow"))}</span>${renderBar(ps.tomorrow, { compact: true })}</div>`
       : "";
   const spoken = spokenStatus(place, ps, issue);
+  if (isMain) return bar || tomorrow ? `<div class="place">${bar}${tomorrow}</div>` : "";
   return `<div class="place">
     <div class="place-head" title="${esc(spoken)}" role="group" aria-label="${esc(spoken)}">
       <span class="dot state-${issue ? "none" : ps.state}" aria-hidden="true"></span>
@@ -170,20 +194,14 @@ function renderCardPlace(place: Place): string {
 
 function renderCard(): string {
   const places = settings.places;
+  const main = mainPlace();
   return `<div class="widget card">
-    <div class="card-head">
-      <div class="brand">${logoMark(20)}<span>Коли <em>Є</em></span></div>
-      <div class="head-right">
-        <span class="muted small">${esc(agoText(data.checkedAt))}</span>
-        ${refreshButton()}
-        ${settingsButton()}
-      </div>
-    </div>
+    ${main ? lamp(main) : ""}
     ${emergencyBanner(places)}
     ${data.demo ? `<div class="demo-note">${esc(t("demoLong"))}</div>` : ""}
     ${places.length ? places.map(renderCardPlace).join("") : emptyState()}
     ${updateVersion ? `<button class="update-link" data-action="update">${esc(t("updateAvailable", { v: updateVersion }))}</button>` : ""}
-    <div class="card-foot muted small">${statusFooter()} · ${esc(t("unofficial"))}</div>
+    <div class="card-foot muted small">${statusFooter()}, ${esc(t("unofficial").toLowerCase())}</div>
   </div>`;
 }
 
@@ -195,7 +213,7 @@ function renderRingView(): string {
   const ps = placeStatus(data.regions[place.regionId], place.group, now);
   const center = issue ? "—" : ps.untilChange != null ? countdownSvg(ps.untilChange) : "—";
   const sub = issue ?? (ps.changeAt != null ? inText(ps) : t("noChangesToday"));
-  const foot = issue ? "" : [stateLabel(ps.state), changeAtText(ps)].filter(Boolean).join(" · ");
+  const foot = issue ? "" : [stateLabel(ps.state), changeAtText(ps)].filter(Boolean).join(" ");
   const spoken = spokenStatus(place, ps, issue);
   return `<div class="widget ring-view" role="group" aria-label="${esc(spoken)}" title="${esc(spoken)}">
     <div class="ring-actions">${refreshButton()}${settingsButton()}</div>
@@ -240,7 +258,7 @@ function detailDay(label: string, day: DayDetails | null, now: number | null, se
   return `<section class="d-day">
     <h3>${esc(label)}</h3>
     ${segs ? renderBar(segs, { nowMinutes: now, labels: true, compact: now == null }) : ""}
-    <div class="d-summary muted small">${esc(summary.join(" · "))}</div>
+    <div class="d-summary muted small">${esc(summary.join(", "))}</div>
     ${detailRows(day)}
   </section>`;
 }
@@ -268,26 +286,16 @@ function renderDetails(): string {
   const ps = placeStatus(region, place.group, now);
   const today = issue ? null : dayDetails(region, place.group, now.date, now.minutes);
   const tomorrow = issue ? null : dayDetails(region, place.group, now.tomorrow, null);
-  const headline = issue ?? `${stateLabel(ps.state)}${ps.untilChange != null ? ` · ${changeAtText(ps)}, ${inText(ps)} ${durationText(ps.untilChange)}` : ` · ${t("noChangesToday")}`}`;
-  const spoken = spokenStatus(place, ps, issue);
   return `<div class="widget details">
-    <div class="card-head">
-      <div class="brand">${logoMark(20)}<span>Коли <em>Є</em></span></div>
-      <div class="head-right"><span class="muted small">${esc(agoText(data.checkedAt))}</span>${refreshButton()}${settingsButton()}</div>
-    </div>
+    ${lamp(place)}
     ${emergencyBanner([place])}
     ${data.demo ? `<div class="demo-note">${esc(t("demoLong"))}</div>` : ""}
-    <div class="d-head" role="group" aria-label="${esc(spoken)}" title="${esc(spoken)}">
-      <span class="dot state-${issue ? "none" : ps.state}" aria-hidden="true"></span>
-      <div><div class="place-label">${esc(place.label)} <span class="muted">· ${esc(place.group)}</span></div>
-      <div class="d-headline state-${issue ? "none" : ps.state}">${esc(headline)}</div></div>
-    </div>
     ${region?.notice ? `<div class="d-notice">ℹ ${esc(region.notice)}</div>` : ""}
     ${issue ? "" : detailDay(t("today"), today, now.minutes, () => ps.today)}
     ${issue || !settings.showTomorrow ? "" : detailDay(t("tomorrow"), tomorrow, null, () => ps.tomorrow)}
     ${issue ? "" : detailSources(place.regionId)}
     ${updateVersion ? `<button class="update-link" data-action="update">${esc(t("updateAvailable", { v: updateVersion }))}</button>` : ""}
-    <div class="card-foot muted small">${statusFooter()} · ${esc(t("unofficial"))}</div>
+    <div class="card-foot muted small">${statusFooter()}, ${esc(t("unofficial").toLowerCase())}</div>
   </div>`;
 }
 
@@ -300,8 +308,8 @@ function renderMini(): string {
   const ps = placeStatus(data.regions[place.regionId], place.group, now);
   const tip = spokenStatus(place, ps, issue);
   const body = issue ? `<span class="mini-text">${esc(issue)}</span>` : ps.untilChange != null ? `<b class="count state-${ps.state}">${countdownHtml(ps.untilChange)}</b>` : `<span class="mini-text">${esc(stateLabel(ps.state))}</span>`;
-  return `<div class="widget mini" role="group" aria-label="${esc(tip)}" title="${esc(tip)}">
-    <span class="dot state-${issue ? "none" : ps.state}" aria-hidden="true"></span>${body}
+  return `<div class="widget mini${lit(ps, issue)}" role="group" aria-label="${esc(tip)}" title="${esc(tip)}">
+    ${markOf(ps, issue, now.minutes, 24)}${body}
   </div>`;
 }
 
@@ -332,7 +340,6 @@ function renderAgenda(): string {
   const now = kyivNow();
   const issue = placeIssue(place);
   const ps = placeStatus(data.regions[place.regionId], place.group, now);
-  const spoken = spokenStatus(place, ps, issue);
   const hm = (m: number) => (m % 1440 === 0 && m > 0 ? "24:00" : formatHm(m % 1440));
   let rows = "";
   if (!issue) {
@@ -355,18 +362,10 @@ function renderAgenda(): string {
     if (!ps.tomorrow) rows += `<li class="muted small ag-note">${esc(t("agendaNotPublished"))}</li>`;
   }
   return `<div class="widget card agenda">
-    <div class="card-head">
-      <div class="brand">${logoMark(20)}<span>Коли <em>Є</em></span></div>
-      <div class="head-right"><span class="muted small">${esc(agoText(data.checkedAt))}</span>${refreshButton()}${settingsButton()}</div>
-    </div>
+    ${lamp(place)}
     ${emergencyBanner([place])}
-    <div class="place-head" role="group" aria-label="${esc(spoken)}" title="${esc(spoken)}">
-      <span class="dot state-${issue ? "none" : ps.state}" aria-hidden="true"></span>
-      <span class="place-label">${esc(place.label)}</span>
-      <span class="place-count">${issue ? `<span class="muted">${esc(issue)}</span>` : ps.untilChange != null ? `<span class="muted">${esc(inText(ps))}</span> <b class="count-sm state-${ps.state}">${countdownHtml(ps.untilChange)}</b>` : `<span class="muted">${esc(t("noChangesToday"))}</span>`}</span>
-    </div>
     ${issue ? "" : `<div class="ag-title muted small">${esc(t("agendaTitle"))}</div><ul class="ag">${rows}</ul>`}
-    <div class="card-foot muted small">${statusFooter()} · ${esc(t("unofficial"))}</div>
+    <div class="card-foot muted small">${statusFooter()}, ${esc(t("unofficial").toLowerCase())}</div>
   </div>`;
 }
 

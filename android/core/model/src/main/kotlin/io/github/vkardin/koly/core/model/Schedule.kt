@@ -109,6 +109,17 @@ data class PlaceStatus(
 ) {
     fun untilChange(now: Instant): Duration? = changeAt?.let { Duration.between(now, it) }
 
+    /**
+     * How much of the filament glows, 0..1. While there is power it burns down to the outage;
+     * while there is none it warms up to the moment the power is back.
+     */
+    fun filamentShare(nowMinutes: Double): Float {
+        val end = changeAtMinutes ?: return if (state == PowerState.OFF) 0f else 1f
+        val start = today.firstOrNull { nowMinutes >= it.start && nowMinutes < it.end }?.start ?: 0
+        val left = ((end - nowMinutes) / (end - start).coerceAtLeast(1)).coerceIn(0.0, 1.0).toFloat()
+        return if (state == PowerState.OFF) 1f - left else left
+    }
+
     /** The next or current outage window of today, as minutes. */
     fun nextOutage(nowMinutes: Double): Segment? =
         today.firstOrNull { it.state != PowerState.ON && it.end > nowMinutes }

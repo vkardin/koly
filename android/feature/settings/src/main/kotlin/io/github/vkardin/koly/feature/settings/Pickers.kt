@@ -104,7 +104,7 @@ fun HomeViewPicker(selected: HomeView, onSelect: (HomeView) -> Unit, modifier: M
         for (view in HomeView.entries) {
             val isSelected = view == selected
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = c.card,
                 border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) MaterialTheme.colorScheme.primary else c.track),
                 modifier = Modifier
