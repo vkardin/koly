@@ -134,11 +134,16 @@ function lamp(place: Place): string {
   const count = issue
     ? `<div class="lamp-issue">${esc(issue)}</div>`
     : ps.untilChange != null
-      ? `<div class="lamp-cap">${esc(inText(ps))}</div><div class="lamp-row"><span class="count">${countdownHtml(ps.untilChange)}</span>${ps.changeAt != null ? `<span class="lamp-at">${esc(t("atTime", { time: momentText(ps.changeAt) }))}</span>` : ""}</div>`
+      ? `<div class="lamp-row"><span class="count">${countdownHtml(ps.untilChange)}</span>${ps.changeAt != null ? `<span class="lamp-at">${esc(t("atTime", { time: momentText(ps.changeAt) }))}</span>` : ""}</div>`
       : `<div class="lamp-at">${esc(t("noChangesToday"))}</div>`;
+  const under = issue ? "" : [place.label, ps.untilChange != null ? inText(ps) : ""].filter(Boolean).join(", ");
   return `<div class="lamp${lit(ps, issue)}" role="group" aria-label="${esc(spoken)}" title="${esc(spoken)}">
-    <div class="lamp-top"><span class="place-label">${esc(issue ? place.label : stateLabel(ps.state))}${issue ? "" : ` <small>${esc(place.label)}</small>`}</span><span class="head-right">${refreshButton()}${settingsButton()}</span></div>
-    ${filamentSvg(issue ? "none" : ps.state, issue ? 0 : filamentShare(ps, now.minutes))}
+    <div class="lamp-scene">
+      <div class="lamp-over">${esc(issue ? place.label : stateLabel(ps.state))}</div>
+      <span class="head-right">${refreshButton()}${settingsButton()}</span>
+      ${filamentSvg(issue ? "none" : ps.state, issue ? 0 : filamentShare(ps, now.minutes))}
+      <div class="lamp-under">${esc(under)}</div>
+    </div>
     <div class="lamp-text">${count}</div>
   </div>`;
 }

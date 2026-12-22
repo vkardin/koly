@@ -29,8 +29,9 @@ export function Wordmark() {
 export const Card = ({ children, class: c = "", title }: { children: ComponentChildren; class?: string; title?: string }) =>
   <section class={`card ${c}`}>{title && <h2 class="card-title">{title}</h2>}{children}</section>;
 export const Dot = ({ s, size = 12 }: { s: SegmentState | "none"; size?: number }) => <i class={`dot ${s}`} style={{ width: size, height: size }} />;
-export const Filament = ({ s, share }: { s: SegmentState | "none"; share: number }) =>
-  <div class="scene" dangerouslySetInnerHTML={{ __html: filamentSvg(s, share) }} />;
+/** The letter with its filament; the words given stand in its open side, above and below the wire. */
+export const Filament = ({ s, share, children }: { s: SegmentState | "none"; share: number; children?: ComponentChildren }) =>
+  <div class="scene"><div class="fil-box" dangerouslySetInnerHTML={{ __html: filamentSvg(s, share) }} />{children}</div>;
 export const StatusLabel = ({ s }: { s: SegmentState }) =>
   <p class={`status ${s}`}><Icon name={s === "on" ? "power_on" : s === "off" ? "power_off" : "power_maybe"} size={18} />{stateLabel(state.prefs.lang, s)}</p>;
 

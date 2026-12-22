@@ -149,11 +149,11 @@ export function renderRing(segments: Segment[], nowMinutes: number, center: stri
 
 /** The mark drawn large: Є whose middle bar runs across the card and shows the time left (see filamentShare). */
 export function filamentSvg(state: SegmentState | "none", share: number): string {
-  const from = 60;
-  const to = 338;
+  const from = 38;
+  const to = 340;
   const tip = (from + (to - from) * share).toFixed(1);
-  const hot = state === "none" || share <= 0 ? "" : `<path class="fil-glow" d="M${from} 88H${tip}"/><path class="fil-hot" d="M${from} 88H${tip}"/><path class="fil-core" d="M${from} 88H${tip}"/>`;
-  return `<svg class="fil fil-${state}" viewBox="0 0 360 168" aria-hidden="true"><path class="fil-arc" d="M131 40.3A60 60 0 1 0 131 135.7"/><path class="fil-wire" d="M${from} 88H${to}"/>${hot}</svg>`;
+  const hot = state === "none" || share <= 0 ? "" : `<path class="fil-glow" d="M${from} 52H${tip}"/><path class="fil-hot" d="M${from} 52H${tip}"/><path class="fil-core" d="M${from} 52H${tip}"/>`;
+  return `<svg class="fil fil-${state}" viewBox="0 0 360 104" aria-hidden="true"><path class="fil-arc" d="M81.7 23.2A36 36 0 1 0 81.7 80.8"/><path class="fil-wire" d="M${from} 52H${to}"/>${hot}</svg>`;
 }
 
 /** The "Нитка" mark: Є with a glowing amber filament as its middle bar. */

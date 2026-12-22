@@ -41,11 +41,11 @@ button:disabled{opacity:.4;cursor:default}
 .lamp.lit{--text:#1d1400;--muted:#5a4100;--on:#fffbf0;--on-text:#1d1400;--maybe-text:#5a4100;color:var(--text);background:#ffc24a}
 .lamp>.big{margin-top:4px}.lamp .change{font-size:18px;line-height:1.35;margin-top:4px}.lamp .where{margin-top:14px;font-size:14px}
 /* The logo's own letter, its filament stretched across the card: it burns down to the outage and warms up to the power. */
-.scene{margin:0 -20px;overflow:hidden}.fil{display:block;width:100%;height:auto;overflow:visible}.fil path{fill:none;stroke-linecap:round}
-.fil-arc{stroke:var(--mark);stroke-width:21}.fil-wire{stroke:var(--mark);stroke-width:3;opacity:.7}
-.fil-glow{stroke:#ffb347;stroke-width:46;opacity:.28;filter:blur(12px)}.fil-hot{stroke:#e8872b;stroke-width:15}.fil-core{stroke:#ffc98a;stroke-width:4}
-.fil-on .fil-arc{stroke:#1d1400}.fil-on .fil-wire{stroke:#1d1400;opacity:.55}.fil-on .fil-glow{stroke:#fff;opacity:.95;filter:blur(10px)}.fil-on .fil-hot{stroke:#fff}.fil-on .fil-core{stroke:#fff}
-.fil-maybe .fil-hot{stroke-dasharray:16 20;stroke-linecap:butt}.fil-maybe .fil-core{display:none}
+.scene{position:relative;margin:0 -20px;padding:6px 0 2px;overflow:hidden}.scene>:not(.fil-box){position:absolute;left:28%;right:20px;margin:0}.scene>.status{bottom:calc(50% + 17px)}.scene>.cap{top:calc(50% + 17px)}.fil{display:block;width:100%;height:auto;overflow:visible}.fil path{fill:none;stroke-linecap:round}
+.fil-arc{stroke:var(--mark);stroke-width:13}.fil-wire{stroke:var(--mark);stroke-width:3;opacity:.7}
+.fil-glow{stroke:#ffb347;stroke-width:26;opacity:.28;filter:blur(8px)}.fil-hot{stroke:#e8872b;stroke-width:10}.fil-core{stroke:#ffc98a;stroke-width:4}
+.fil-on .fil-arc{stroke:#1d1400}.fil-on .fil-wire{stroke:#1d1400;opacity:.55}.fil-on .fil-glow{stroke:#fff;opacity:.95;filter:blur(7px)}.fil-on .fil-hot{stroke:#fff}.fil-on .fil-core{stroke:#fff}
+.fil-maybe .fil-hot{stroke-dasharray:11 13;stroke-linecap:butt}.fil-maybe .fil-core{display:none}
 .status{display:flex;align-items:center;gap:6px;font:650 21px/1.2 Geologica,sans-serif;letter-spacing:-.03em}.status.on{color:var(--on-text)}.status.off{color:var(--off-text)}.status.maybe{color:var(--maybe-text)}
 .cap{margin-top:10px;font-size:16px}
 .count{display:flex;align-items:baseline;gap:14px;font:700 64px/1 Geologica,sans-serif;letter-spacing:-.06em;font-variant-numeric:tabular-nums;white-space:nowrap}

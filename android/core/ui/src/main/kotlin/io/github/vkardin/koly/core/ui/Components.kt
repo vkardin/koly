@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -41,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -237,6 +237,8 @@ fun LampCard(
     share: Float,
     modifier: Modifier = Modifier,
     bleed: Dp = 16.dp,
+    over: (@Composable () -> Unit)? = null,
+    under: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val lit = state == PowerState.ON
@@ -246,8 +248,15 @@ fun LampCard(
         LocalKolyColors provides c,
         androidx.compose.material3.LocalContentColor provides c.text,
     ) {
-        Column(modifier.fullBleed(bleed).background(if (lit) LitCard else SolidColor(c.night)).padding(bottom = 20.dp)) {
-            Filament(state, share, Modifier.fillMaxWidth().aspectRatio(360f / 168f))
+        Column(modifier.fullBleed(bleed).background(if (lit) LitCard else SolidColor(c.night)).padding(top = 6.dp, bottom = 18.dp)) {
+            // The words stand in the letter's open side, above and below the wire; larger type needs more room there.
+            val scene = 108.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            Box(Modifier.fillMaxWidth().height(scene)) {
+                Filament(state, share, Modifier.matchParentSize(), side = bleed + 4.dp)
+                val start = bleed + 4.dp + LETTER + 12.dp
+                over?.let { Box(Modifier.align(Alignment.TopStart).fillMaxWidth().height(scene / 2 - 13.dp).padding(start = start, end = bleed), contentAlignment = Alignment.BottomStart) { it() } }
+                under?.let { Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(scene / 2 - 15.dp).padding(start = start, end = bleed), contentAlignment = Alignment.TopStart) { it() } }
+            }
             Column(Modifier.fillMaxWidth().padding(horizontal = bleed + 4.dp), content = content)
         }
     }
@@ -256,28 +265,34 @@ fun LampCard(
 /** Lamp amber, lighter where the letter is. */
 private val LitCard = Brush.linearGradient(listOf(Color(0xFFFFD271), Color(0xFFFFB938)))
 
+/** Diameter of the letter on the status card. */
+private val LETTER = 76.dp
+
 /** [share] of the filament glows; see PlaceStatus.filamentShare. */
 @Composable
-fun Filament(state: PowerState?, share: Float, modifier: Modifier = Modifier) {
+fun Filament(state: PowerState?, share: Float, modifier: Modifier = Modifier, side: Dp = 20.dp) {
     val mark = LocalKolyColors.current.mark
     val shown by animateFloatAsState(share, tween(900), label = "filament")
     Canvas(modifier.clearAndSetSemantics { }) {
-        val u = size.width / 360f
-        val y = 88f * u
-        val from = 60f * u
-        val to = 338f * u
+        val y = size.height / 2
+        val pen = 13.dp.toPx()
+        val d = LETTER.toPx() - pen
+        val left = side.toPx() + pen / 2
+        val from = left + 15.dp.toPx()
+        val to = size.width - side.toPx()
         val lit = state == PowerState.ON
         val frame = if (lit) Color(0xFF1D1400) else mark
-        drawArc(frame, -53f, -254f, false, Offset(35f * u, 28f * u), Size(120f * u, 120f * u), style = Stroke(20f * u, cap = StrokeCap.Round))
-        drawLine(frame.copy(alpha = 0.6f), Offset(from, y), Offset(to, y), 3f * u, StrokeCap.Round)
+        drawArc(frame, -53f, -254f, false, Offset(left, y - d / 2), Size(d, d), style = Stroke(pen, cap = StrokeCap.Round))
+        drawLine(frame.copy(alpha = 0.6f), Offset(from, y), Offset(to, y), 2.5.dp.toPx(), StrokeCap.Round)
         if (state == null || shown <= 0f) return@Canvas
         val tip = Offset(from + (to - from) * shown, y)
+        val hot = 10.dp.toPx()
         val glow = if (lit) Color.White else Color(0xFFFFB347)
         // The glow: wide faint strokes laid over each other, cheaper than a blur and the same on every Android.
-        for (i in 1..9) drawLine(glow.copy(alpha = if (lit) 0.15f else 0.045f), Offset(from, y), tip, (15f + i * 5f) * u, StrokeCap.Round)
-        val dashes = if (state == PowerState.MAYBE) PathEffect.dashPathEffect(floatArrayOf(16f * u, 20f * u)) else null
-        drawLine(if (lit) Color.White else Color(0xFFE8872B), Offset(from, y), tip, 15f * u, if (dashes == null) StrokeCap.Round else StrokeCap.Butt, dashes)
-        if (!lit && dashes == null) drawLine(Color(0xFFFFC98A), Offset(from, y), tip, 4f * u, StrokeCap.Round)
+        for (i in 1..12) drawLine(glow.copy(alpha = if (lit) 0.12f else 0.04f), Offset(from, y), tip, hot + i * 1.8.dp.toPx(), StrokeCap.Round)
+        val dashes = if (state == PowerState.MAYBE) PathEffect.dashPathEffect(floatArrayOf(11.dp.toPx(), 13.dp.toPx())) else null
+        drawLine(if (lit) Color.White else Color(0xFFE8872B), Offset(from, y), tip, hot, if (dashes == null) StrokeCap.Round else StrokeCap.Butt, dashes)
+        if (!lit && dashes == null) drawLine(Color(0xFFFFC98A), Offset(from, y), tip, 3.dp.toPx(), StrokeCap.Round)
     }
 }
 

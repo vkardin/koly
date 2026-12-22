@@ -84,14 +84,13 @@ export function StatusCard({ v, s }: { v: PlaceView; s: State }) {
   else if (!v.region && !s.checkedAt && !s.offline) body = <h2 class="big">{t("loading")}</h2>;
   else if (!v.hasData) body = <h2 class="big">{problem(v)}</h2>;
   else body = <>
-    <StatusLabel s={st.state} />
-    {st.untilChange != null && <><p class="muted cap">{untilCaption(lang, st.nextState)}</p><Countdown minutes={st.untilChange} /></>}
+    {st.untilChange != null && <Countdown minutes={st.untilChange} />}
     <p class="change">{changeLine(lang, st)}</p>
     {v.stale && <p class="small warn">{t("region_stale")}</p>}
     <Disagreement v={v} date={date} />
     <OperatorNotes v={v} date={date} />
   </>;
-  return <section class={`card lamp ${v.hasData && st.state === "on" ? "lit" : ""}`}><Filament s={v.hasData ? st.state : "none"} share={v.hasData ? filamentShare(st, s.now.minutes) : 0} />{body}<p class="small muted where">{v.regionName}, {t("group_value", v.place.group)}</p></section>;
+  return <section class={`card lamp ${v.hasData && st.state === "on" ? "lit" : ""}`}><Filament s={v.hasData ? st.state : "none"} share={v.hasData ? filamentShare(st, s.now.minutes) : 0}>{v.hasData && <><StatusLabel s={st.state} />{st.untilChange != null && <p class="muted cap">{untilCaption(lang, st.nextState)}</p>}</>}</Filament>{body}<p class="small muted where">{v.regionName}, {t("group_value", v.place.group)}</p></section>;
 }
 
 function CardView({ v, s }: { v: PlaceView; s: State }) {

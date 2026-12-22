@@ -78,6 +78,20 @@ internal fun StatusCard(view: PlaceView, state: HomeState) {
     LampCard(
         state = view.status.state.takeIf { view.hasData },
         share = if (view.hasData) view.status.filamentShare(state.now.minutes) else 0f,
+        over = if (view.hasData) ({ StatusLabel(view.status.state) }) else null,
+        under = if (view.hasData && view.status.changeAt != null) {
+            {
+                Text(
+                    countdownCaption(view.status.nextState),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalKolyColors.current.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            null
+        },
     ) { StatusCardContent(view, state) }
 }
 
@@ -109,15 +123,8 @@ private fun StatusCardContent(view: PlaceView, state: HomeState) {
                 Text(stringResource(R.string.no_data_today), style = MaterialTheme.typography.headlineSmall)
             }
             else -> {
-                StatusLabel(view.status.state)
                 val countdown = countdownOf(view, state)
                 if (countdown != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        countdownCaption(view.status.nextState),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = c.textSecondary,
-                    )
                     CountdownText(countdown.duration, modifier = Modifier.countdownSemantics(countdown))
                 }
                 Spacer(Modifier.height(2.dp))
