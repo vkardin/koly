@@ -39,8 +39,19 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: python3 .github/smoke/shots.py android/app/build/outputs/apk/debug shots
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: shots
+      - name: Keep the screenshots
+        # On their own branch (smoke), one commit per run, as in the porih repository.
+        if: always()
+        run: |
+          test -d shots || exit 0
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          if git ls-remote --exit-code --heads "$url" smoke >/dev/null; then
+            git clone -q --depth 1 -b smoke "$url" pub
+          else
+            mkdir pub && git -C pub init -q -b smoke && git -C pub remote add origin "$url"
+          fi
+          rm -rf pub/shots && mkdir -p pub/shots && cp shots/* pub/shots/
+          cd pub
+          git config user.name "vKardin"
+          git config user.email "63503018+vkardin@users.noreply.github.com"
+          git add -A && git commit -qm "Screenshots ${GITHUB_SHA::7}" && git push -q origin smoke
