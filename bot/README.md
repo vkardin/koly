@@ -1,6 +1,6 @@
 # Коли Є for Telegram
 
-A bot with a mini app: everything the Android app shows, inside Telegram, on any phone or computer.
+[@ekoly_bot](https://t.me/ekoly_bot): a mini app with everything the Android app shows, inside Telegram, on any phone or computer.
 Schedules, the map of buildings and the texts are the same ones the apps use.
 
 | Part | What it is | Where it runs |

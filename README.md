@@ -21,6 +21,7 @@
 
 - **Windows widget:** [koly-widget-2.0.0-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v2.0.0/koly-widget-2.0.0-setup.exe), Windows 10 and 11. Installs for the current user, no admin rights needed.
 - **Android app:** [koly-2.0.0.apk](https://github.com/vkardin/koly/releases/download/android-v2.0.0/koly-2.0.0.apk), Android 8.0 and newer. The first time, Android asks you to allow installs from your browser or file manager.
+- **Telegram bot:** [@ekoly_bot](https://t.me/ekoly_bot), any phone or computer, iPhone and Mac included. The same schedules and map, and the bot writes to you before an outage.
 
 Older versions are in [Releases](https://github.com/vkardin/koly/releases).
 
@@ -80,7 +81,7 @@ Bug reports, wrong schedules and new sources are welcome. See [CONTRIBUTING.md](
 
 ## Privacy
 
-Koly Ye has no accounts, no analytics and no ads. It only downloads the public schedule files listed above.
+Koly Ye has no accounts, no analytics and no ads. The apps only download the public schedule files listed above. The Telegram bot stores your Telegram ID, language, places and settings so it can write to you; “Reset all settings” in the bot deletes them.
 
 ## Feedback and support
 
