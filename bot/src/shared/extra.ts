@@ -31,8 +31,8 @@ const uk = {
   bot_cmd_tomorrow: "Графік на завтра",
   bot_cmd_stop: "Вимкнути сповіщення",
   bot_cmd_start: "Відкрити й увімкнути сповіщення",
-  bot_about: "Коли вимкнуть світло і коли увімкнуть: усі області, карта будинків, сповіщення.",
-  bot_description: "Коли вимкнуть світло і коли воно повернеться.\n\n• Статус і відлік для вашої черги\n• Графік на сьогодні й завтра\n• Карта: світло в кожному будинку\n• Сповіщення перед відключенням\n\nНеофіційний бот, дані з відкритих джерел.",
+  bot_about: "Коли вимкнуть світло і коли увімкнуть. Усі області, карта, сповіщення. vkardin.github.io/koly/uk",
+  bot_description: "Коли вимкнуть світло і коли воно повернеться.\n\n• Статус і відлік для вашої черги\n• Графік на сьогодні й завтра\n• Карта: світло в кожному будинку\n• Сповіщення перед відключенням\n\nНеофіційний бот, дані з відкритих джерел.\n\nСайт і застосунки: https://vkardin.github.io/koly/uk/",
 };
 
 type Extra = Record<keyof typeof uk, string>;
@@ -67,8 +67,8 @@ const ru: Extra = {
   bot_cmd_tomorrow: "График на завтра",
   bot_cmd_stop: "Выключить уведомления",
   bot_cmd_start: "Открыть и включить уведомления",
-  bot_about: "Когда выключат свет и когда включат: все области, карта домов, уведомления.",
-  bot_description: "Когда выключат свет и когда он вернётся.\n\n• Статус и отсчёт для вашей очереди\n• График на сегодня и завтра\n• Карта: свет в каждом доме\n• Уведомления перед отключением\n\nНеофициальный бот, данные из открытых источников.",
+  bot_about: "Когда выключат свет и когда включат. Все области, карта, уведомления. vkardin.github.io/koly/ru",
+  bot_description: "Когда выключат свет и когда он вернётся.\n\n• Статус и отсчёт для вашей очереди\n• График на сегодня и завтра\n• Карта: свет в каждом доме\n• Уведомления перед отключением\n\nНеофициальный бот, данные из открытых источников.\n\nСайт и приложения: https://vkardin.github.io/koly/ru/",
 };
 
 const en: Extra = {
@@ -101,8 +101,8 @@ const en: Extra = {
   bot_cmd_tomorrow: "Tomorrow’s schedule",
   bot_cmd_stop: "Turn notifications off",
   bot_cmd_start: "Open and turn notifications on",
-  bot_about: "When the power goes off and when it is back: all regions, building map, alerts.",
-  bot_description: "When the power goes off and when it is back.\n\n• Status and countdown for your group\n• Today’s and tomorrow’s schedule\n• A map with the power in every building\n• Alerts before an outage\n\nUnofficial bot, data from public sources.",
+  bot_about: "When the power goes off and when it is back. All regions, map, alerts. vkardin.github.io/koly",
+  bot_description: "When the power goes off and when it is back.\n\n• Status and countdown for your group\n• Today’s and tomorrow’s schedule\n• A map with the power in every building\n• Alerts before an outage\n\nUnofficial bot, data from public sources.\n\nWebsite and apps: https://vkardin.github.io/koly/",
 };
 
 export const extra: Record<Lang, Extra> = { uk, en, ru };
