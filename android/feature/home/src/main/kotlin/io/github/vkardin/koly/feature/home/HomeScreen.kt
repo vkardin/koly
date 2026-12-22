@@ -119,7 +119,7 @@ fun HomeScreen(
                 Column {
                     when (view) {
                         HomeView.CARD -> CardAndBarView(views, selected, state, onSelect = viewModel::select, onAddPlace = onAddPlace)
-                        HomeView.RING -> DayRingView(views, selected, state, onSelect = viewModel::select)
+                        HomeView.RING -> ClockView(views, selected, state, onSelect = viewModel::select, onAddPlace = onAddPlace)
                         HomeView.LIST -> AllPlacesView(views, state)
                         HomeView.DETAILS -> DetailsView(views, selected, state, onSelect = viewModel::select, onAddPlace = onAddPlace)
                         HomeView.AGENDA -> AgendaView(views, selected, state, onSelect = viewModel::select, onAddPlace = onAddPlace)

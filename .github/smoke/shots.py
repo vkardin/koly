@@ -41,6 +41,17 @@ for view, theme in (("CARD", "DARK"), ("CARD", "LIGHT"), ("RING", "DARK"), ("RIN
     time.sleep(12)
     shot(f"other-{view}-{theme}".lower())
     places.reverse()
+adb("shell", "appwidget", "grantbind", "--package", APP, "--user", "0")
+for main, theme in (("a", "DARK"), ("b", "DARK")):
+    for page in (0, 1):
+        if main == "b": places.reverse()
+        seed("CARD", theme, main)
+        adb("shell", "am", "start", "-W", "-n", APP + "/.MainActivity")
+        time.sleep(8)
+        adb("shell", "am", "start", "-W", "-n", APP + "/.WidgetGallery", "--ei", "page", str(page))
+        time.sleep(10)
+        shot(f"widgets-{main}-{page}")
+        if main == "b": places.reverse()
 log = subprocess.run(["adb", "logcat", "-d", "-b", "crash"], capture_output=True, text=True).stdout
 open(out + "/crash.txt", "w").write(log)
 sys.exit(1 if APP in log else 0)

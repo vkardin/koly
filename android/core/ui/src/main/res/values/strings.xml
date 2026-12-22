@@ -222,7 +222,7 @@
     <string name="widget_cards_small">Картка · мала</string>
     <string name="widget_cards_medium">Картка зі смугою доби</string>
     <string name="widget_cards_large">Кілька місць</string>
-    <string name="widget_ring">Кільце доби</string>
+    <string name="widget_ring">Годинник</string>
     <string name="widget_pill">Таблетка</string>
     <string name="widget_route">Маршрут</string>
     <string name="widget_route_description">Наступні точки маршруту: коли будете там і чи буде світло</string>

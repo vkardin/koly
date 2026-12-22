@@ -3,6 +3,7 @@ package io.github.vkardin.koly.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.res.Configuration
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -114,6 +116,24 @@ private data class CardStyle(
             palette = WidgetPalette.CARDS.copy(off = 0xFF3A4463.toInt(), maybeBase = 0xFF3A4463.toInt(), maybeStripe = 0xFFD9A33A.toInt(), track = 0xFFE3E6EF.toInt(), marker = 0xFF141A2B.toInt()),
         )
 
+        /** The widget is a lamp like the card in the app: amber while there is power, in either theme. */
+        val LIT = CardStyle(
+            background = R.drawable.widget_bg_lit,
+            badge = R.drawable.widget_badge_lit,
+            row = R.drawable.widget_row_lit,
+            text = Color(0xFF1D1400),
+            secondary = Color(0xFF553D00),
+            on = Color(0xFF1D1400),
+            off = Color(0xFF1D1400),
+            maybe = Color(0xFF553D00),
+            total = Color(0xFF1D1400),
+            warn = Color(0xFF7A2E00),
+            palette = WidgetPalette.CARDS.copy(on = 0xFFFFF8E8.toInt(), maybeStripe = 0xFFD9A33A.toInt(), track = 0xFFE0A22E.toInt(), marker = 0xFF1D1400.toInt()),
+        )
+
+        fun forPlace(context: Context, theme: WidgetTheme, v: PlaceView) =
+            if (v.hasData && v.status.state == PowerState.ON) LIT else of(context, theme)
+
         fun of(context: Context, theme: WidgetTheme) = when (theme) {
             WidgetTheme.DARK -> DARK
             WidgetTheme.LIGHT -> LIGHT
@@ -168,7 +188,7 @@ private fun countdownCaption(context: Context, v: PlaceView): String? {
             else -> UiR.string.cd_until_on
         },
     )
-    return what + " · " + context.getString(UiR.string.at_time, KolyText.moment(context, at))
+    return what + ", " + context.getString(UiR.string.at_time, KolyText.moment(context, at))
 }
 
 /** "Вимкнуть о 18:00", or null when nothing changes before the end of the published days. */
@@ -273,6 +293,17 @@ private fun Dot(state: PowerState, size: Dp = 10.dp) {
         ImageProvider(R.drawable.widget_dot),
         contentDescription = null,
         colorFilter = ColorFilter.tint(ColorProvider(dotColor(state))),
+        modifier = GlanceModifier.size(size),
+    )
+}
+
+/** The mark in place of a status dot: its filament is lit, cold or warming up. */
+@Composable
+private fun Mark(model: WidgetModel, v: PlaceView, size: Dp, lit: Boolean = false) {
+    val px = (size.value * LocalContext.current.resources.displayMetrics.density).toInt()
+    Image(
+        ImageProvider(WidgetBitmaps.mark(v.status.state, v.status.filamentShare(model.now.minutes), px, lit)),
+        contentDescription = null,
         modifier = GlanceModifier.size(size),
     )
 }
@@ -388,8 +419,8 @@ abstract class KolyWidget : GlanceAppWidget() {
 private fun PlaceCard(model: WidgetModel) {
     val ctx = LocalContext.current
     val size = LocalSize.current
-    val s = CardStyle.of(ctx, model.theme)
-    val v = model.chosen ?: return NoPlace(s)
+    val v = model.chosen ?: return NoPlace(CardStyle.of(ctx, model.theme))
+    val s = CardStyle.forPlace(ctx, model.theme, v)
     val w = size.width.value
     val h = size.height.value
     val sc = scaleFor(w, h, 180f, 180f)
@@ -413,8 +444,8 @@ private fun PlaceCard(model: WidgetModel) {
             Column(GlanceModifier.defaultWeight()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (v.hasData) {
-                        Dot(v.status.state, sc.dp(10f))
-                        Spacer(GlanceModifier.width(sc.dp(6f)))
+                        Mark(model, v, sc.dp(24f), lit = s === CardStyle.LIT)
+                        Spacer(GlanceModifier.width(sc.dp(7f)))
                     }
                     Text(stateText(ctx, v), style = style(if (v.hasData) s.state(v.status.state) else s.text, sc.sp(14f), true), maxLines = 1)
                 }
@@ -545,6 +576,7 @@ private fun minimalColors(model: WidgetModel): MinimalColors {
     return MinimalColors(ColorProvider(bg), ColorProvider(s.text), ColorProvider(s.secondary), ColorProvider(s.warn), s.palette)
 }
 
+/** An ordinary clock, live, with the next twelve hours around it; beside or under it the status in words when there is room. */
 class RingWidget : KolyWidget() {
     @Composable
     override fun Content(model: WidgetModel) {
@@ -555,71 +587,58 @@ class RingWidget : KolyWidget() {
             val w = size.width.value
             val h = size.height.value
             val wide = w >= h * 1.6f && w >= 220
+            val tall = h >= w + 44
             val side = if (wide) h else minOf(w, h)
-            // Ring bitmaps are capped in size: every size bucket carries its own copy.
-            val ringPx = (side * ctx.resources.displayMetrics.density).toInt().coerceAtMost(420)
-            val mc = minimalColors(model)
-            val onSurface = mc.text
-            val variant = mc.secondary
-            val ring = @Composable {
-                Box(
-                    GlanceModifier.size(side.dp).background(mc.background).cornerRadius((side / 2).dp),
-                    contentAlignment = Alignment.Center,
-                ) {
+            val lit = v.hasData && v.status.state == PowerState.ON
+            val palette = if (lit) ClockPalette.LIT else if (CardStyle.of(ctx, model.theme) === CardStyle.LIGHT) ClockPalette.LIGHT else ClockPalette.DARK
+            val s = CardStyle.forPlace(ctx, model.theme, v)
+            val warn = staleNote(ctx, model, v) != null
+            val clock = @Composable {
+                Box(GlanceModifier.size(side.dp), contentAlignment = Alignment.Center) {
                     if (v.hasData) {
+                        val px = (side * ctx.resources.displayMetrics.density).toInt().coerceAtMost(520)
                         Image(
-                            ImageProvider(
-                                WidgetBitmaps.ring(v.status.today, model.now.minutes, ringPx, mc.palette, ringPx / side, stroke = side / 13f),
-                            ),
-                            contentDescription = KolyText.describeSegments(ctx, v.status.today),
+                            ImageProvider(WidgetBitmaps.clock(ctx, v.status, model.now.minutes, px, large = side >= 230, palette)),
+                            contentDescription = stateText(ctx, v) + ". " + KolyText.describeSegments(ctx, v.status.today),
                             modifier = GlanceModifier.size(side.dp),
                         )
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (!wide) Text(v.place.label, style = style(variant, 11.sp), maxLines = 1)
-                        if (v.hasData && minutesLeft(v) != null) {
-                            CountdownRow(v, onSurface, if (side >= 140) 30.sp else 20.sp)
-                        } else {
-                            Text(stateText(ctx, v), style = style(onSurface, 12.sp), maxLines = 2)
+                        val hands = if (palette === ClockPalette.DARK) R.layout.widget_hands_light else R.layout.widget_hands_dark
+                        AndroidRemoteViews(RemoteViews(ctx.packageName, hands), GlanceModifier.size((if (side >= 230) side * 0.74f else side).dp))
+                        if (warn && !wide && !tall) {
+                            Box(GlanceModifier.size(side.dp).padding(bottom = (side * 0.27f).dp), contentAlignment = Alignment.BottomCenter) {
+                                Text(ctx.getString(if (model.offline) UiR.string.offline else UiR.string.data_stale), style = style(s.warn, 10.sp, true), maxLines = 1)
+                            }
                         }
-                        if (!wide) {
-                            val stale = staleNote(ctx, model, v) != null
-                            val line = if (stale) ctx.getString(if (model.offline) UiR.string.offline else UiR.string.data_stale) else untilText(ctx, v)
-                            line?.let { Text(it, style = if (stale) style(mc.warn, 11.sp, true) else style(variant, 11.sp), maxLines = 1) }
+                    } else {
+                        Box(
+                            GlanceModifier.size(side.dp).background(ColorProvider(Color(palette.ground))).cornerRadius((side / 2).dp).padding(14.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(stateText(ctx, v), style = style(s.text, 13.sp, true), maxLines = 3)
                         }
                     }
                 }
             }
-            if (!wide) {
-                Box(GlanceModifier.fillMaxSize().openOnClick(ctx), contentAlignment = Alignment.Center) { ring() }
+            if (!wide && !tall) {
+                Box(GlanceModifier.fillMaxSize().openOnClick(ctx), contentAlignment = Alignment.Center) { clock() }
+                return@GlanceTheme
+            }
+            val words = @Composable {
+                Text(v.place.label + ", " + ctx.getString(UiR.string.group_value, v.place.group), style = style(s.secondary, 12.sp), maxLines = 1)
+                Text(stateText(ctx, v), style = style(s.text, 16.sp, true), maxLines = 1)
+                countdownCaption(ctx, v)?.let { Text(it, style = style(s.secondary, 12.sp), maxLines = 2) }
+                if (wide) CountdownRow(v, ColorProvider(s.text), 26.sp)
+                staleNote(ctx, model, v)?.let { Text(it, style = style(s.warn, 11.sp, true), maxLines = 1) }
+            }
+            if (wide) {
+                Row(GlanceModifier.fillMaxSize().background(ImageProvider(s.background)).openOnClick(ctx), verticalAlignment = Alignment.CenterVertically) {
+                    clock()
+                    Column(GlanceModifier.defaultWeight().padding(start = 10.dp, end = 12.dp)) { words() }
+                }
             } else {
-                Row(
-                    GlanceModifier.fillMaxSize().background(mc.background).cornerRadius((h / 2).dp).openOnClick(ctx),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ring()
-                    Column(GlanceModifier.defaultWeight().padding(end = 16.dp)) {
-                        Text(v.place.label + " · " + ctx.getString(UiR.string.group_value, v.place.group), style = style(variant, 12.sp), maxLines = 1)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (v.hasData) {
-                                Dot(v.status.state)
-                                Spacer(GlanceModifier.width(6.dp))
-                            }
-                            Text(stateText(ctx, v), style = style(onSurface, 15.sp, true), maxLines = 1)
-                        }
-                        countdownCaption(ctx, v)?.let { Text(it, style = style(onSurface, 12.sp), maxLines = 1) }
-                        staleNote(ctx, model, v)?.let { Text(it, style = style(mc.warn, 11.sp, true), maxLines = 1) }
-                        if (v.hasData && h >= 130) {
-                            val outages = v.status.today.filter { it.state != PowerState.ON && it.end > model.now.minutes }
-                            for (o in outages.take(if (h >= 180) 3 else 1)) {
-                                Text(
-                                    formatHm(o.start) + "–" + formatHm(o.end, allowMidnightEnd = true) + " · " + duration(ctx, o.length),
-                                    style = style(variant, 12.sp),
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
+                Column(GlanceModifier.fillMaxSize().background(ImageProvider(s.background)).openOnClick(ctx), horizontalAlignment = Alignment.CenterHorizontally) {
+                    clock()
+                    if (h - side >= 70) words() else Text(stateText(ctx, v), style = style(s.text, 15.sp, true), maxLines = 1)
                 }
             }
         }
@@ -653,7 +672,7 @@ class PillWidget : KolyWidget() {
             ) {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (v.hasData) {
-                        Dot(v.status.state, sc.dp(10f))
+                        Mark(model, v, sc.dp(22f))
                         Spacer(GlanceModifier.width(sc.dp(8f)))
                     }
                     Text(v.place.label + " · " + stateText(ctx, v), style = style(onSurface, sc.sp(14f), true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
@@ -689,13 +708,13 @@ class TextWidget : KolyWidget() {
             Column(GlanceModifier.fillMaxSize().padding(4.dp).openOnClick(ctx), verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (v.hasData) {
-                        Dot(v.status.state, sc.dp(12f))
+                        Mark(model, v, sc.dp(26f))
                         Spacer(GlanceModifier.width(sc.dp(8f)))
                     }
                     Text(stateText(ctx, v) + (minutesLeft(v)?.takeIf { v.hasData }?.let { " · " + duration(ctx, it) } ?: ""), style = style(white, sc.sp(20f), true), maxLines = 1)
                 }
                 Text(
-                    listOfNotNull(v.place.label + " · " + ctx.getString(UiR.string.group_value, v.place.group), untilText(ctx, v)).joinToString(" · "),
+                    listOfNotNull(v.place.label + ", " + ctx.getString(UiR.string.group_value, v.place.group), untilText(ctx, v)).joinToString(" · "),
                     style = style(soft, sc.sp(12f)),
                     maxLines = 1,
                 )
@@ -740,7 +759,7 @@ class NextWidget : KolyWidget() {
                 }
                 Column(GlanceModifier.defaultWeight()) {
                     Text(
-                        v.place.label + " · " + ctx.getString(UiR.string.group_value, v.place.group),
+                        v.place.label + ", " + ctx.getString(UiR.string.group_value, v.place.group),
                         style = style(mc.secondary, sc.sp(11f)),
                         maxLines = 1,
                     )
@@ -768,8 +787,8 @@ class TwoDaysWidget : KolyWidget() {
     override fun Content(model: WidgetModel) {
         val ctx = LocalContext.current
         val size = LocalSize.current
-        val s = CardStyle.of(ctx, model.theme)
-        val v = model.chosen ?: return NoPlace(s)
+        val v = model.chosen ?: return NoPlace(CardStyle.of(ctx, model.theme))
+        val s = CardStyle.forPlace(ctx, model.theme, v)
         val w = size.width.value
         val h = size.height.value
         val sc = scaleFor(w, h, 250f, 150f, min = 0.72f, max = 1.4f)
@@ -786,8 +805,8 @@ class TwoDaysWidget : KolyWidget() {
                 Column(GlanceModifier.defaultWeight()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (v.hasData) {
-                            Dot(v.status.state, sc.dp(10f))
-                            Spacer(GlanceModifier.width(sc.dp(6f)))
+                            Mark(model, v, sc.dp(24f), lit = s === CardStyle.LIT)
+                            Spacer(GlanceModifier.width(sc.dp(7f)))
                         }
                         Text(stateText(ctx, v), style = style(if (v.hasData) s.state(v.status.state) else s.text, sc.sp(14f), true), maxLines = 1)
                     }

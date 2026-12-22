@@ -201,7 +201,7 @@
     <string name="widget_cards_small">Card · small</string>
     <string name="widget_cards_medium">Card with day bar</string>
     <string name="widget_cards_large">Several places</string>
-    <string name="widget_ring">Day ring</string>
+    <string name="widget_ring">Clock</string>
     <string name="widget_pill">Pill</string>
     <string name="widget_route">Route</string>
     <string name="widget_route_description">Next stops of your route: when you get there and whether there is power</string>

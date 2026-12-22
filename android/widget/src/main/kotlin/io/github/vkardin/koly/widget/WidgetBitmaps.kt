@@ -3,15 +3,22 @@ package io.github.vkardin.koly.widget
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.os.Build
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import io.github.vkardin.koly.core.model.DAY_MINUTES
+import io.github.vkardin.koly.core.model.DIAL_MINUTES
+import io.github.vkardin.koly.core.model.PlaceStatus
 import io.github.vkardin.koly.core.model.PowerState
 import io.github.vkardin.koly.core.model.Segment
 import io.github.vkardin.koly.core.model.changeLabels
+import io.github.vkardin.koly.core.model.dialParts
+import io.github.vkardin.koly.core.model.formatHm
+import io.github.vkardin.koly.core.ui.R as UiR
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -139,40 +146,98 @@ object WidgetBitmaps {
         return bmp
     }
 
-    /** 24-hour ring, midnight at the top, with a "now" dot. */
-    fun ring(segments: List<Segment>, nowMinutes: Double?, size: Int, p: WidgetPalette, density: Float, stroke: Float = 10f): Bitmap {
+    /**
+     * The clock without its hands: an ordinary face and the next twelve hours around it.
+     * A small widget has room only for the ring and four numbers, a large one also names the times.
+     */
+    fun clock(context: Context, status: PlaceStatus, nowMinutes: Double, size: Int, large: Boolean, p: ClockPalette): Bitmap {
         val s = size.coerceAtLeast(1)
+        val u = s / 360f
         val bmp = createBitmap(s, s)
         val canvas = Canvas(bmp)
-        val sw = stroke * density
-        val inset = sw / 2 + 4 * density
-        val oval = RectF(inset, inset, s - inset, s - inset)
-        val strokePaint = { color: Int -> paint(color).apply { style = Paint.Style.STROKE; strokeWidth = sw } }
-        canvas.drawArc(oval, 0f, 360f, false, strokePaint(p.track))
-        for (seg in segments) {
-            val start = seg.start * 360f / DAY_MINUTES - 90f
-            val sweep = seg.length * 360f / DAY_MINUTES
-            when (seg.state) {
-                PowerState.ON -> canvas.drawArc(oval, start, sweep, false, strokePaint(p.on))
-                PowerState.OFF -> canvas.drawArc(oval, start, sweep, false, strokePaint(p.off))
-                PowerState.MAYBE -> {
-                    canvas.drawArc(oval, start, sweep, false, strokePaint(p.maybeBase))
-                    var a = start
-                    while (a < start + sweep) {
-                        canvas.drawArc(oval, a, min(2.5f, start + sweep - a), false, strokePaint(p.maybeStripe))
-                        a += 5f
-                    }
-                }
-            }
+        val c = s / 2f
+        val ring = (if (large) 116f else 150f) * u
+        val pen = (if (large) 30f else 40f) * u
+        fun deg(m: Double) = (m / DIAL_MINUTES * 360.0).toFloat()
+        fun at(d: Float, r: Float): Pair<Float, Float> {
+            val a = Math.toRadians(d - 90.0)
+            return c + r * cos(a).toFloat() to c + r * sin(a).toFloat()
         }
-        if (nowMinutes != null) {
-            val ang = Math.toRadians(nowMinutes * 360.0 / DAY_MINUTES - 90.0)
-            val r = oval.width() / 2
-            val cx = s / 2f + r * cos(ang).toFloat()
-            val cy = s / 2f + r * sin(ang).toFloat()
-            canvas.drawCircle(cx, cy, sw / 2 + 1.5f * density, paint(p.track))
-            canvas.drawCircle(cx, cy, sw / 2 - 1f * density, paint(p.marker))
+        fun line(d: Float, r0: Float, r1: Float, width: Float, color: Int) {
+            val (x0, y0) = at(d, r0)
+            val (x1, y1) = at(d, r1)
+            canvas.drawLine(x0, y0, x1, y1, paint(color).apply { strokeWidth = width })
+        }
+        fun text(value: String, x: Float, y: Float, sizeUnits: Float, color: Int, align: Paint.Align = Paint.Align.CENTER) {
+            val t = paint(color).apply {
+                textSize = sizeUnits * u
+                textAlign = align
+                typeface = ResourcesCompat.getFont(context, UiR.font.geologica_semibold)
+            }
+            canvas.drawText(value, x, y - (t.ascent() + t.descent()) / 2, t)
+        }
+        fun stroke(color: Int) = paint(color).apply { style = Paint.Style.STROKE; strokeWidth = pen }
+
+        canvas.drawCircle(c, c, c, paint(p.ground))
+        canvas.drawCircle(c, c, ring - pen / 2 - 1.5f * u, paint(p.face))
+        canvas.drawCircle(c, c, ring, stroke(p.track))
+        val oval = RectF(c - ring, c - ring, c + ring, c + ring)
+        val parts = status.dialParts(nowMinutes)
+        for (part in parts) {
+            val color = when (part.state) {
+                PowerState.ON -> p.on
+                PowerState.OFF -> p.off
+                PowerState.MAYBE -> p.maybe
+            }
+            val brush = stroke(color)
+            if (part.state == PowerState.MAYBE) brush.pathEffect = DashPathEffect(floatArrayOf(5 * u, 5 * u), 0f)
+            canvas.drawArc(oval, deg(part.from) - 90f, deg(part.to - part.from), false, brush)
+        }
+        var last = Double.NEGATIVE_INFINITY
+        for (part in parts) {
+            if (part.current) continue
+            val d = deg(part.from) % 360f
+            line(d, ring - pen / 2, ring + pen / 2, 3.5f * u, p.ground)
+            if (!large || part.from - last < 45) continue
+            last = part.from
+            val (x, y) = at(d, ring + pen / 2 + 5 * u)
+            val side = sin(Math.toRadians(d.toDouble()))
+            text(formatHm(part.from.toInt()), x, y, 18f, p.ink, if (side > 0.3) Paint.Align.LEFT else if (side < -0.3) Paint.Align.RIGHT else Paint.Align.CENTER)
+        }
+        line(deg(nowMinutes), ring - pen / 2 - 3 * u, ring + pen / 2 + 3 * u, 5f * u, p.ink)
+        val edge = ring - pen / 2 - 5 * u
+        for (i in 0 until 12) line(i * 30f, edge - (if (i % 3 == 0) 11 else 7) * u, edge, (if (large) 2.4f else 3.4f) * u, p.ink)
+        for (i in 1..12) {
+            if (!large && i % 3 != 0) continue
+            val (x, y) = at(i * 30f, edge - (if (large) 24 else 29) * u)
+            text(i.toString(), x, y, if (large) 18f else 32f, p.ink)
         }
         return bmp
+    }
+
+    /** The mark as a small lamp: Є whose filament shows whether there is power (see PlaceStatus.filamentShare). */
+    fun mark(state: PowerState, share: Float, size: Int, lit: Boolean): Bitmap {
+        val s = size.coerceAtLeast(1)
+        val u = s / 64f
+        val bmp = createBitmap(s, s)
+        val canvas = Canvas(bmp)
+        fun stroke(color: Int) = paint(color).apply { style = Paint.Style.STROKE; strokeWidth = 8.5f * u; strokeCap = Paint.Cap.ROUND }
+        val mark = 0xFF5B6B96.toInt()
+        canvas.drawArc(RectF(8 * u, 8 * u, 56 * u, 56 * u), -53f, -254f, false, stroke(if (lit) 0xFF1D1400.toInt() else mark))
+        val on = state == PowerState.ON
+        if (!on) canvas.drawLine(18 * u, 32 * u, 42 * u, 32 * u, stroke(mark).apply { alpha = 128 })
+        val bar = stroke(if (lit) 0xFFFFFFFF.toInt() else if (on) 0xFFFFC24A.toInt() else 0xFFE8872B.toInt())
+        if (!on) bar.alpha = (255 * (0.2f + 0.8f * share)).toInt().coerceIn(0, 255)
+        canvas.drawLine(18 * u, 32 * u, 42 * u, 32 * u, bar)
+        return bmp
+    }
+}
+
+/** Colours of the clock widget: amber while there is power, the night card while there is none. */
+data class ClockPalette(val ground: Int, val face: Int, val ink: Int, val on: Int, val off: Int, val maybe: Int, val track: Int) {
+    companion object {
+        val LIT = ClockPalette(0xFFFFC65A.toInt(), 0xFFFFE1A0.toInt(), 0xFF1D1400.toInt(), 0xFFFFF8E8.toInt(), 0xFF2A3350.toInt(), 0xFF7A5A14.toInt(), 0xFFE0A22E.toInt())
+        val DARK = ClockPalette(0xFF171E30.toInt(), 0xFF222C47.toInt(), 0xFFF4F6FB.toInt(), 0xFFFFC24A.toInt(), 0xFF3A4670.toInt(), 0xFF8A6A2B.toInt(), 0xFF222A40.toInt())
+        val LIGHT = ClockPalette(0xFFFFFFFF.toInt(), 0xFFF4F5F9.toInt(), 0xFF1D1400.toInt(), 0xFFFFC24A.toInt(), 0xFF3A4463.toInt(), 0xFFD9A33A.toInt(), 0xFFE3E6EF.toInt())
     }
 }

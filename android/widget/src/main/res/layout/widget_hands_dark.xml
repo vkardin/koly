@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The system moves the hands itself, so the time is right even while the widget is not redrawn. -->
+<AnalogClock xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:dial="@drawable/clock_dial"
+    android:hand_hour="@drawable/clock_hour_dark"
+    android:hand_minute="@drawable/clock_minute_dark"
+    android:timeZone="Europe/Kiev"
+    tools:ignore="Deprecated,UnusedAttribute" />

@@ -11,18 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -174,40 +166,17 @@ private fun TodayAndTomorrow(view: PlaceView, state: HomeState) {
 }
 
 /** View B "Годинник": an ordinary clock with the next twelve hours around it. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DayRingView(
+internal fun ClockView(
     views: List<PlaceView>,
     selected: PlaceView,
     state: HomeState,
     onSelect: (String) -> Unit,
+    onAddPlace: () -> Unit,
 ) {
     val c = LocalKolyColors.current
     val ctx = LocalContext.current
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            value = selected.place.label,
-            onValueChange = {},
-            readOnly = true,
-            singleLine = true,
-            label = { Text(stringResource(R.string.choose_place)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            for (v in views) {
-                DropdownMenuItem(
-                    text = { Text(v.place.label) },
-                    onClick = {
-                        onSelect(v.place.id)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
-    Spacer(Modifier.height(16.dp))
+    PlaceChips(views, selected, onSelect, onAddPlace)
     if (!selected.hasData) {
         KolyCard {
             Text(

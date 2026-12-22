@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Debug builds only: hosts the app's own widgets on one page, for looking at them without a launcher. -->
+    <uses-permission android:name="android.permission.BIND_APPWIDGET" xmlns:tools="http://schemas.android.com/tools" tools:ignore="ProtectedPermissions" />
+    <application>
+        <activity android:name="io.github.vkardin.koly.WidgetGallery" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" />
+    </application>
+</manifest>
