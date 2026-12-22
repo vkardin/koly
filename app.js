@@ -148,7 +148,7 @@
     const when = {now: T.d_now, next: T.d_next, past: T.d_past, later: ''};
     const span = (i) => hm(i.from) + '–' + (i.to === 1440 ? '24:00' : hm(i.to));
     [[T.w_today, a, now.minute], [T.w_tomorrow, b, null]].forEach(([label, list, at]) => {
-      const sec = el('section', 'det-day');
+      const sec = el('div', 'det-day');
       sec.append(el('h3', '', label));
       if (!list) { sec.append(el('p', 'det-none', T.w_day_none)); det.append(sec); return; }
       const m = dayModel(list, at);
@@ -168,7 +168,7 @@
       }
       det.append(sec);
     });
-    const src = el('section', 'det-day');
+    const src = el('div', 'det-day');
     src.append(el('h3', '', T.d_sources));
     let host = '';
     try { host = new URL(region.sourceUrl).hostname.replace(/^www\./, ''); } catch {}
