@@ -12,9 +12,9 @@ def varint(n):
 def value(v): return bytes([1 << 3, int(v)]) if isinstance(v, bool) else field(5, v.encode())
 def prefs(d): return b"".join(field(1, field(1, k.encode()) + field(2, value(v))) for k, v in d.items())
 places = [{"id": "a", "label": "Дім", "regionId": "dnipropetrovsk", "group": "4.1"}, {"id": "b", "label": "Робота", "regionId": "kyiv-city", "group": "2.1"}]
-def seed(view, theme):
+def seed(view, theme, main="a"):
     adb("shell", "am", "force-stop", APP)
-    open("s.pb", "wb").write(prefs({"onboarding_done": True, "guide_seen_1_9": True, "home_view": view, "theme": theme, "places": json.dumps(places, ensure_ascii=False), "main_place": "a"}))
+    open("s.pb", "wb").write(prefs({"onboarding_done": True, "guide_seen_1_9": True, "home_view": view, "theme": theme, "places": json.dumps(places, ensure_ascii=False), "main_place": main}))
     adb("push", "s.pb", "/data/local/tmp/s.pb")
     adb("shell", f"run-as {APP} mkdir -p files/datastore && run-as {APP} cp /data/local/tmp/s.pb files/datastore/settings.preferences_pb")
 def shot(name): open(f"{out}/{name}.png", "wb").write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
@@ -34,6 +34,13 @@ for view, theme in [("CARD", "DARK"), ("CARD", "LIGHT"), ("RING", "DARK"), ("LIS
         adb("shell", "input", "tap", str(w * 5 // 6), str(int(h * .93)))
         time.sleep(3)
         shot(f"settings-{theme}".lower())
+for theme in ("DARK", "LIGHT"):
+    places.reverse()
+    seed("CARD", theme, "b")
+    adb("shell", "am", "start", "-W", "-n", APP + "/.MainActivity")
+    time.sleep(12)
+    shot(f"other-{theme}".lower())
+    places.reverse()
 log = subprocess.run(["adb", "logcat", "-d", "-b", "crash"], capture_output=True, text=True).stdout
 open(out + "/crash.txt", "w").write(log)
 sys.exit(1 if APP in log else 0)

@@ -31,9 +31,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -244,12 +246,15 @@ fun LampCard(
         LocalKolyColors provides c,
         androidx.compose.material3.LocalContentColor provides c.text,
     ) {
-        Column(modifier.fullBleed(bleed).background(if (lit) Color(0xFFFFC24A) else c.night).padding(bottom = 20.dp)) {
+        Column(modifier.fullBleed(bleed).background(if (lit) LitCard else SolidColor(c.night)).padding(bottom = 20.dp)) {
             Filament(state, share, Modifier.fillMaxWidth().aspectRatio(360f / 168f))
             Column(Modifier.fillMaxWidth().padding(horizontal = bleed + 4.dp), content = content)
         }
     }
 }
+
+/** Lamp amber, lighter where the letter is. */
+private val LitCard = Brush.linearGradient(listOf(Color(0xFFFFD271), Color(0xFFFFB938)))
 
 /** [share] of the filament glows; see PlaceStatus.filamentShare. */
 @Composable

@@ -67,40 +67,40 @@ data class KolyColors(
     fun lit(): KolyColors = copy(
         card = Color(0xFFFFC24A),
         text = Color(0xFF1D1400),
-        textSecondary = Color(0xFF5A4100),
+        textSecondary = Color(0xFF553D00),
         on = Color(0xFFFFFBF0),
         onText = Color(0xFF1D1400),
         offText = Color(0xFF1D1400),
-        maybeText = Color(0xFF5A4100),
+        maybeText = Color(0xFF553D00),
     )
 }
 
 val DarkKolyColors = KolyColors(
     dark = true,
-    background = Color(0xFF121A33),
-    card = Color(0xFF121A33),
-    text = Color(0xFFFFF3D6),
-    textSecondary = Color(0xFFB9B9C4),
+    background = Color(0xFF0F1422),
+    card = Color(0xFF171E30),
+    text = Color(0xFFF4F6FB),
+    textSecondary = Color(0xFFAEB6CA),
     on = Color(0xFFFFC24A),
     onText = Color(0xFFFFC24A),
-    off = Color(0xFF33406D),
+    off = Color(0xFF2A3350),
     offText = Color(0xFFC9D0E4),
     onOff = Color(0xFFC9D0E4),
-    maybeStripe = Color(0xFFA27A2E),
-    maybeBase = Color(0xFF33406D),
+    maybeStripe = Color(0xFF8A6A2B),
+    maybeBase = Color(0xFF2A3350),
     maybeText = Color(0xFFE0B860),
-    track = Color(0xFF28335A),
-    marker = Color(0xFFFFF3D6),
+    track = Color(0xFF222A40),
+    marker = Color(0xFFF4F6FB),
     emergency = Color(0xFFFF8A65),
     mark = Color(0xFF5B6B96),
-    night = Color(0xFF0B1125),
+    night = Color(0xFF171E30),
 )
 
 val LightKolyColors = KolyColors(
     dark = false,
-    background = Color(0xFFFFFAF0),
-    card = Color(0xFFFFFAF0),
-    text = Color(0xFF121A33),
+    background = Color(0xFFF4F5F9),
+    card = Color(0xFFFFFFFF),
+    text = Color(0xFF141A2B),
     textSecondary = Color(0xFF545D75),
     on = Color(0xFFFFC24A),
     onText = Color(0xFF8A5A00),
@@ -110,11 +110,11 @@ val LightKolyColors = KolyColors(
     maybeStripe = Color(0xFFD9A33A),
     maybeBase = Color(0xFF3A4463),
     maybeText = Color(0xFF7A5200),
-    track = Color(0xFFE8DCC0),
-    marker = Color(0xFF121A33),
+    track = Color(0xFFE3E6EF),
+    marker = Color(0xFF141A2B),
     emergency = Color(0xFFB3261E),
     mark = Color(0xFF5B6B96),
-    night = Color(0xFFE9DFC8),
+    night = Color(0xFFFFFFFF),
 )
 
 val LocalKolyColors = staticCompositionLocalOf { DarkKolyColors }
@@ -168,7 +168,7 @@ val CountdownStyle = TextStyle(
 
 private fun brandScheme(c: KolyColors): ColorScheme {
     val scheme = if (c.dark) darkColorScheme() else lightColorScheme()
-    val raised = if (c.dark) Color(0xFF1B2546) else Color(0xFFF6ECD6)
+    val raised = c.card
     return scheme.copy(
         primary = if (c.dark) c.on else Color(0xFF8A5A00),
         onPrimary = if (c.dark) Color(0xFF241A00) else Color.White,
@@ -187,7 +187,7 @@ private fun brandScheme(c: KolyColors): ColorScheme {
         surfaceContainerLow = raised,
         surfaceContainer = c.background,
         surfaceContainerHigh = raised,
-        surfaceContainerHighest = if (c.dark) Color(0xFF202B50) else Color(0xFFF1E6CD),
+        surfaceContainerHighest = if (c.dark) Color(0xFF1F2740) else Color(0xFFECEEF5),
         outline = if (c.dark) Color(0xFF4A5470) else Color(0xFF8D95AA),
         outlineVariant = c.track,
     )
