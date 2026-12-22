@@ -1,0 +1,115 @@
+name: bot
+
+# The Telegram bot and its mini app: tests on every change, publishing from main.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &paths ["bot/**", "web/powermap.*", "desktop/src/core/**", "android/core/ui/src/main/res/**", ".github/workflows/bot.yml"]
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bot-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mini-app
+          path: bot/dist
+
+  page:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: mini-app
+          path: /tmp/mini-app
+      - name: Publish next to the schedules
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The schedules are pushed to the same branch every few minutes: on a race, start again from the newest.
+          for attempt in 1 2 3 4 5 6; do
+            git fetch -q --depth 1 origin gh-pages && git reset -q --hard FETCH_HEAD
+            # Files of the previous version stay for a while, for those who have it open.
+            mkdir -p tg/assets
+            find tg/assets -type f -printf '%f\n' | sort > /tmp/old
+            if [ -f tg/.previous ]; then while read -r f; do [ -n "$f" ] && [ ! -e "/tmp/mini-app/assets/$f" ] && rm -f "tg/assets/$f"; done < tg/.previous; fi
+            cp -r /tmp/mini-app/. tg/
+            comm -23 /tmp/old <(ls /tmp/mini-app/assets | sort) > tg/.previous
+            git add -A tg
+            if git diff --cached --quiet; then echo "Nothing new to publish."; exit 0; fi
+            git commit -q -m "tg: update the mini app"
+            git push -q origin HEAD:gh-pages && exit 0
+            sleep $(( attempt * 10 ))
+          done
+          exit 1
+
+  server:
+    needs: page
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: bot
+    env:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Are the secrets set
+        id: ready
+        working-directory: .
+        run: |
+          if [ -n "$BOT_TOKEN" ] && [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The bot's server is not deployed: add BOT_TOKEN, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to the repository secrets, then run this workflow again."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.yes
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.yes
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+      - name: Deploy
+        if: steps.ready.outputs.yes
+        run: |
+          npm ci && npm run gen
+          npx wrangler deploy
+          printf '%s' "$BOT_TOKEN" | npx wrangler secret put BOT_TOKEN
+      - name: Tell Telegram
+        if: steps.ready.outputs.yes
+        run: npm run setup

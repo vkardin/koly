@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "koly-bot",
+  "main": "src/server/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "vars": {
+    "APP_URL": "https://vkardin.github.io/koly/tg/",
+    "DATA_URL": "https://vkardin.github.io/koly/v1/"
+  },
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  // Only a safety net: the bot sets its own alarms.
+  "triggers": { "crons": ["*/15 * * * *"] }
+}

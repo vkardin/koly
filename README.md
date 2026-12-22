@@ -71,6 +71,7 @@ A source that fails never overwrites valid data: the last good schedule stays an
 |---|---|
 | [`data/`](data) | Python parsers that turn public schedules into normalized JSON, with fixtures and tests |
 | `desktop/` | Windows widget (Tauri 2, TypeScript) |
+| [`bot/`](bot) | Telegram bot and mini app (TypeScript, Cloudflare Workers) |
 | [`.github/workflows/`](.github/workflows) | `data.yml` publishes schedules every 10 minutes; `data-tests.yml` runs the parser tests |
 
 ## Contributing

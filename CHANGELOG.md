@@ -1,5 +1,12 @@
 # Changelog
 
+## telegram 1.0.0 — 2026-12-22
+
+- Коли Є as a Telegram mini app: the five home views, today and tomorrow, up to 10 places, the map down to every building, search by address, reports of wrong groups. Ukrainian, English, Russian; light and dark, or Telegram's own colours.
+- The bot writes before an outage and before power returns, when the schedule changes and when tomorrow's is published. Quiet hours at night, 5 to 60 minutes ahead, for the main place or all of them.
+- Settings follow the person between devices.
+- Commands: /now, /tomorrow, /stop.
+
 ## android 2.0.0 — 2026-12-21
 
 - Map: buildings of every region with a published schedule, 800 thousand of them instead of 410. New sources of groups: the DTEK sites (Kyiv, Kyiv region, Dnipropetrovsk with Kryvyi Rih, Odesa), Zakarpattia and Ivano-Frankivsk. They are read slowly, so the map keeps filling up for some weeks after the release.
