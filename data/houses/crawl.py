@@ -47,6 +47,8 @@ class Crawler:
     local: bool = False
     # Answers with a whole street at once (houses/bystreet.py); the value names the source there.
     source: str | None = None
+    # Why nothing is asked for now; groups collected earlier stay on the map.
+    paused: str | None = None
 
 
 # In order of trust: the first one that placed a building gives its group.
@@ -66,7 +68,9 @@ CRAWLERS: dict[str, Crawler] = {c.id: c for c in [
     Crawler("ternopil", "ternopil-oe", "ternopil", "ternopil"),
     Crawler("khmelnytskyi", "khmelnytskyi-oe", "khmelnytskyi", "khmelnytskyi"),
     Crawler("mykolaiv", "mykolaiv-oe", "mykolaiv", "mykolaiv"),
-    Crawler("zhytomyr", "zhytomyr-oe", "zhytomyr", "zhytomyr"),
+    # Since December 2026 the site gives our named client an empty list of settlements, and the full
+    # one only to browsers. We do not pose as one: this waits for the operator's permission.
+    Crawler("zhytomyr", "zhytomyr-oe", "zhytomyr", "zhytomyr", paused="the operator's site does not serve collectors"),
     Crawler("poltava", "poltava-oe", "poltava", "poltava", local=True),
 ]}
 
@@ -533,6 +537,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     crawler = CRAWLERS[args.crawler]
+    if crawler.paused:
+        print(json.dumps({"crawler": crawler.id, "todo": 0, "run": {}, "paused": crawler.paused}))
+        return 0
     if crawler.source:
         from . import bystreet
 

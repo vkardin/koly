@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Collects outage groups of buildings on a home server in Ukraine: Zhytomyr and Poltava, whose
-# operators do not answer GitHub's servers. Starts with the computer, so it works whenever there is
+# Collects outage groups of buildings on a home server in Ukraine: Poltava, whose
+# operator does not answer GitHub's servers. Starts with the computer, so it works whenever there is
 # power, continues where it stopped, and saves what it found to the `houses-cache` branch every half hour.
 #
 #   bash server-collect.sh install     set everything up (asks for sudo once)
@@ -13,7 +13,7 @@ set -uo pipefail
 HOME_DIR=${KOLY_HOME:-$HOME/koly-collector}
 REPO_HTTPS=${KOLY_REPO_HTTPS:-https://github.com/vkardin/koly.git}
 REPO_SSH=${KOLY_REPO_SSH:-git@github.com:vkardin/koly.git}
-CRAWLERS=${KOLY_CRAWLERS:-"poltava zhytomyr"}
+CRAWLERS=${KOLY_CRAWLERS:-"poltava"}
 SLICE=${KOLY_SLICE_HOURS:-0.5}
 UNIT=koly-collector
 KEY=$HOME_DIR/github-key

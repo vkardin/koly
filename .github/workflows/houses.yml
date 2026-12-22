@@ -65,7 +65,7 @@ jobs:
       matrix:
         # One job per directory, each one request at a time. The DTEK sites have a slower workflow of
         # their own (houses-dtek); what YASNO, their older source, gave stays in the cache as a fallback.
-        crawlers: ["lviv", "ternopil-streets", "zakarpattia", "prykarpattia", "khmelnytskyi", "mykolaiv", "zhytomyr"]
+        crawlers: ["lviv", "ternopil-streets", "zakarpattia", "prykarpattia", "khmelnytskyi", "mykolaiv"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4

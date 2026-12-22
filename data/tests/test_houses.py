@@ -199,3 +199,11 @@ def test_a_city_under_two_branches(monkeypatch, tmp_path):
 def test_a_broken_search_is_not_a_miss(monkeypatch, tmp_path):
     rows = [Address("poltava", "Житомир", "Київська вулиця", "", str(n)) for n in range(1, 40)]
     assert crawl_with(monkeypatch, tmp_path, BrokenSearch(), rows) == {}
+
+
+def test_a_paused_directory_is_not_asked(capsys, tmp_path):
+    from houses import local
+
+    assert local.main(["--cache", str(tmp_path), "--crawler", "zhytomyr"]) == 0
+    assert json.loads(capsys.readouterr().out)["todo"] == 0
+    assert not list(tmp_path.iterdir())
