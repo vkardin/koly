@@ -19,10 +19,17 @@ jobs:
               for m in re.finditer(r'<select[^>]*>(.*?)</select>',t,re.S|re.I):
                   o=re.findall(r'<option[^>]*>[^<]*',m[1]); print("SELECT",m[0][:120].replace("\n"," "),len(o),o[:9])
           t=get({})
-          if t:
-              show(t); x=re.sub(r"<script.*?</script>|<style.*?</style>","",t,flags=re.S); print(re.sub(r"\s+"," ",re.sub(r"<[^>]+>"," ",x))[:900])
-              ids=re.findall(r'<option value=["\']?(\d+)',t)
-              for r in ids[:3]:
-                  time.sleep(2); s=get({"rem_id":r}); print("REM",r); s and show(s)
+          k=t.find('name="rem_id"'); f=t.rfind("<form",0,k); print("FORM",re.sub(r"\s+"," ",t[f:f+2600]))
+          for m in re.finditer(r'(submit|onchange|unhooking[^"\' ]*\.php|fetch\(|\$\.(?:post|get|ajax))[^\n]{0,140}',t): print("JS",m[0][:200])
+          def opts(t,n):
+              m=re.search(r'<select name="'+n+r'"[^>]*>(.*?)</select>',t,re.S); return re.findall(r'<option value="(\d+)"[^>]*>([^<]*)',m[1]) if m else None
+          def post(d):
+              for i in range(5):
+                  try: r=c.post(U,data=d); return r.content.decode("cp1251","replace")
+                  except Exception as e: print("ERR",type(e).__name__); time.sleep(8)
+          for how in ("post","get"):
+              g=post if how=="post" else get
+              for r in opts(t,"rem_id")[1:4]:
+                  time.sleep(2); a=g({"rem_id":r[0]}); print("TRY",how,r,(opts(a,"naspunkt_id") or [])[:6])
           P
           pip install -q httpx; python z.py
