@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import androidx.core.content.FileProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.vkardin.koly.core.data.AppInfo
 import io.github.vkardin.koly.core.data.AppUpdater
@@ -43,6 +44,18 @@ private val STORES = setOf("com.android.vending", "com.google.android.feedback")
 private val json = Json { ignoreUnknownKeys = true }
 
 /**
+ * MIUI and HyperOS abort a session that asks to install without the user ("INSTALL_FAILED_ABORTED:
+ * Permission denied"), although Android itself allows an app to update itself so. There the
+ * installer's own window is always asked for, and nothing is installed in the background.
+ */
+internal fun refusesSilentInstall(manufacturer: String, brand: String): Boolean =
+    listOf(manufacturer, brand).any { it.lowercase() in setOf("xiaomi", "redmi", "poco") }
+
+/** The same refusal by its message, for firmware the names above do not give away. */
+internal fun isSilentRefusal(message: String?): Boolean =
+    message != null && "INSTALL_FAILED_ABORTED" in message && "Permission denied" in message
+
+/**
  * Updates an app installed from the project's GitHub releases.
  *
  * The APK is downloaded only from this project's releases, checked against the SHA-256 in the
@@ -63,13 +76,18 @@ class ReleaseUpdater @Inject constructor(
     private val _auto = MutableStateFlow(prefs.getBoolean("auto", true))
     override val auto: StateFlow<Boolean> = _auto.asStateFlow()
 
+    /** What this phone allows: silently, through the installer's window, or only by opening the file. */
+    private val silent: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            !refusesSilentInstall(Build.MANUFACTURER, Build.BRAND) && !prefs.getBoolean("silent_refused", false)
+
     override fun setAuto(enabled: Boolean) {
         prefs.edit().putBoolean("auto", enabled).apply()
         _auto.value = enabled
     }
 
     override fun installsItself(version: String): Boolean =
-        _auto.value && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && supported &&
+        _auto.value && silent && supported &&
             context.packageManager.canRequestPackageInstalls() &&
             installer() == context.packageName && prefs.getString("auto_failed", null) != version
 
@@ -226,7 +244,9 @@ class ReleaseUpdater @Inject constructor(
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(context.packageName)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                setRequireUserAction(
+                    if (silent) PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED else PackageInstaller.SessionParams.USER_ACTION_REQUIRED,
+                )
             }
         }
         val id = installer.createSession(params)
@@ -248,8 +268,32 @@ class ReleaseUpdater @Inject constructor(
 
     /** Called by [InstallReceiver] when the system installer reports back. */
     internal fun onInstallResult(sessionId: Int, success: Boolean, message: String?) {
+        val refused = !success && isSilentRefusal(message)
+        val wasSilent = silent
+        if (refused) prefs.edit().putBoolean("silent_refused", true).apply()
         if (!success && sessionId == prefs.getInt("auto_session", -1)) return autoFailed()
+        if (refused && retry(wasSilent)) return
         _state.value = if (success) UpdateState.UpToDate else UpdateState.Failed(message ?: "install failed")
+    }
+
+    /** The phone refused our session: ask once more with the installer's window, then hand the file to the system. */
+    private fun retry(wasSilent: Boolean): Boolean {
+        val release = latest ?: return false
+        val apk = File(File(context.cacheDir, "updates"), "koly-${release.version}.apk")
+        if (!apk.exists()) return false
+        return runCatching {
+            if (wasSilent) {
+                commit(apk, background = false)
+            } else {
+                val uri = FileProvider.getUriForFile(context, context.packageName + ".updates", apk)
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                )
+                // The system's window takes over from here; closing it leaves the offer in place.
+                _state.value = UpdateState.Available(release.version, release.size)
+            }
+        }.isSuccess
     }
 
     override fun postpone(version: String) {
