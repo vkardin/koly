@@ -151,3 +151,51 @@ def test_infer_from_unanimous_neighbours_only():
     # Neighbours split between groups: no guess.
     split = same[:2] + [(0.04, 0.0, A("КР", "Вул", ""), g82, None), (0.06, 0.0, A("КР", "Вул", ""), g82, None)]
     assert infer_from_neighbours({(0, 0): split + [(0.1, 0.0, A("КР", "Вул", ""), None, None)]}) == {}
+
+
+class TwoBranches(FakeLookup):
+    """A city listed under two branches of the operator, like Poltava."""
+
+    tree = {
+        "a1": {"Полтава": {"Зоряна": {"15": "1.1", "17": "1.1"}}},
+        "a2": {"Полтава": {"Зоряна": {"15": "1.1", "17": "2.2"}}},
+    }
+
+
+class BrokenSearch(FakeLookup):
+    tree = {"a1": {}, "a2": {}}
+
+
+def crawl_with(monkeypatch, tmp_path, lookup, rows, cache=None):
+    from types import SimpleNamespace
+
+    import ua_outages
+    import ua_outages.http
+
+    from houses import crawl as m
+
+    lookup.hosts = frozenset({"example.org"})
+    monkeypatch.setattr(ua_outages, "operator", lambda _: SimpleNamespace(lookup=lookup))
+    monkeypatch.setattr(m.asyncio, "sleep", lambda *_: _done())
+    crawler = m.Crawler("t", "t", "poltava", "poltava")
+    if cache:
+        m.save_cache(tmp_path / "t.json.gz", cache)
+    asyncio.run(m.crawl(crawler, rows, tmp_path, 60, 75))
+    return m.load_cache(tmp_path / "t.json.gz")
+
+
+async def _done():
+    return None
+
+
+def test_a_city_under_two_branches(monkeypatch, tmp_path):
+    rows = [Address("poltava", "Полтава", "Зоряна вулиця", "", n) for n in ("15", "17")]
+    old = {a.key: {"m": "ambiguous", "t": "2099-01-01", "v": 8} for a in rows}
+    c = crawl_with(monkeypatch, tmp_path, TwoBranches(), rows, old)
+    assert c[rows[0].key]["g"] == ["1.1"]  # both say the same
+    assert c[rows[1].key]["m"] == "ambiguous"  # they do not
+
+
+def test_a_broken_search_is_not_a_miss(monkeypatch, tmp_path):
+    rows = [Address("poltava", "Житомир", "Київська вулиця", "", str(n)) for n in range(1, 40)]
+    assert crawl_with(monkeypatch, tmp_path, BrokenSearch(), rows) == {}

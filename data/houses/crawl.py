@@ -75,7 +75,10 @@ MIN_GAP = 1.0  # seconds between requests to one directory, whatever the library
 # are nothing next to that, and its directories are by far the largest (Kyiv, Dnipropetrovsk).
 GAPS = {"dtek-kem": 0.35, "dtek-dnem": 0.35, "cek": 0.5}
 # Raised whenever matching improves: addresses missed by an older matcher are looked up again.
-MATCHER = 8
+MATCHER = 9
+# Misses of version 8 that were wrong: "ambiguous" for a town listed under two branches of the operator
+# (Poltava, Kremenchuk), "city" while the site's search was broken (Zhytomyr, December 2026).
+REDO = {8: {"ambiguous", "city"}}
 MISS_AGE_DAYS = 30
 # Cities looked up before the rest of their region: where the apps are tested first.
 FIRST = {"dtek-dnem": ["кривий ріг", "дніпро"], "yasno-dnem": ["кривий ріг", "дніпро"], "yasno-cek": ["кривий ріг", "дніпро"]}
@@ -273,6 +276,20 @@ class Miss(Exception):
     """The address is not (unambiguously) in the directory; the reason is the message."""
 
 
+class Several(Miss):
+    """The address stands under several branches of the operator: fine when all give one group."""
+
+    def __init__(self, paths: list[tuple[str, ...]]) -> None:
+        super().__init__("ambiguous")
+        self.paths = paths
+
+
+def _current(entry: dict) -> bool:
+    """Was this miss recorded by matching that is still as good as today's?"""
+    v = entry.get("v") or 0
+    return v >= MATCHER or (v in REDO and entry.get("m") not in REDO[v])
+
+
 @dataclass
 class Walker:
     lookup: object
@@ -345,10 +362,17 @@ class Walker:
                 if len(found) == 1:
                     return found[0]
                 if found:
-                    raise Miss("ambiguous")
+                    raise Several(found)
                 for reason in ("ambiguous", "house", "street"):
                     if reason in misses:
                         raise Miss(reason)
+                following = steps[i + 1] if i + 1 < len(steps) else None
+                if following is not None and following.browse:
+                    lists = [await self.options(path + (area.id,), "") for area in areas]
+                    if not any(lists):
+                        # Every branch without a single settlement: the site's search is broken, which
+                        # says nothing about this address.
+                        raise RuntimeError("the directory lists no settlements right now")
                 raise Miss("city")
             if role == "street":
                 try:
@@ -405,7 +429,7 @@ async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir
         # A found group holds for months; a miss is tried again sooner (the directory or the map
         # may have gained the address), and at once when matching has improved.
         if entry and (entry["t"] >= stale_before if entry.get("g")
-                      else entry["t"] >= miss_before and entry.get("v") == MATCHER):
+                      else entry["t"] >= miss_before and _current(entry)):
             continue
         todo.append(addr)
         sizes[addr.city] += 1
@@ -431,10 +455,18 @@ async def crawl(crawler: Crawler, buildings: Path | Iterable[Address], cache_dir
                 stats[reason] += 1
                 continue
             try:
-                path = await walker.find(addr)
-                walker.requests += 1
-                res = await lookup.resolve(http, list(path))
-                groups = list(res.groups)
+                try:
+                    paths = [await walker.find(addr)]
+                except Several as several:
+                    paths = several.paths
+                answers = []
+                for path in paths:
+                    walker.requests += 1
+                    if (g := list((await lookup.resolve(http, list(path))).groups)) and g not in answers:
+                        answers.append(g)
+                if len(answers) > 1:
+                    raise Miss("ambiguous")
+                groups = answers[0] if answers else []
                 cache[addr.key] = {"g": groups, "t": today.isoformat(), "v": MATCHER} if groups else {"m": "nogroup", "t": today.isoformat(), "v": MATCHER}
                 stats["found" if groups else "nogroup"] += 1
                 errors_in_row = 0

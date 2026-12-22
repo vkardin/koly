@@ -50,3 +50,22 @@ jobs:
       - name: Save what was found
         if: always()
         run: bash data/houses/save_cache.sh ${{ matrix.crawler }}
+
+  # GitHub often skips scheduled starts. A full run (it was not refused) starts the next one itself;
+  # after a refusal the site gets its rest until the schedule comes round.
+  again:
+    needs: crawl
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          if [ $(( $(date +%s) - $(date -d "$started" +%s) )) -gt 14400 ]; then
+            gh workflow run houses-dtek.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.ref_name }}"
+          else
+            echo "The run was short: waiting for the schedule."
+          fi
