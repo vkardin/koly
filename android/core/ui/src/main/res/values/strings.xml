@@ -362,4 +362,5 @@
     <string name="clock_on">Увімкнуть о %1$s</string>
     <string name="clock_maybe">Можливо вимкнуть о %1$s</string>
     <string name="clock_for">на %1$s</string>
+    <string name="clock_at_least">щонайменше до 24:00</string>
 </resources>

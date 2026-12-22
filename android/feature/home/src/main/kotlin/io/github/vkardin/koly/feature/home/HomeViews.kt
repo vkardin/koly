@@ -256,13 +256,14 @@ internal fun DayRingView(
                         style = MaterialTheme.typography.titleMedium,
                         color = c.text,
                     )
-                    part.length?.let {
-                        Text(
-                            stringResource(R.string.clock_for, KolyText.durationWords(ctx, java.time.Duration.ofMinutes(it.toLong()))),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = c.textSecondary,
-                        )
-                    }
+                    // Tomorrow is not published yet: nobody knows how long it lasts after midnight.
+                    val length = part.length
+                    Text(
+                        if (length != null) stringResource(R.string.clock_for, KolyText.durationWords(ctx, java.time.Duration.ofMinutes(length.toLong())))
+                        else stringResource(R.string.clock_at_least),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.textSecondary,
+                    )
                 }
             }
         }

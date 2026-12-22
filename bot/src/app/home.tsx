@@ -113,7 +113,7 @@ function RingView({ v, s }: { v: PlaceView; s: State }) {
       <div class="dial-line"><StatusLabel s={st.state} />{st.untilChange != null ? <p>{t(st.state === "on" ? "still_on" : st.state === "off" ? "still_off" : "still_maybe", duration(lang, st.untilChange))}</p> : <p>{t("no_changes_today")}</p>}</div>
     </section>
     {ahead.length > 0 && <div class="tiles">{ahead.map((x) =>
-      <Card><b>{t(x.state === "off" ? "clock_off" : x.state === "on" ? "clock_on" : "clock_maybe", endHm(x.from))}</b>{x.length != null && <p class="muted">{t("clock_for", duration(lang, x.length))}</p>}</Card>)}</div>}
+      <Card><b>{t(x.state === "off" ? "clock_off" : x.state === "on" ? "clock_on" : "clock_maybe", endHm(x.from))}</b><p class="muted">{x.length != null ? t("clock_for", duration(lang, x.length)) : t("clock_at_least")}</p></Card>)}</div>}
     <p class="line">{!st.hasTomorrow ? t("tomorrow_not_published") : st.offCountTomorrow === 0 ? t("tomorrow_no_outages") : plural(s.prefs.lang, "tomorrow_outages", st.offCountTomorrow)}</p>
   </>;
 }

@@ -340,4 +340,5 @@
     <string name="clock_on">On at %1$s</string>
     <string name="clock_maybe">May go off at %1$s</string>
     <string name="clock_for">for %1$s</string>
+    <string name="clock_at_least">until 24:00 at least</string>
 </resources>

@@ -221,7 +221,7 @@ function renderRingView(): string {
   const lines = next.map((p) => {
     const at = t("atTime", { time: momentText(p.from) });
     const what = p.state === "on" ? t("clockOn") : p.state === "off" ? t("clockOff") : t("clockMaybe");
-    return `<div>${esc(`${what} ${at}${p.length != null ? `, ${t("clockFor", { len: durationText(p.length) })}` : ""}`)}</div>`;
+    return `<div>${esc(`${what} ${at}, ${p.length != null ? t("clockFor", { len: durationText(p.length) }) : t("clockAtLeast")}`)}</div>`;
   });
   const head = issue ?? `${stateLabel(ps.state)}${ps.untilChange != null ? `, ${t("clockLeft", { len: durationText(ps.untilChange) })}` : ""}`;
   return `<div class="widget ring-view${lit(ps, issue)}" role="group" aria-label="${esc(spoken)}" title="${esc(spoken)}">

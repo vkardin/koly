@@ -344,4 +344,5 @@
     <string name="clock_on">Включат в %1$s</string>
     <string name="clock_maybe">Возможно, выключат в %1$s</string>
     <string name="clock_for">на %1$s</string>
+    <string name="clock_at_least">минимум до 24:00</string>
 </resources>
