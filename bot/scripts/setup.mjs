@@ -24,7 +24,7 @@ async function call(method, body, must = true) {
 
 const hook = {
   url: `${server}/webhook`, secret_token: createHmac("sha256", token).update("koly-webhook").digest("hex").slice(0, 48),
-  allowed_updates: ["message", "my_chat_member"], max_connections: 20,
+  allowed_updates: ["message", "my_chat_member", "callback_query"], max_connections: 20,
 };
 // A brand new address takes Telegram a few minutes to find.
 for (let attempt = 1; attempt <= 10; attempt++) {
@@ -35,6 +35,7 @@ await call("setChatMenuButton", { menu_button: { type: "web_app", text: "Кол�
 for (const [lang, t] of [["", extra.uk], ["uk", extra.uk], ["ru", extra.ru], ["en", extra.en]]) {
   const l = { language_code: lang };
   await call("setMyCommands", { commands: ["now", "tomorrow", "start", "stop"].map((c) => ({ command: c, description: t[`bot_cmd_${c}`] })), ...l });
+  await call("setMyCommands", { scope: { type: "all_group_chats" }, commands: ["now", "tomorrow", "setup", "stop"].map((c) => ({ command: c, description: t[`bot_cmd_${c}`] })), ...l });
   // Telegram limits how often these may change; an unchanged text later is not a reason to fail.
   await call("setMyDescription", { description: t.bot_description, ...l }, false);
   await call("setMyShortDescription", { short_description: t.bot_about, ...l }, false);

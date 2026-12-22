@@ -25,6 +25,7 @@ export function Settings({ openPlaces, openGuide }: { openPlaces: () => void; op
     <main class="page settings">
       <h1 class="big">{t("settings_title")}</h1>
       <Card><Row icon="info" text={t("guide_title")} act={openGuide} /><Row icon="pin" text={t("places_title")} note={t("places_count", s.prefs.places.length, MAX_PLACES)} act={openPlaces} />
+        {s.bot && <Row icon="home" text={t("g_add")} act={() => tg!.openTelegramLink(`https://t.me/${s.bot}?startgroup=add`)} />}
         {canPin && <Row icon="add" text={t("home_screen")} act={() => tg!.addToHomeScreen?.()} />}</Card>
 
       <h2 class="sec">{t("sec_notifications")}</h2>

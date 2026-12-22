@@ -1,5 +1,10 @@
 # Changelog
 
+## telegram 1.1.0 — 2026-12-22
+
+- The bot works in group chats: add it to your building's or family's chat, an admin picks the outage group with buttons, and it writes there before an outage and before power returns.
+- In a chat: /now, /tomorrow, /setup, /stop. Every kind of message can be turned off, and the warning time changed.
+
 ## telegram 1.0.0 — 2026-12-22
 
 - Коли Є as a Telegram mini app: the five home views, today and tomorrow, up to 10 places, the map down to every building, search by address, reports of wrong groups. Ukrainian, English, Russian; light and dark, or Telegram's own colours.

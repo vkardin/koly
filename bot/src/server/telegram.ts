@@ -43,7 +43,7 @@ export async function webhookSecret(token: string): Promise<string> {
 }
 export const secretMatches = same;
 
-export interface TgResult { ok: boolean; error_code?: number; parameters?: { retry_after?: number }; result?: { username?: string } }
+export interface TgResult { ok: boolean; error_code?: number; parameters?: { retry_after?: number; migrate_to_chat_id?: number }; result?: { username?: string; status?: string } }
 export async function call(env: Env, method: string, body: unknown): Promise<TgResult> {
   try {
     const r = await fetch(`${env.TELEGRAM_API ?? "https://api.telegram.org"}/bot${env.BOT_TOKEN}/${method}`, {

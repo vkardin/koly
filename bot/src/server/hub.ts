@@ -3,6 +3,7 @@ import { addDays, kyivNow } from "../../../desktop/src/core/schedule";
 import { cleanPrefs, LEADS, type Lang, type Prefs, type Region } from "../shared/types";
 import { tr } from "../shared/i18n";
 import type { Env } from "./env";
+import { groupLabel, openButton } from "./groups";
 import { noticeText, planEvents, quietHour, segmentsOf, type JobData, type JobType } from "./plan";
 import { call } from "./telegram";
 
@@ -11,6 +12,8 @@ const REFRESH_SEC = 5 * 60;
 const BATCH = 40;
 const PARALLEL = 5;
 const BATCH_PAUSE_MS = 1500;
+
+export interface GroupSettings { region: string; group: string; active: boolean; off: boolean; on: boolean; changed: boolean; tomorrow: boolean; quiet: boolean; lead: number }
 
 type Row = Record<string, SqlStorageValue>;
 /** The columns a kind of message depends on; never built from input. */
@@ -112,13 +115,58 @@ export class Hub extends DurableObject<Env> {
     );
   }
 
+  // ---- group chats: the same tables, a chat's negative number in place of a person's ----
+
+  group(chat: number): (GroupSettings & { lang: Lang }) | null {
+    const r = this.sql.exec("SELECT u.*, p.region, p.grp FROM users u JOIN places p ON p.user=u.id WHERE u.id=?", chat).toArray()[0];
+    return r ? { lang: String(r.lang) as Lang, region: String(r.region), group: String(r.grp), active: !!r.active, off: !!r.b_off, on: !!r.b_on, changed: !!r.b_changed, tomorrow: !!r.b_tomorrow, quiet: !!r.quiet, lead: Number(r.lead) } : null;
+  }
+
+  async setGroup(chat: number, lang: Lang, region: string, group: string) {
+    this.setActive(chat, true, lang);
+    this.sql.exec(
+      `INSERT INTO places(user,pid,label,region,grp,main,pos) VALUES(?,'chat',?,?,?,1,0)
+       ON CONFLICT(user,pid) DO UPDATE SET label=excluded.label,region=excluded.region,grp=excluded.grp`, chat, groupLabel(lang, group), region, group,
+    );
+    if (!this.sql.exec("SELECT 1 FROM regions WHERE id=?", region).toArray().length && this.meta("tried") < Date.now() / 1000 - 60) this.setMeta("refreshed", 0);
+    await this.wake();
+    return this.group(chat);
+  }
+
+  changeGroup(chat: number, what: "off" | "on" | "changed" | "tomorrow" | "quiet" | "lead") {
+    const s = this.group(chat);
+    if (!s) return null;
+    if (what === "lead") this.sql.exec("UPDATE users SET lead=? WHERE id=?", LEADS[(LEADS.indexOf(s.lead) + 1) % LEADS.length], chat);
+    else {
+      const column = { off: "b_off", on: "b_on", changed: "b_changed", tomorrow: "b_tomorrow", quiet: "quiet" }[what];
+      this.sql.exec(`UPDATE users SET ${column}=1-${column} WHERE id=?`, chat);
+    }
+    return this.group(chat);
+  }
+
+  /** A group that Telegram turned into a supergroup gets a new number. */
+  moveGroup(from: number, to: number) {
+    if (!this.group(from) || this.group(to)) return;
+    this.sql.exec("DELETE FROM users WHERE id=?", to);
+    this.sql.exec("UPDATE users SET id=? WHERE id=?", to, from);
+    this.sql.exec("UPDATE places SET user=? WHERE user=?", to, from);
+  }
+
+  ownGroups(user: number): Array<{ region: string; group: string }> {
+    return this.sql.exec("SELECT region, grp FROM places WHERE user=? ORDER BY pos", user).toArray().map((r) => ({ region: String(r.region), group: String(r.grp) }));
+  }
+  langOf(user: number): Lang | null {
+    const l = this.sql.exec("SELECT lang FROM users WHERE id=? AND (prefs IS NOT NULL OR id<0)", user).toArray()[0]?.lang;
+    return l ? (String(l) as Lang) : null;
+  }
+
   /** What a command needs to answer: the person's places and the schedules for them. */
   async overview(user: number): Promise<{ lang: Lang | null; places: Array<{ label: string; group: string; region: Region | null }> }> {
     await this.wake();
     const u = this.sql.exec("SELECT lang, prefs FROM users WHERE id=?", user).toArray()[0];
     const rows = this.sql.exec("SELECT p.label, p.grp, r.body FROM places p LEFT JOIN regions r ON r.id=p.region WHERE p.user=? ORDER BY p.pos", user).toArray();
     return {
-      lang: u?.prefs ? (String(u.lang) as Lang) : null,
+      lang: u && (u.prefs || user < 0) ? (String(u.lang) as Lang) : null,
       places: rows.map((r) => ({ label: String(r.label), group: String(r.grp), region: r.body ? (JSON.parse(String(r.body)) as Region) : null })),
     };
   }
@@ -273,6 +321,10 @@ export class Hub extends DurableObject<Env> {
       let cursor = Number(rows[rows.length - 1].rid);
       for (let i = rows.length - 1; i >= 0; i--) {
         const r = results[i];
+        if (r.parameters?.migrate_to_chat_id) {
+          this.moveGroup(Number(rows[i].id), r.parameters.migrate_to_chat_id);
+          await this.message(r.parameters.migrate_to_chat_id, String(rows[i].lang) as Lang, noticeText(String(rows[i].lang) as Lang, type, String(rows[i].label), data, now));
+        }
         if (r.error_code === 403) this.sql.exec("UPDATE users SET active=0 WHERE id=?", rows[i].id);
         if (r.error_code === 429) {
           // Telegram asks to slow down: this person and those after go in the next run.
@@ -289,10 +341,10 @@ export class Hub extends DurableObject<Env> {
     return (await this.message(chat, lang, `<b>${tr(lang, "app_name")}</b>\n${tr(lang, "n_test_body")}`)).ok;
   }
 
-  private message(chat: number, lang: Lang, html: string) {
+  private async message(chat: number, lang: Lang, html: string) {
     return call(this.env, "sendMessage", {
       chat_id: chat, text: html, parse_mode: "HTML", link_preview_options: { is_disabled: true },
-      reply_markup: { inline_keyboard: [[{ text: tr(lang, "bot_open"), web_app: { url: this.env.APP_URL } }]] },
+      reply_markup: { inline_keyboard: [chat < 0 ? openButton(lang, await this.botName()) : [{ text: tr(lang, "bot_open"), web_app: { url: this.env.APP_URL } }]] },
     });
   }
 }

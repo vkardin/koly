@@ -16,7 +16,7 @@ function initData(id: number, age = 0, token = TOKEN) {
 }
 const hook = hmac(TOKEN, "koly-webhook").toString("hex").slice(0, 48);
 
-let mf: Miniflare, sent: Array<{ chat_id: number; text: string }> = [], refuse: (chat: number) => object | null = () => null, reads = 0;
+let mf: Miniflare, sent: Array<{ chat_id: number; text: string; reply_markup?: { inline_keyboard: Array<Array<{ url?: string; web_app?: object }>> } }> = [], refuse: (chat: number) => object | null = () => null, reads = 0;
 // An outage that starts in ten minutes: inside the 15 minutes of warning, wherever in the day the test runs.
 const start = Math.ceil(kyivNow().minutes) + 10, today = kyivNow().date, tomorrow = addDays(today, 1);
 function days(from = start, withTomorrow = start + 60 >= 1440) {
@@ -34,8 +34,10 @@ before(() => {
     bindings: { BOT_TOKEN: TOKEN, APP_URL: "https://app.test/koly/tg/", DATA_URL: "https://data.test/v1/" },
     outboundService: async (req: Request) => {
       const u = new URL(req.url);
-      if (u.host === "data.test") { reads++; return u.pathname.endsWith("/kyiv.json") ? MfResponse.json(file) : new MfResponse("", { status: 404 }); }
+      if (u.host === "data.test") { reads++; if (u.pathname.endsWith("/index.json")) return MfResponse.json({ schemaVersion: 1, regions: [{ id: "kyiv", name: { uk: "Київська", en: "Kyiv", ru: "Киевская" }, groups: ["1.1", "2.1"], status: "ok" }] }); return u.pathname.endsWith("/kyiv.json") ? MfResponse.json(file) : new MfResponse("", { status: 404 }); }
       if (u.pathname.endsWith("/getMe")) return MfResponse.json({ ok: true, result: { username: "koly_test_bot" } });
+      if (u.pathname.endsWith("/getChatMember")) { const b = (await req.json()) as { user_id: number }; return MfResponse.json({ ok: true, result: { status: b.user_id === 1 ? "administrator" : "member" } }); }
+      if (u.pathname.endsWith("/answerCallbackQuery")) return MfResponse.json({ ok: true });
       const body = (await req.json()) as { chat_id: number; text: string };
       const no = refuse(body.chat_id);
       if (no) return MfResponse.json(no);
@@ -108,6 +110,38 @@ test("a changed schedule and tomorrow's publication are told, everyone gets one 
     assert.match(sent[0].text, /опубліковано графік на завтра<\/b>\nБез світла 4,5 год: 06:00–10:30/);
   }
   refuse = () => null;
+});
+
+test("a group chat: only admins set it up, it gets warnings, removal deletes it", async () => {
+  type Answer = { method: string; text: string; show_alert?: boolean; reply_markup: { inline_keyboard: Array<Array<{ text: string; callback_data?: string; url?: string }>> } };
+  const update = async (u: object) => { const t = await (await post("/webhook", u, { "X-Telegram-Bot-Api-Secret-Token": hook })).text(); return (t === "ok" ? null : JSON.parse(t)) as Answer | null; };
+  const chat = { id: -500, type: "supergroup" }, admin = { id: 1, language_code: "uk" }, other = { id: 9, language_code: "uk" };
+  const say = (text: string, from: object = admin) => update({ message: { chat, from, text } });
+  const press = (data: string, from: object = admin) => update({ callback_query: { id: "q", from, data, message: { message_id: 7, chat } } });
+  const joined = (await update({ my_chat_member: { chat, from: admin, old_chat_member: { status: "left" }, new_chat_member: { status: "member" } } }))!;
+  assert.equal(joined.reply_markup.inline_keyboard[0][0].callback_data, "g:kyiv:1.1"); // the admin's own group first
+  assert.ok(!JSON.stringify(joined).includes("Дім"));
+  assert.equal(await update({ my_chat_member: { chat, from: admin, old_chat_member: { status: "member" }, new_chat_member: { status: "administrator" } } }), null);
+  assert.equal(await say("/start@koly_test_bot add"), null);
+  assert.equal(await say("/now@other_bot"), null);
+  assert.equal(await say("привіт"), null);
+  assert.match((await say("/now", other))!.text, /ще не обрано/);
+  assert.equal((await press("g:kyiv:1.1", other))!.show_alert, true);
+  assert.equal((await press("r:kyiv"))!.reply_markup.inline_keyboard[0].length, 2);
+  assert.match((await press("g:kyiv:1.1"))!.text, /Готово/);
+  assert.match((await press("t:quiet"))!.reply_markup.inline_keyboard[4][0].text, /▫️/);
+  assert.match((await press("lead"))!.reply_markup.inline_keyboard[5][0].text, /30/);
+  assert.match((await say("/now", other))!.text, /Черга 1\.1/);
+  sent = [];
+  setFile(days(start + 3));
+  await readAgain();
+  await until(() => sent.some((m) => m.chat_id === -500), 25_000);
+  const got = sent.find((m) => m.chat_id === -500)!;
+  assert.equal(got.reply_markup!.inline_keyboard[0][0].url, "https://t.me/koly_test_bot?startapp");
+  await update({ message: { chat: { id: -500, type: "group" }, migrate_to_chat_id: -100500 } });
+  assert.match((await update({ message: { chat: { id: -100500, type: "supergroup" }, from: other, text: "/now" } }))!.text, /Черга 1\.1/);
+  await update({ my_chat_member: { chat: { id: -100500, type: "supergroup" }, from: admin, old_chat_member: { status: "member" }, new_chat_member: { status: "kicked" } } });
+  assert.match((await update({ message: { chat: { id: -100500, type: "supergroup" }, from: other, text: "/now" } }))!.text, /ще не обрано/);
 });
 
 test("a blocked bot stops writing, reset deletes everything", async () => {
