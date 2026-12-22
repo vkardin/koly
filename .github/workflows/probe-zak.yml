@@ -1,0 +1,28 @@
+name: probe-zak
+on: {push: {branches: [probe-zak]}}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - run: |
+          cat > z.py <<'P'
+          import re,time,httpx
+          c=httpx.Client(headers={"User-Agent":"KolyYe/1.0 (+https://vkardin.github.io)"},timeout=40,follow_redirects=True)
+          U="https://www.ztoe.com.ua/unhooking-search.php"
+          def get(p):
+              for i in range(5):
+                  try: return c.get(U,params=p).content.decode("cp1251","replace")
+                  except Exception as e: print("ERR",type(e).__name__); time.sleep(8)
+          def show(t):
+              print("LEN",len(t)); 
+              for m in re.finditer(r'<select[^>]*>(.*?)</select>',t,re.S|re.I):
+                  o=re.findall(r'<option[^>]*>[^<]*',m[1]); print("SELECT",m[0][:120].replace("\n"," "),len(o),o[:9])
+          t=get({})
+          if t:
+              show(t); x=re.sub(r"<script.*?</script>|<style.*?</style>","",t,flags=re.S); print(re.sub(r"\s+"," ",re.sub(r"<[^>]+>"," ",x))[:900])
+              ids=re.findall(r'<option value=["\']?(\d+)',t)
+              for r in ids[:3]:
+                  time.sleep(2); s=get({"rem_id":r}); print("REM",r); s and show(s)
+          P
+          pip install -q httpx; python z.py
