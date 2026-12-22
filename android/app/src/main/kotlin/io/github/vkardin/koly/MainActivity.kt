@@ -139,7 +139,11 @@ private fun MainNavigation(onTestNotification: () -> Unit, onOpenGuide: () -> Un
                             },
                             icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                             label = { Text(stringResource(tab.label)) },
-                            colors = NavigationBarItemDefaults.colors(selectedTextColor = MaterialTheme.colorScheme.onSurface),
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                            ),
                         )
                     }
                 }

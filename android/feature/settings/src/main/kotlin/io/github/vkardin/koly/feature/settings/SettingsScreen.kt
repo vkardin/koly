@@ -340,8 +340,8 @@ fun SettingsScreen(
 private fun Section(title: Int, content: @Composable () -> Unit) {
     Text(
         stringResource(title),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = 8.dp, bottom = 8.dp).semantics { heading() },
     )
     KolyCard { content() }
