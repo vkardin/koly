@@ -19,6 +19,7 @@ def seed(view, theme, main="a"):
     adb("shell", f"run-as {APP} mkdir -p files/datastore && run-as {APP} cp /data/local/tmp/s.pb files/datastore/settings.preferences_pb")
 def shot(name): open(f"{out}/{name}.png", "wb").write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
 adb("install", "-r", "-g", apk, check=True)
+adb("shell", "cmd", "locale", "set-app-locales", APP, "--locales", "uk")
 adb("shell", "chmod", "644", "/data/local/tmp/s.pb")
 for view, theme in [("CARD", "DARK"), ("CARD", "LIGHT"), ("RING", "DARK"), ("LIST", "DARK"), ("DETAILS", "DARK"), ("AGENDA", "DARK")]:
     seed(view, theme)

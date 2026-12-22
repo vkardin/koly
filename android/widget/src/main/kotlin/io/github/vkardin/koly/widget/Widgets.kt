@@ -299,10 +299,10 @@ private fun Dot(state: PowerState, size: Dp = 10.dp) {
 
 /** The mark in place of a status dot: its filament is lit, cold or warming up. */
 @Composable
-private fun Mark(model: WidgetModel, v: PlaceView, size: Dp, lit: Boolean = false) {
+private fun Mark(model: WidgetModel, v: PlaceView, size: Dp, lit: Boolean = false, arc: Int? = null) {
     val px = (size.value * LocalContext.current.resources.displayMetrics.density).toInt()
     Image(
-        ImageProvider(WidgetBitmaps.mark(v.status.state, v.status.filamentShare(model.now.minutes), px, lit)),
+        ImageProvider(WidgetBitmaps.mark(v.status.state, v.status.filamentShare(model.now.minutes), px, lit, arc)),
         contentDescription = null,
         modifier = GlanceModifier.size(size),
     )
@@ -427,7 +427,7 @@ private fun PlaceCard(model: WidgetModel) {
     val pad = sc.px(12f)
     val inner = w - 2 * pad
     // Height of the fixed parts, to know how many outage rows fit.
-    val fixed = sc.px(22f + 44f + 16f + 18f + 20f) + 2 * pad
+    val fixed = sc.px(22f + 44f + 21f + 18f + 20f) + 2 * pad
     val rowH = sc.px(25f)
     val free = h - fixed
     val tomorrow = v.status.tomorrow
@@ -457,7 +457,7 @@ private fun PlaceCard(model: WidgetModel) {
         }
         if (v.hasData) {
             Column(GlanceModifier.fillMaxWidth()) {
-                Box(GlanceModifier.padding(top = sc.dp(6f))) { DayImage(v.status.today, model.now.minutes, inner, sc.px(8f), s.palette) }
+                Box(GlanceModifier.padding(top = sc.dp(6f))) { DayImage(v.status.today, model.now.minutes, inner, sc.px(13f), s.palette) }
                 Box(GlanceModifier.padding(top = sc.dp(6f))) {
                     OutageList(ctx.getString(UiR.string.today), v.status.today, model.now.minutes, s, sc, rowsToday, showTotal = true)
                 }
@@ -502,7 +502,7 @@ class CardsLargeWidget : KolyWidget() {
         val sc = scaleFor(w, h, 250f, 180f, min = 0.68f)
         val pad = sc.px(12f)
         val inner = w - 2 * pad
-        val perPlace = sc.px(48f)
+        val perPlace = sc.px(53f)
         val places = ((h - 2 * pad - sc.px(22f)) / perPlace).toInt().coerceIn(1, minOf(4, model.views.size))
         val spare = h - 2 * pad - sc.px(22f) - places * perPlace
         Column(GlanceModifier.fillMaxSize().background(ImageProvider(s.background)).padding(pad.dp).openOnClick(ctx)) {
@@ -529,7 +529,7 @@ class CardsLargeWidget : KolyWidget() {
                         CountdownRow(v, ColorProvider(s.state(v.status.state)), sc.sp(18f))
                     }
                     if (v.hasData) {
-                        Box(GlanceModifier.padding(top = sc.dp(3f))) { DayImage(v.status.today, model.now.minutes, inner, sc.px(7f), s.palette) }
+                        Box(GlanceModifier.padding(top = sc.dp(3f))) { DayImage(v.status.today, model.now.minutes, inner, sc.px(12f), s.palette) }
                     }
                 }
             }
@@ -598,12 +598,12 @@ class RingWidget : KolyWidget() {
                     if (v.hasData) {
                         val px = (side * ctx.resources.displayMetrics.density).toInt().coerceAtMost(520)
                         Image(
-                            ImageProvider(WidgetBitmaps.clock(ctx, v.status, model.now.minutes, px, large = side >= 230, palette)),
+                            ImageProvider(WidgetBitmaps.clock(ctx, v.status, model.now.minutes, px, large = side >= 230, palette, disc = !wide && !tall)),
                             contentDescription = stateText(ctx, v) + ". " + KolyText.describeSegments(ctx, v.status.today),
                             modifier = GlanceModifier.size(side.dp),
                         )
                         val hands = if (palette === ClockPalette.DARK) R.layout.widget_hands_light else R.layout.widget_hands_dark
-                        AndroidRemoteViews(RemoteViews(ctx.packageName, hands), GlanceModifier.size((if (side >= 230) side * 0.74f else side).dp))
+                        AndroidRemoteViews(RemoteViews(ctx.packageName, hands), GlanceModifier.size((if (side >= 230) side * 0.68f else side).dp))
                         if (warn && !wide && !tall) {
                             Box(GlanceModifier.size(side.dp).padding(bottom = (side * 0.27f).dp), contentAlignment = Alignment.BottomCenter) {
                                 Text(ctx.getString(if (model.offline) UiR.string.offline else UiR.string.data_stale), style = style(s.warn, 10.sp, true), maxLines = 1)
@@ -682,7 +682,7 @@ class PillWidget : KolyWidget() {
                     val note = staleNote(ctx, model, v)
                     (note ?: countdownCaption(ctx, v))?.let { Text(it, style = style(if (note != null) mc.warn else variant, sc.sp(12f)), maxLines = 1) }
                     Box(GlanceModifier.padding(top = sc.dp(6f))) {
-                        DayImage(v.status.today, model.now.minutes, w - 2 * sc.px(16f), sc.px(8f), mc.palette)
+                        DayImage(v.status.today, model.now.minutes, w - 2 * sc.px(16f), sc.px(14f), mc.palette)
                     }
                 }
             }
@@ -708,7 +708,7 @@ class TextWidget : KolyWidget() {
             Column(GlanceModifier.fillMaxSize().padding(4.dp).openOnClick(ctx), verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (v.hasData) {
-                        Mark(model, v, sc.dp(26f))
+                        Mark(model, v, sc.dp(26f), arc = 0xFFFFFFFF.toInt())
                         Spacer(GlanceModifier.width(sc.dp(8f)))
                     }
                     Text(stateText(ctx, v) + (minutesLeft(v)?.takeIf { v.hasData }?.let { " · " + duration(ctx, it) } ?: ""), style = style(white, sc.sp(20f), true), maxLines = 1)
@@ -821,14 +821,14 @@ class TwoDaysWidget : KolyWidget() {
                 Spacer(GlanceModifier.height(sc.dp(8f)))
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(ctx.getString(UiR.string.today), style = style(s.secondary, sc.sp(11f)), maxLines = 1, modifier = GlanceModifier.width(label.dp))
-                    DayImage(v.status.today, model.now.minutes, bar, sc.px(10f), s.palette)
+                    DayImage(v.status.today, model.now.minutes, bar, sc.px(15f), s.palette)
                 }
                 Spacer(GlanceModifier.height(sc.dp(6f)))
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(ctx.getString(UiR.string.tomorrow), style = style(s.secondary, sc.sp(11f)), maxLines = 1, modifier = GlanceModifier.width(label.dp))
                     val tomorrow = v.status.tomorrow
                     if (tomorrow != null) {
-                        DayImage(tomorrow, null, bar, sc.px(10f), s.palette)
+                        DayImage(tomorrow, null, bar, sc.px(15f), s.palette)
                     } else {
                         Text(ctx.getString(UiR.string.tomorrow_not_published), style = style(s.secondary, sc.sp(11f)), maxLines = 1)
                     }

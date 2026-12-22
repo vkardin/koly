@@ -150,13 +150,13 @@ object WidgetBitmaps {
      * The clock without its hands: an ordinary face and the next twelve hours around it.
      * A small widget has room only for the ring and four numbers, a large one also names the times.
      */
-    fun clock(context: Context, status: PlaceStatus, nowMinutes: Double, size: Int, large: Boolean, p: ClockPalette): Bitmap {
+    fun clock(context: Context, status: PlaceStatus, nowMinutes: Double, size: Int, large: Boolean, p: ClockPalette, disc: Boolean): Bitmap {
         val s = size.coerceAtLeast(1)
         val u = s / 360f
         val bmp = createBitmap(s, s)
         val canvas = Canvas(bmp)
         val c = s / 2f
-        val ring = (if (large) 116f else 150f) * u
+        val ring = (if (large) 106f else 150f) * u
         val pen = (if (large) 30f else 40f) * u
         fun deg(m: Double) = (m / DIAL_MINUTES * 360.0).toFloat()
         fun at(d: Float, r: Float): Pair<Float, Float> {
@@ -178,7 +178,8 @@ object WidgetBitmaps {
         }
         fun stroke(color: Int) = paint(color).apply { style = Paint.Style.STROKE; strokeWidth = pen }
 
-        canvas.drawCircle(c, c, c, paint(p.ground))
+        // On a widget that already has a background of its own only the ring is drawn.
+        if (disc) canvas.drawCircle(c, c, c, paint(p.ground))
         canvas.drawCircle(c, c, ring - pen / 2 - 1.5f * u, paint(p.face))
         canvas.drawCircle(c, c, ring, stroke(p.track))
         val oval = RectF(c - ring, c - ring, c + ring, c + ring)
@@ -216,13 +217,13 @@ object WidgetBitmaps {
     }
 
     /** The mark as a small lamp: Є whose filament shows whether there is power (see PlaceStatus.filamentShare). */
-    fun mark(state: PowerState, share: Float, size: Int, lit: Boolean): Bitmap {
+    fun mark(state: PowerState, share: Float, size: Int, lit: Boolean, arc: Int? = null): Bitmap {
         val s = size.coerceAtLeast(1)
         val u = s / 64f
         val bmp = createBitmap(s, s)
         val canvas = Canvas(bmp)
         fun stroke(color: Int) = paint(color).apply { style = Paint.Style.STROKE; strokeWidth = 8.5f * u; strokeCap = Paint.Cap.ROUND }
-        val mark = 0xFF5B6B96.toInt()
+        val mark = arc ?: 0xFF5B6B96.toInt()
         canvas.drawArc(RectF(8 * u, 8 * u, 56 * u, 56 * u), -53f, -254f, false, stroke(if (lit) 0xFF1D1400.toInt() else mark))
         val on = state == PowerState.ON
         if (!on) canvas.drawLine(18 * u, 32 * u, 42 * u, 32 * u, stroke(mark).apply { alpha = 128 })
