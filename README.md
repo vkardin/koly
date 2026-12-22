@@ -19,8 +19,8 @@
 
 ## Download
 
-- **Windows widget:** [koly-widget-2.0.0-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v2.0.0/koly-widget-2.0.0-setup.exe), Windows 10 and 11. Installs for the current user, no admin rights needed.
-- **Android app:** [koly-2.0.0.apk](https://github.com/vkardin/koly/releases/download/android-v2.0.0/koly-2.0.0.apk), Android 8.0 and newer. The first time, Android asks you to allow installs from your browser or file manager.
+- **Windows widget:** [koly-widget-2.1.0-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v2.1.0/koly-widget-2.1.0-setup.exe), Windows 10 and 11. Installs for the current user, no admin rights needed.
+- **Android app:** [koly-2.1.0.apk](https://github.com/vkardin/koly/releases/download/android-v2.1.0/koly-2.1.0.apk), Android 8.0 and newer. The first time, Android asks you to allow installs from your browser or file manager.
 - **Telegram bot:** [@ekoly_bot](https://t.me/ekoly_bot), any phone or computer, iPhone and Mac included. The same schedules and map, and the bot writes to you before an outage. Works in group chats too: one for the whole building.
 
 Older versions are in [Releases](https://github.com/vkardin/koly/releases).
@@ -37,7 +37,7 @@ The installer is not code-signed yet. If SmartScreen warns you, click **More inf
 - **Checked across sources.** Each schedule is compared with other open sources. When they agree, the app says so; when another source shows other hours, both are shown, each with its source and update time.
 - **Status at a glance:** power on, off or maybe off, shown by colour *and* text, with a large countdown to the next change in hours and minutes ("2 h 14 min").
 - **Today and tomorrow:** a 24-hour strip labelled with the real switch times, not an even scale.
-- **Three widget views:** Strip, Card and Ring. Stay on top of all windows or sit on the desktop under them.
+- **Six widget views:** Strip, Card, Clock, Detailed, Mini and Coming up. The clock shows the time now and when the power goes off and back on. Stay on top of all windows or sit on the desktop under them.
 - **Notifications** before an outage and before power returns, when the schedule changes and when tomorrow's schedule is published. Quiet hours at night.
 - **Offline:** the last schedule is cached and marked with how old it is.
 - **Light and tiny:** Tauri 2 and plain TypeScript, an installer of a couple of megabytes.
