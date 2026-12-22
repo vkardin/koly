@@ -7,25 +7,21 @@ jobs:
       - run: |
           pip -q install httpx
           cat > /tmp/p.py <<'P'
-          import httpx,re
+          import httpx,re,time
           U="https://www.ztoe.com.ua/unhooking-search.php"
-          H={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36","Referer":U}
-          def show(tag,r):
-              t=r.content.decode("cp1251","replace")
-              i=t.find('id="mainform"'); f=t[i:]
-              sel=[(m[0],len(re.findall("<option",m[1])),re.findall(r'<option[^>]*selected[^>]*>[^<]*',m[1])[:1]) for m in re.findall(r'<select([^>]*)>(.*?)</select>',f,re.S)]
-              print("OUT",tag,r.status_code,len(t),sel,flush=True)
-              return t
-          with httpx.Client(headers=H,timeout=40,follow_redirects=True) as c:
-              t=show("first",c.get(U)); print("OUT cookies",dict(c.cookies).keys())
-              print("OUT hidden",re.findall(r'<input[^>]*>',t)[:8])
-              for r in ("1","3","7","16"): 
-                  show("post "+r,c.post(U,data={"rem_id":r}))
-                  show("get "+r,c.get(U,params={"rem_id":r}))
-              t=show("post+zeros",c.post(U,data={"rem_id":"7","naspunkt_id":"0","vulica_id":"0"}))
-              show("post all",c.post(U,data={"rem_id":"7","all":"1"}))
-              show("get pid",c.get(U,params={"pidcherga_id":"1"}))
-              i=t.find('id="mainform"'); print("OUT form", re.sub(r'\s+',' ',re.sub(r'<option.*?</option>','',t[i:i+6000],flags=re.S))[:1500])
-              print("OUT msgs", [x for x in re.findall(r'>([^<>]{25,200})<',t) if re.search('пошук|тимчас|технічн|недоступ|адрес',x,re.I)][:10])
+          K="KolyYe/1.0 (+https://vkardin.github.io)"
+          def n(t):
+              m=re.search(r'<select name="naspunkt_id".*?</select>',t,re.S); return m and len(re.findall("<option",m[0]))
+          for round in range(2):
+           for name,h in {"koly":{"User-Agent":K},"koly+ref":{"User-Agent":K,"Referer":U},"browser":{"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"}}.items():
+            for r in ("1","2","3"):
+              for a in range(3):
+                try: t=httpx.get(U,params={"rem_id":r},headers=h,timeout=40).content.decode("cp1251","replace"); print("OUT",round,name,r,n(t),flush=True); break
+                except Exception as e: print("OUT err",type(e).__name__)
+              time.sleep(1.5)
+          t=httpx.get(U,params={"rem_id":"7","all":"1"},headers={"User-Agent":K,"Referer":U},timeout=60).content.decode("cp1251","replace")
+          i=t.find("За Вашим запитом"); rows=re.findall(r"<tr.*?</tr>",t[i:],re.S)
+          print("OUT rows",len(rows))
+          for r in rows[:3]+rows[2000:2004]: print("OUT row",re.sub(r"\s+"," ",r)[:900])
           P
           python /tmp/p.py
