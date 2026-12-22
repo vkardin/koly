@@ -107,6 +107,7 @@ body[data-family="koly"] .block h2{margin:0 0 28px}
 .foot{border-top:1px solid var(--k-line);padding-block:24px;font-size:13px;color:var(--k-muted)}
 .foot .wrap{display:flex;flex-wrap:wrap;gap:20px}
 .foot a{text-decoration:none}
+.foot .counted{flex-basis:100%;margin:0;font-size:14px}
 .foot a:hover{color:var(--k-text)}
 body[data-family="koly"] summary:focus-visible,body[data-family="koly"] .retry:focus-visible{outline:2px solid var(--k-amber);outline-offset:3px}
 
