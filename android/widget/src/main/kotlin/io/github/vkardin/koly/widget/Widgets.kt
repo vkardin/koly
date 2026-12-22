@@ -436,6 +436,11 @@ private fun PlaceCard(model: WidgetModel) {
     val showTomorrow = tomorrow != null && free - todayCount * rowH > sc.px(18f) + 2 * rowH
     Column(GlanceModifier.fillMaxSize().background(ImageProvider(s.background)).padding(pad.dp).openOnClick(ctx)) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // A narrow card has no room for the mark beside the status: it stands by the name there.
+            if (v.hasData && w < 220) {
+                Mark(model, v, sc.dp(20f), lit = s === CardStyle.LIT)
+                Spacer(GlanceModifier.width(sc.dp(6f)))
+            }
             Text(v.place.label, style = style(s.text, sc.sp(15f), true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
             Badge(if (w >= 200) ctx.getString(UiR.string.group_value, v.place.group) else v.place.group, s, sc)
         }
@@ -443,7 +448,7 @@ private fun PlaceCard(model: WidgetModel) {
         Row(GlanceModifier.fillMaxWidth().padding(top = sc.dp(6f)), verticalAlignment = Alignment.CenterVertically) {
             Column(GlanceModifier.defaultWeight()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (v.hasData) {
+                    if (v.hasData && w >= 220) {
                         Mark(model, v, sc.dp(24f), lit = s === CardStyle.LIT)
                         Spacer(GlanceModifier.width(sc.dp(7f)))
                     }

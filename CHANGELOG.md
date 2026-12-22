@@ -1,5 +1,24 @@
 # Changelog
 
+## android 2.1.0 — 2026-12-22
+
+- A new look. The status card is a lamp: the letter Є glows while there is power, dims towards the outage, and its cold filament warms up to the moment the power is back.
+- A clock instead of the day ring: ordinary hands and the next twelve hours around the face, with the times when the power goes off and on and for how long.
+- The day strip also says how many hours the power stays on.
+- Home screen widgets in the same style; the clock widget has live hands.
+- Places are buttons in every view.
+- Fixed: on Xiaomi, Redmi and POCO phones the update ended with "INSTALL_FAILED_ABORTED: Permission denied". They do not let an app update itself silently, so there the installer's own window opens. From 2.0.0 and older the file has to be downloaded once from the site.
+
+## desktop 2.1.0 — 2026-12-22
+
+- The same new look in all six views: the glowing letter, a clock instead of the ring, hours of power on the strip.
+- The widget is amber while there is power and dark while there is none.
+- A calmer settings window.
+
+## telegram 1.2.0 — 2026-12-22
+
+- The new look in the mini app: the glowing letter, the clock, hours of power on the strip.
+
 ## telegram 1.1.0 — 2026-12-22
 
 - The bot works in group chats: add it to your building's or family's chat, an admin picks the outage group with buttons, and it writes there before an outage and before power returns.

@@ -3,9 +3,6 @@ name: android-shots
 # Pictures of the app's screens on an emulator, to look at a design change before a release.
 on:
   workflow_dispatch:
-  push:
-    branches: [filament]
-    paths: ["android/**", ".github/**"]
 
 permissions:
   contents: write
