@@ -36,7 +36,7 @@ object SyncWork {
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
-        // Updates of the app moved to UpdateJob in 2.1.2.
+        // Updates of the app moved to UpdateJob in 2.2.0.
         WorkManager.getInstance(context).cancelUniqueWork(UPDATES)
     }
 }

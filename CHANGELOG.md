@@ -1,5 +1,10 @@
 # Changelog
 
+## android 2.2.0 — 2026-12-25
+
+- Updates work the same way in all the apps now. A new version installs itself while the app is closed, on any network. Android asks once to allow it.
+- Where the phone wants a confirmation (Xiaomi, Redmi and POCO with MIUI or HyperOS, Android 11 and older), a notification tells about the new version and leads to it.
+
 ## android 2.1.1 — 2026-12-25
 
 - Settings: the buttons with minutes before an outage wrap to the next line instead of running off the edge of the screen.

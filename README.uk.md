@@ -20,7 +20,7 @@
 ## Завантажити
 
 - **Віджет для Windows:** [koly-widget-2.1.0-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v2.1.0/koly-widget-2.1.0-setup.exe), Windows 10 і 11. Встановлюється для поточного користувача, без прав адміністратора.
-- **Застосунок для Android:** [koly-2.1.0.apk](https://github.com/vkardin/koly/releases/download/android-v2.1.0/koly-2.1.0.apk), Android 8.0 і новіші. Під час першого встановлення Android попросить дозволити встановлення з браузера чи файлового менеджера.
+- **Застосунок для Android:** [koly-2.2.0.apk](https://github.com/vkardin/koly/releases/download/android-v2.2.0/koly-2.2.0.apk), Android 8.0 і новіші. Під час першого встановлення Android попросить дозволити встановлення з браузера чи файлового менеджера. Далі застосунок оновлюється сам, коли закритий: Android один раз попросить дозвіл.
 - **Бот у Telegram:** [@ekoly_bot](https://t.me/ekoly_bot), будь-який телефон чи комп’ютер, зокрема iPhone і Mac. Ті самі графіки й карта, а перед відключенням бот напише сам. Працює і в групових чатах: один на весь будинок.
 
 Попередні версії лежать у [Releases](https://github.com/vkardin/koly/releases).

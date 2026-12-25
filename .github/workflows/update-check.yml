@@ -1,11 +1,9 @@
 name: update-check
 
 # The code of this commit, built as an old version with the release key, updates itself to the newest release
-# on several Androids. Nothing is published but the pictures.
+# on several Androids. Run it after a release. Nothing is published but the pictures (branch smoke).
 on:
   workflow_dispatch:
-  push:
-    branches: [auto-update]
 
 permissions:
   contents: write
@@ -64,3 +62,24 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "update-${{ matrix.api }}", path: update, retention-days: 7 }
+
+  pictures:
+    needs: update
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "update-*", path: update, merge-multiple: true }
+      - name: Keep the pictures on their own branch
+        run: |
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          if git ls-remote --exit-code --heads "$url" smoke >/dev/null; then
+            git clone -q --depth 1 -b smoke "$url" pub
+          else
+            mkdir pub && git -C pub init -q -b smoke && git -C pub remote add origin "$url"
+          fi
+          rm -rf pub/update && cp -r update pub/update
+          cd pub
+          git config user.name "vKardin"
+          git config user.email "63503018+vkardin@users.noreply.github.com"
+          git add -A && { git diff --cached --quiet || { git commit -qm "Update check ${GITHUB_SHA::7}" && git push -q origin smoke; }; }
