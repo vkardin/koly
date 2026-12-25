@@ -17,7 +17,7 @@ from common.intervals import Span, build_intervals
 from common.models import DaySchedule, Emergency, RegionSchedule
 from common.timeutil import iso_kyiv, now_kyiv, today_kyiv
 
-from . import _mirror, _svitlobot
+from . import _mirror, _sumy, _svitlobot
 from ._checks import Checked, mirror, svitlobot
 from ._extras import DtekExtras, cek_groups
 
@@ -92,6 +92,8 @@ async def _library(operator_id: str, region_id: str, today: date) -> RegionSched
     sources = [s for s in op.sources if not isinstance(s, AddressSource) and not s.hours_on_picture]
     if not sources:
         raise ProviderError("no source that lists hours for every group")
+    if operator_id == "sumy-oe":
+        _sumy.read_narrow_tables()
     errors: list[str] = []
     async with aiohttp.ClientSession() as session:
         for source in sources:
