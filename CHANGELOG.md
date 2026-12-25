@@ -1,5 +1,9 @@
 # Changelog
 
+## android 2.1.1 — 2026-12-25
+
+- Settings: the buttons with minutes before an outage wrap to the next line instead of running off the edge of the screen.
+
 ## telegram 1.2.1 — 2026-12-22
 
 - Fixed: in Telegram for computers the home screen views and the places did not fit and could not be scrolled with a mouse. Now they wrap and are all visible.

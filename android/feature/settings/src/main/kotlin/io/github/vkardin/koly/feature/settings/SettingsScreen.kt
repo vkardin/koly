@@ -11,6 +11,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -146,6 +148,7 @@ private fun openUrl(ctx: Context, url: String) {
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     onOpenPlaces: () -> Unit,
@@ -214,7 +217,7 @@ fun SettingsScreen(
             SwitchRow(R.string.tomorrow_published, n.tomorrowPublished, { v -> viewModel.updateNotify { it.copy(tomorrowPublished = v) } })
             Spacer(Modifier.height(8.dp))
             Label(R.string.lead_time)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (m in LEAD_MINUTES_OPTIONS) {
                     FilterChip(
                         selected = n.leadMinutes == m,
