@@ -207,3 +207,29 @@ def test_an_old_verdict_is_not_kept_for_new_hours(tmp_path):
     assert region(old)[0]["result"] == "different"
     assert region(old)[0]["result"] == "different" and len(reads) == 1  # same hours: not asked again
     assert region(new)[0]["result"] == "same" and len(reads) == 2
+
+
+def emergency_without_hours(updated_at):
+    from common.models import Emergency
+
+    return sched(day(T, **{"1_1": []}), day(TOMORROW, **{"1_1": []}), no=True).model_copy(
+        update={"updated_at": updated_at, "emergency": Emergency(active=True)})
+
+
+def test_emergency_without_hours_takes_newer_hours_from_another_source():
+    main = emergency_without_hours(f"{T}T01:00:00+02:00")
+    hours = sched(day(T, **{"1_1": [("08:00", "12:00")]})).model_copy(update={"updated_at": f"{T}T02:00:00+02:00"})
+    [out] = Checked(Fake(main), [
+        Source("x", "mirror", "X", "https://x", lambda r: (_ for _ in ()).throw(ProviderError("old"))),
+        Source("y", "mirror", "Y", "https://y", lambda r: hours),
+    ]).fetch()
+    assert out.days == hours.days and out.updated_at == hours.updated_at
+    assert out.emergency.active and not out.no_schedules
+    assert [(c.source, c.result) for c in out.checks] == [("x", "failed")]
+
+
+def test_emergency_without_hours_ignores_older_hours():
+    main = emergency_without_hours(f"{T}T03:00:00+02:00")
+    hours = sched(day(T, **{"1_1": [("08:00", "12:00")]})).model_copy(update={"updated_at": f"{T}T02:00:00+02:00"})
+    [out] = Checked(Fake(main), [Source("y", "mirror", "Y", "https://y", lambda r: hours)]).fetch()
+    assert out.no_schedules and out.days == main.days

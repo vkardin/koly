@@ -6,6 +6,8 @@ day, group by group. When they agree the region file says so; when they differ, 
 source's version of the differing days is published next to the main one, with its name and
 link, so people can see both. If the primary source fails, the first other source that
 works is published instead, so a parsing error at one source does not leave a region empty.
+The same goes for emergency mode without hours: newer hours from another source are used, and
+the region stays marked as being in emergency mode.
 
 Other sources that read the operator's own site are throttled (`min_interval`), so the
 operator does not get more requests than before; mirrors live on GitHub and are cheap.
@@ -116,6 +118,15 @@ def compare(main: RegionSchedule, other: RegionSchedule, today: str,
     return ("same" if compared or main.no_schedules else "none"), []
 
 
+def _has_newer_hours(other: RegionSchedule, main: RegionSchedule, today: str) -> bool:
+    """`other` has outage hours for today and was updated after `main`."""
+    if other.no_schedules or not other.updated_at or not main.updated_at:
+        return False
+    if datetime.fromisoformat(other.updated_at) <= datetime.fromisoformat(main.updated_at):
+        return False
+    return any(d.date == today and any(d.groups.values()) for d in other.days)
+
+
 def _previous(site: Path | None, region_id: str) -> RegionFile | None:
     if site is None:
         return None
@@ -186,9 +197,18 @@ class Checked:
                 if isinstance(primary_error, NotPublished):
                     raise primary_error
                 raise ProviderError(str(primary_error)[:400]) from primary_error
+        today = today_kyiv(now).isoformat()
+        if main.no_schedules and main.emergency.active:
+            # Emergency mode without hours: the first other source with newer hours for today fills them in.
+            for i, (source, schedule, _) in enumerate(readings):
+                if schedule is not None and _has_newer_hours(schedule, main, today):
+                    log.warning("%s: emergency without hours, using the hours of %s", region_id, source.id)
+                    main = main.model_copy(update={
+                        "days": schedule.days, "no_schedules": False, "updated_at": schedule.updated_at})
+                    readings = readings[:i] + readings[i + 1:]
+                    break
         previous = _previous(self.site, region_id)
         last = {c.source: c for c in previous.checks} if previous else {}
-        today = today_kyiv(now).isoformat()
         checks: list[SourceCheck] = []
         for source, schedule, note in readings:
             if note == "reuse" and previous is not None and main.days != previous.days:
