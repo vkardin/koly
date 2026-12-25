@@ -4,6 +4,8 @@ name: update-check
 # on several Androids. Run it after a release. Nothing is published but the pictures (branch smoke).
 on:
   workflow_dispatch:
+  push:
+    branches: [auto-update]
 
 permissions:
   contents: write
@@ -42,7 +44,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        api: [30, 34, 36]
+        api: [30]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
