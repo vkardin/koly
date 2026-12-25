@@ -176,7 +176,7 @@ private fun SourcesCard(view: PlaceView) {
     val host = runCatching { java.net.URI(region.sourceUrl ?: "").host.removePrefix("www.") }.getOrNull().orEmpty()
     val time = region.updatedAt?.let {
         runCatching {
-            java.time.OffsetDateTime.parse(it).atZoneSameInstant(java.time.ZoneId.of("Europe/Kyiv"))
+            java.time.OffsetDateTime.parse(it).atZoneSameInstant(io.github.vkardin.koly.core.model.KYIV)
                 .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
         }.getOrNull()
     }
