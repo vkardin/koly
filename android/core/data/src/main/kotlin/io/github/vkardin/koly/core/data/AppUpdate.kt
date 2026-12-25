@@ -33,10 +33,10 @@ interface AppUpdater {
     val auto: StateFlow<Boolean>
     fun setAuto(enabled: Boolean)
 
-    /** True when [version] will be installed in the background, so nobody needs to be asked about it. */
+    /** True while [version] is expected to install itself in the background, so nobody needs to be asked about it. */
     fun installsItself(version: String): Boolean
 
-    /** Background update: checks, downloads and installs, but never while the app is open. */
+    /** Background update, never while the app is open: installs a new version or, where the phone wants a confirmation, tells about it. */
     suspend fun autoInstall()
 
     /** The version the user chose to postpone, so it is not offered again on start. */

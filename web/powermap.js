@@ -236,7 +236,7 @@ const toMin = (s) => { const [h, m] = s.split(':').map(Number); return Math.min(
 /** Current date and minute in Kyiv, whatever the viewer's time zone. */
 export function kyivNow(at = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    timeZone: 'Europe/Kiev', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(at).map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, minute: Number(p.hour) * 60 + Number(p.minute) };
 }
@@ -1606,7 +1606,7 @@ export function createPowerMap(opts) {
   }
 
   function kyivClock(iso) {
-    try { return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)); } catch { return ''; }
+    try { return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { timeZone: 'Europe/Kiev', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)); } catch { return ''; }
   }
 
   const spans = (list) => list.map((i) => `${i.from}–${i.to}${i.type === 'maybe' ? '?' : ''}`).join(', ');

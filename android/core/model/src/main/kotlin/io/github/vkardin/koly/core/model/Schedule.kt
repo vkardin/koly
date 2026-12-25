@@ -7,8 +7,8 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** All schedule times are local wall-clock times in Kyiv. */
-val KYIV: ZoneId = ZoneId.of("Europe/Kyiv")
+/** All schedule times are local wall-clock times in Kyiv. The old name of the zone: phones with Android 11 and older may not know "Europe/Kyiv". */
+val KYIV: ZoneId = ZoneId.of("Europe/Kiev")
 
 const val DAY_MINUTES = 1440
 

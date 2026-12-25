@@ -11,8 +11,8 @@
     <!-- "Where am I" on the map; approximate is enough. Asked only when the button is pressed. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- Updating the app from its GitHub releases. Android lets an app update itself without asking each
-         time only when that app installed the current version; otherwise the user confirms. -->
+    <!-- Updating the app from its GitHub releases. Android lets an app update itself without asking;
+         some firmware asks anyway, and then a notification leads to the confirmation. -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -58,6 +58,10 @@
         <receiver
             android:name=".update.InstallReceiver"
             android:exported="false" />
+        <service
+            android:name=".update.UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Stores the chosen language on Android 12 and older. -->
         <service

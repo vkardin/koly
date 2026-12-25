@@ -43,13 +43,24 @@ private const val CHECK_EVERY_MS = 6 * 60 * 60 * 1000L
 private val STORES = setOf("com.android.vending", "com.google.android.feedback")
 private val json = Json { ignoreUnknownKeys = true }
 
+/** How long the app trusts a new version to install itself before it offers it when opened. */
+private const val PATIENCE_MS = 2 * 24 * 60 * 60 * 1000L
+
 /**
  * MIUI and HyperOS abort a session that asks to install without the user ("INSTALL_FAILED_ABORTED:
- * Permission denied"), although Android itself allows an app to update itself so. There the
- * installer's own window is always asked for, and nothing is installed in the background.
+ * Permission denied"), although Android itself allows an app to update itself so. There a
+ * notification offers the new version and the installer's own window is asked for.
+ * Other firmware on the same phones updates like any Android.
  */
-internal fun refusesSilentInstall(manufacturer: String, brand: String): Boolean =
-    listOf(manufacturer, brand).any { it.lowercase() in setOf("xiaomi", "redmi", "poco") }
+internal fun refusesSilentInstall(manufacturer: String, brand: String, miui: Boolean): Boolean =
+    miui && listOf(manufacturer, brand).any { it.lowercase() in setOf("xiaomi", "redmi", "poco") }
+
+/** Asks the firmware itself; when it does not answer, the phone counts as MIUI. */
+@Suppress("PrivateApi")
+private fun isMiui(): Boolean = runCatching {
+    val get = Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
+    listOf("ro.miui.ui.version.name", "ro.mi.os.version.name").any { (get.invoke(null, it) as String).isNotEmpty() }
+}.getOrDefault(true)
 
 /** The same refusal by its message, for firmware the names above do not give away. */
 internal fun isSilentRefusal(message: String?): Boolean =
@@ -76,20 +87,24 @@ class ReleaseUpdater @Inject constructor(
     private val _auto = MutableStateFlow(prefs.getBoolean("auto", true))
     override val auto: StateFlow<Boolean> = _auto.asStateFlow()
 
+    private val miui by lazy { isMiui() }
+
     /** What this phone allows: silently, through the installer's window, or only by opening the file. */
     private val silent: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            !refusesSilentInstall(Build.MANUFACTURER, Build.BRAND) && !prefs.getBoolean("silent_refused", false)
+            !refusesSilentInstall(Build.MANUFACTURER, Build.BRAND, miui) && !prefs.getBoolean("silent_refused", false)
 
     override fun setAuto(enabled: Boolean) {
         prefs.edit().putBoolean("auto", enabled).apply()
         _auto.value = enabled
     }
 
+    /** An app may update itself without a question wherever it came from, once it is allowed to install apps. A refusal is remembered for the version. */
+    private fun canInstallItself(version: String): Boolean =
+        _auto.value && silent && supported && context.packageManager.canRequestPackageInstalls() && prefs.getString("auto_failed", null) != version
+
     override fun installsItself(version: String): Boolean =
-        _auto.value && silent && supported &&
-            context.packageManager.canRequestPackageInstalls() &&
-            installer() == context.packageName && prefs.getString("auto_failed", null) != version
+        canInstallItself(version) && System.currentTimeMillis() - prefs.getLong("seen_at", 0) < PATIENCE_MS
 
     private fun onScreen(): Boolean {
         val info = ActivityManager.RunningAppProcessInfo()
@@ -98,10 +113,11 @@ class ReleaseUpdater @Inject constructor(
     }
 
     override suspend fun autoInstall() {
-        if (!_auto.value || onScreen()) return
-        check()
+        if (!supported || !_auto.value || onScreen()) return
+        look(byHand = false)
         val release = latest ?: return
-        if (_state.value !is UpdateState.Available || !installsItself(release.version)) return
+        if (_state.value !is UpdateState.Available) return
+        if (!canInstallItself(release.version)) return tell(release)
         try {
             val apk = download(release)
             if (onScreen()) {
@@ -128,6 +144,13 @@ class ReleaseUpdater @Inject constructor(
         val release = latest
         prefs.edit().remove("auto_session").putString("auto_failed", release?.version).apply()
         _state.value = release?.let { UpdateState.Available(it.version, it.size) } ?: UpdateState.Idle
+        release?.let(::tell)
+    }
+
+    /** This phone wants a confirmation: a notification, once per version, leads to the offer in the app. */
+    private fun tell(release: LatestRelease) {
+        if (prefs.getString("told", null) == release.version || isPostponed(release.version)) return
+        if (UpdateNotice.offer(context, release.version)) prefs.edit().putString("told", release.version).apply()
     }
 
     /** Right after an update: true once if the user started it and so was thrown out of the app. */
@@ -151,15 +174,22 @@ class ReleaseUpdater @Inject constructor(
     }
 
     override suspend fun check(force: Boolean) {
-        if (!supported) return
-        val busy = _state.value
-        if (busy is UpdateState.Checking || busy is UpdateState.Downloading || busy is UpdateState.Installing) return
+        if (!supported || busy()) return
         val now = System.currentTimeMillis()
         if (!force && now - prefs.getLong("checked_at", 0) < CHECK_EVERY_MS) {
             // Recently checked: show what was found then, without the network.
             prefs.getString("feed", null)?.let { cached -> runCatching { offer(json.decodeFromString<LatestRelease>(cached)) } }
             return
         }
+        look(byHand = force)
+    }
+
+    private fun busy(): Boolean =
+        _state.value.let { it is UpdateState.Checking || it is UpdateState.Downloading || it is UpdateState.Installing }
+
+    /** Reads the feed. Only a check made by hand reports a failure. */
+    private suspend fun look(byHand: Boolean) {
+        if (busy()) return
         _state.value = UpdateState.Checking
         try {
             val body = withContext(Dispatchers.IO) {
@@ -169,10 +199,10 @@ class ReleaseUpdater @Inject constructor(
                 }
             }
             val release = json.decodeFromString<LatestRelease>(body)
-            prefs.edit().putLong("checked_at", now).putString("feed", body).apply()
+            prefs.edit().putLong("checked_at", System.currentTimeMillis()).putString("feed", body).apply()
             offer(release)
         } catch (e: Exception) {
-            _state.value = if (force) UpdateState.Failed(e.message ?: e.javaClass.simpleName) else UpdateState.Idle
+            _state.value = if (byHand) UpdateState.Failed(e.message ?: e.javaClass.simpleName) else UpdateState.Idle
         }
     }
 
@@ -180,6 +210,9 @@ class ReleaseUpdater @Inject constructor(
         val valid = release.apk.startsWith(RELEASES) && release.sha256.matches(Regex("[0-9a-f]{64}"))
         if (valid && release.versionCode > appInfo.versionCode && Build.VERSION.SDK_INT >= release.minSdk) {
             latest = release
+            if (prefs.getString("seen", null) != release.version) {
+                prefs.edit().putString("seen", release.version).putLong("seen_at", System.currentTimeMillis()).apply()
+            }
             _state.value = UpdateState.Available(release.version, release.size)
         } else {
             latest = null

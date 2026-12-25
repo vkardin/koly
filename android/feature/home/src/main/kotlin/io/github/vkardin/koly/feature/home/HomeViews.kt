@@ -344,7 +344,7 @@ internal fun OtherSources(view: PlaceView, date: String, onlyDisagreement: Boole
         }
         val time = check.updatedAt?.let {
             runCatching {
-                java.time.OffsetDateTime.parse(it).atZoneSameInstant(java.time.ZoneId.of("Europe/Kyiv"))
+                java.time.OffsetDateTime.parse(it).atZoneSameInstant(io.github.vkardin.koly.core.model.KYIV)
                     .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
             }.getOrNull()
         }
