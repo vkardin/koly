@@ -261,7 +261,8 @@
     <string name="update_dialog_title">Новая версия Коли Є</string>
     <string name="update_dialog_text">Доступна версия %1$s (%2$s). Обновление загрузится и установится здесь, система может попросить подтвердить. Приложение на миг закроется, вернуться можно из уведомления.</string>
     <string name="update_auto">Обновлять автоматически</string>
-    <string name="update_auto_hint">По Wi-Fi, когда приложение закрыто. Работает после первого обновления изнутри приложения.</string>
+    <string name="update_auto_hint">Когда приложение закрыто. Если телефон просит подтвердить установку, придёт уведомление.</string>
+    <string name="update_notice">Версия %1$s. Нажмите, чтобы обновить.</string>
     <string name="update_done_title">Коли Є обновлено</string>
     <string name="update_done_body">Нажмите, чтобы вернуться в приложение.</string>
     <string name="update_later">Позже</string>

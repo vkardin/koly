@@ -7,12 +7,15 @@ import dagger.hilt.android.HiltAndroidApp
 import io.github.vkardin.koly.feature.settings.AppLanguage
 import io.github.vkardin.koly.notify.Notifier
 import io.github.vkardin.koly.sync.SyncWork
+import io.github.vkardin.koly.update.ReleaseUpdater
+import io.github.vkardin.koly.update.UpdateJob
 import javax.inject.Inject
 
 @HiltAndroidApp
 class KolyApp : Application(), Configuration.Provider {
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var notifier: Notifier
+    @Inject lateinit var updater: ReleaseUpdater
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
@@ -27,5 +30,6 @@ class KolyApp : Application(), Configuration.Provider {
         }
         notifier.createChannels()
         SyncWork.schedulePeriodic(this)
+        if (updater.supported) UpdateJob.schedule(this)
     }
 }

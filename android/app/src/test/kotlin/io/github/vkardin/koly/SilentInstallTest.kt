@@ -9,10 +9,11 @@ import org.junit.Test
 class SilentInstallTest {
     @Test
     fun xiaomiPhonesAreAskedThroughTheInstaller() {
-        assertTrue(refusesSilentInstall("Xiaomi", "Redmi"))
-        assertTrue(refusesSilentInstall("Xiaomi", "POCO"))
-        assertFalse(refusesSilentInstall("Google", "google"))
-        assertFalse(refusesSilentInstall("samsung", "samsung"))
+        assertTrue(refusesSilentInstall("Xiaomi", "Redmi", miui = true))
+        assertTrue(refusesSilentInstall("Xiaomi", "POCO", miui = true))
+        assertFalse("other firmware on the same phone", refusesSilentInstall("Xiaomi", "Redmi", miui = false))
+        assertFalse(refusesSilentInstall("Google", "google", miui = false))
+        assertFalse(refusesSilentInstall("samsung", "samsung", miui = false))
     }
 
     @Test
