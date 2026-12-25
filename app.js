@@ -21,7 +21,7 @@
 
   // Current date and minute in Kyiv, whatever the visitor's time zone.
   function kyivNow() {
-    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Kiev', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})
       .formatToParts(new Date()).map(p => [p.type, p.value]));
     return {date: `${parts.year}-${parts.month}-${parts.day}`, minute: Number(parts.hour) * 60 + Number(parts.minute)};
   }
@@ -34,7 +34,7 @@
     return (h ? h + ' ' + T.h + (m ? ' ' : '') : '') + (m || !h ? m + ' ' + T.m : '');
   }
   function kyivTime(iso) {
-    try { return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, {timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit'}).format(new Date(iso)); } catch { return ''; }
+    try { return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, {timeZone: 'Europe/Kiev', hour: '2-digit', minute: '2-digit'}).format(new Date(iso)); } catch { return ''; }
   }
 
   // The "Detailed" view of the card: each outage with its length, the day's totals, where the data comes from.
