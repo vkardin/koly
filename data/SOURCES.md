@@ -62,6 +62,9 @@ Last checked: 2026-11-26.
 (`KOLY_STALE_ALERT_HOURS`), it opens an issue labelled `data-alert` and closes it when the region
 recovers. A failed workflow run opens a separate issue that closes after the next successful run.
 
+When the operator's notice says that schedules do not apply in the whole region, no hours are
+published from any source (`common/notices.py`): the apps show the notice, and no issue is opened.
+
 ## Being polite to sources
 
 - One request per provider every 10 minutes (the workflow schedule), retries only on errors;

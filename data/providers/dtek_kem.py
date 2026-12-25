@@ -18,7 +18,7 @@ class DtekKem:
         return [_yasno.fill_from_site(schedule, gaps, self.fetch_site)]
 
     def fetch_site(self) -> RegionSchedule:
-        return _dtek_site.parse(_dtek_site.fetch_page(self.source_url), "kyiv-city")
+        return _dtek_site.parse_with_notice(_dtek_site.fetch_page(self.source_url), "kyiv-city")
 
     def parse(self, payload: dict) -> RegionSchedule:
         return _yasno.parse(payload, "kyiv-city")

@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-import re
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -22,6 +21,7 @@ import httpx
 
 from common.http import USER_AGENT
 from common.models import RegionFile
+from common.notices import schedules_cancelled
 from common.timeutil import now_kyiv
 
 log = logging.getLogger("koly.monitor")
@@ -34,11 +34,6 @@ MANUAL_TITLE = "Schedule needs a manual update"
 MANUAL_DIR = Path(__file__).resolve().parent / "manual"
 # DTEK usually publishes tomorrow in the evening; remind after this hour (Kyiv time).
 TOMORROW_REMINDER_HOUR = int(os.environ.get("KOLY_TOMORROW_REMINDER_HOUR", "20"))
-# The operator's notice says that schedules do not apply ...
-_NOT_IN_EFFECT = re.compile(r"графік[^.!?]*\bне\s+(?:ді[юєя]|застосов)", re.I)
-# ... but only in a part of the region, so the rest may still have hours.
-_PART = re.compile(r"частин|частков|район|громад", re.I)
-_CITY = re.compile(r"\bміст[оаіу]\b|\bм\.", re.I)
 MARKER = "<!-- koly-monitor:{key} -->"
 
 
@@ -61,17 +56,6 @@ def stale_regions(site: Path, now: datetime, stale_after: timedelta = STALE_AFTE
     return lines
 
 
-def schedules_cancelled(region: RegionFile) -> bool:
-    """The operator itself says that schedules do not apply in the whole region.
-
-    Then there are no hours to copy: what its page still lists is the schedule from before.
-    """
-    notice = region.notice or ""
-    if not _NOT_IN_EFFECT.search(notice) or _PART.search(notice):
-        return False
-    return region.id == "kyiv-city" or not _CITY.search(notice)
-
-
 def manual_reminders(site: Path, now: datetime, manual_dir: Path = MANUAL_DIR) -> list[str]:
     """Lines for emergency-mode regions whose hours must be entered by hand.
 
@@ -92,7 +76,7 @@ def manual_reminders(site: Path, now: datetime, manual_dir: Path = MANUAL_DIR) -
         day = next((d for d in region.days if d.date == today.isoformat()), None)
         manual = manual_dir / f"{region.id}.json"
         if region.status == "no_schedules" or day is None or not any(day.groups.values()):
-            if schedules_cancelled(region):
+            if schedules_cancelled(region.notice, region.id):
                 continue
             lines.append(
                 f"- **{region.id}**: emergency mode and no hours for today. "

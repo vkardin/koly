@@ -231,3 +231,34 @@ def test_dtek_site_unknown_value():
 def test_dtek_site_broken_pages(html):
     with pytest.raises(ProviderError):
         _dtek_site.parse(html, "odesa")
+
+
+NOTICE_PAGE = (
+    '<div class="m-attention__text"><p>Введені <strong>екстрені відключення</strong>.&nbsp; </p>\n'
+    "<p>Графіки відключень при цьому не діють. </p></div>"
+    "<p>Чому світла немає? Під час екстрених відключень графіки не діють.</p>"
+)
+
+
+def test_page_notice_is_the_banner_only():
+    assert _dtek_site.page_notice(NOTICE_PAGE) == "Введені екстрені відключення.\nГрафіки відключень при цьому не діють."
+    assert _dtek_site.page_notice("<p>Під час екстрених відключень графіки не діють.</p>") == ""
+
+
+def test_hours_under_a_cancelling_notice_are_not_used():
+    payload = _yasno_payload(today_status="EmergencyShutdowns", tomorrow_status="EmergencyShutdowns")
+    for day in ("today", "tomorrow"):
+        payload["2.1"][day]["slots"] = []
+    schedule, gaps = _yasno.parse_with_gaps(payload, "kyiv-city")
+    site = RegionSchedule(
+        region_id="kyiv-city",
+        updated_at="2026-03-29T13:00:00+03:00",
+        days=[DaySchedule(date="2026-03-29", groups={"2.1": [Interval(from_="21:00", to="24:00", type="off")]})],
+        notice=_dtek_site.page_notice(NOTICE_PAGE),
+    )
+    out = _yasno.fill_from_site(schedule, gaps, lambda: site)
+    assert out.no_schedules and out.days == schedule.days and out.notice == site.notice
+    # Only a part of the region: the hours still help everyone else.
+    city = site.model_copy(update={"notice": "У м. Дніпро екстрені відключення. Графіки не діють."})
+    dnipro = schedule.model_copy(update={"region_id": "dnipropetrovsk"})
+    assert not _yasno.fill_from_site(dnipro, gaps, lambda: city).no_schedules

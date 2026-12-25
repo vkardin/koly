@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+import pytest
+
 from common.http import NotPublished, ProviderError
 from common.models import DaySchedule, Interval, RegionSchedule
 from common.timeutil import today_kyiv
@@ -233,3 +235,27 @@ def test_emergency_without_hours_ignores_older_hours():
     hours = sched(day(T, **{"1_1": [("08:00", "12:00")]})).model_copy(update={"updated_at": f"{T}T02:00:00+02:00"})
     [out] = Checked(Fake(main), [Source("y", "mirror", "Y", "https://y", lambda r: hours)]).fetch()
     assert out.no_schedules and out.days == main.days
+
+
+CANCELLED = "Введені екстрені відключення електроенергії.\nГрафіки відключень при цьому не діють."
+
+
+def newer_hours():
+    return sched(day(T, **{"1_1": [("08:00", "12:00")]})).model_copy(update={"updated_at": f"{T}T02:00:00+02:00"})
+
+
+@pytest.mark.parametrize("page_notice, copied", [(CANCELLED, None), (None, CANCELLED)])
+def test_cancelled_hours_are_not_taken_from_another_source(page_notice, copied):
+    main = emergency_without_hours(f"{T}T01:00:00+02:00").model_copy(update={"notice": page_notice})
+    source = Source("y", "mirror", "Y", "https://y", lambda r: newer_hours())
+    [out] = Checked(Fake(main), [source], lambda: (copied, [])).fetch()
+    assert out.no_schedules and out.emergency.active and out.days == main.days
+    assert out.notice == CANCELLED
+    assert [(c.result, c.days) for c in out.checks] == [("older", [])]
+
+
+def test_the_page_without_a_notice_wins_over_an_old_copy():
+    main = emergency_without_hours(f"{T}T01:00:00+02:00").model_copy(update={"notice": ""})
+    source = Source("y", "mirror", "Y", "https://y", lambda r: newer_hours())
+    [out] = Checked(Fake(main), [source], lambda: (CANCELLED, [])).fetch()
+    assert out.notice is None and not out.no_schedules and out.days == newer_hours().days

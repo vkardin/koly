@@ -7,7 +7,8 @@ source's version of the differing days is published next to the main one, with i
 link, so people can see both. If the primary source fails, the first other source that
 works is published instead, so a parsing error at one source does not leave a region empty.
 The same goes for emergency mode without hours: newer hours from another source are used, and
-the region stays marked as being in emergency mode.
+the region stays marked as being in emergency mode. When the operator's notice says that schedules
+do not apply in the whole region, hours are not taken from anywhere: they are not in effect.
 
 Other sources that read the operator's own site are throttled (`min_interval`), so the
 operator does not get more requests than before; mirrors live on GitHub and are cheap.
@@ -24,6 +25,7 @@ from typing import Callable
 
 from common.http import NotPublished, ProviderError
 from common.models import DaySchedule, RegionFile, RegionSchedule, SourceCheck, SourceKind
+from common.notices import schedules_cancelled
 from common.timeutil import iso_kyiv, now_kyiv, today_kyiv
 
 from . import _mirror
@@ -198,7 +200,18 @@ class Checked:
                     raise primary_error
                 raise ProviderError(str(primary_error)[:400]) from primary_error
         today = today_kyiv(now).isoformat()
-        if main.no_schedules and main.emergency.active:
+        notice, possible = main.notice, None
+        if self.extras is not None:
+            try:
+                copied, found = self.extras()
+                possible = [d for d in found if d.date >= today]
+                if notice is None:  # the operator's page was not read: the mirror's copy of the notice
+                    notice = copied
+            except Exception as error:  # extras never cost the region its schedule
+                log.warning("%s: notice and possible schedule not read: %s", region_id, error)
+        notice = notice or None  # "" is a page without a notice
+        cancelled = main.no_schedules and main.emergency.active and schedules_cancelled(notice, region_id)
+        if main.no_schedules and main.emergency.active and not cancelled:
             # Emergency mode without hours: the first other source with newer hours for today fills them in.
             for i, (source, schedule, _) in enumerate(readings):
                 if schedule is not None and _has_newer_hours(schedule, main, today):
@@ -236,15 +249,13 @@ class Checked:
                     and datetime.fromisoformat(schedule.updated_at) < datetime.fromisoformat(main.updated_at)):
                 # The other source shows an earlier version of the schedule: worth noting, not showing.
                 result, days = "older", []
+            if result == "different" and cancelled:
+                # The other source still lists hours that the operator has cancelled.
+                result, days = "older", []
             checks.append(SourceCheck(**base, updatedAt=schedule.updated_at, result=result, days=days))
             if result == "different":
                 log.warning("%s: %s disagrees on %s", region_id, source.id, [d.date for d in days] or "schedules")
-        update: dict = {"checks": checks}
-        if self.extras is not None:
-            try:
-                notice, possible = self.extras()
-                update["notice"] = notice
-                update["possible"] = [d for d in possible if d.date >= today]
-            except Exception as error:  # extras never cost the region its schedule
-                log.warning("%s: notice and possible schedule not read: %s", region_id, error)
+        update: dict = {"checks": checks, "notice": notice}
+        if possible is not None:
+            update["possible"] = possible
         return [main.model_copy(update=update)]
