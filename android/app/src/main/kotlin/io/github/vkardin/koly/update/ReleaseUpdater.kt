@@ -99,9 +99,9 @@ class ReleaseUpdater @Inject constructor(
         _auto.value = enabled
     }
 
-    /** An app may update itself without a question wherever it came from; a refusal is remembered for the version. */
+    /** An app may update itself without a question wherever it came from, once it is allowed to install apps. A refusal is remembered for the version. */
     private fun canInstallItself(version: String): Boolean =
-        _auto.value && silent && supported && prefs.getString("auto_failed", null) != version
+        _auto.value && silent && supported && context.packageManager.canRequestPackageInstalls() && prefs.getString("auto_failed", null) != version
 
     override fun installsItself(version: String): Boolean =
         canInstallItself(version) && System.currentTimeMillis() - prefs.getLong("seen_at", 0) < PATIENCE_MS
@@ -222,8 +222,7 @@ class ReleaseUpdater @Inject constructor(
 
     override suspend fun install() {
         val release = latest ?: return
-        // Without a question Android needs no permission either; with one, it has to be on first.
-        if (!silent && !context.packageManager.canRequestPackageInstalls()) {
+        if (!context.packageManager.canRequestPackageInstalls()) {
             _state.value = UpdateState.NeedsPermission(release.version)
             return
         }
