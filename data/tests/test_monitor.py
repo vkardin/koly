@@ -1,10 +1,13 @@
 import json
 from datetime import datetime, timedelta
+from types import SimpleNamespace
+
+import pytest
 
 from common.models import DaySchedule, RegionSchedule
 from common.publish import ProviderResult, publish
 from common.timeutil import KYIV
-from monitor import manual_reminders, stale_regions
+from monitor import manual_reminders, schedules_cancelled, stale_regions
 
 NOW = datetime(2026, 11, 7, 12, 0, tzinfo=KYIV)
 
@@ -45,7 +48,7 @@ def test_broken_file_alerts(tmp_path):
     assert "not valid" in stale_regions(tmp_path, NOW)[0]
 
 
-def seed_emergency(site, groups, no_schedules=False):
+def seed_emergency(site, groups, no_schedules=False, notice=None):
     from common.models import Emergency, Interval
 
     groups = {g: [Interval(**i) for i in v] for g, v in groups.items()}
@@ -56,6 +59,7 @@ def seed_emergency(site, groups, no_schedules=False):
         days=[day],
         emergency=Emergency(active=True),
         no_schedules=no_schedules,
+        notice=notice,
     )
     publish(site, [ProviderResult("dtek-dnem", "https://example.org", ["dnipropetrovsk"], [schedule])], NOW)
 
@@ -86,3 +90,23 @@ def test_emergency_with_hours_reminds_about_tomorrow_in_the_evening(tmp_path):
 def test_no_reminder_without_emergency(tmp_path):
     seed(tmp_path)
     assert manual_reminders(tmp_path, NOW, tmp_path) == []
+
+
+CANCELLED = "За наказом НЕК Укренерго введені екстрені відключення електроенергії.\nГрафіки відключень при цьому не діють."
+
+
+def test_no_reminder_when_the_operator_cancels_schedules(tmp_path):
+    seed_emergency(tmp_path, {"1.1": []}, no_schedules=True, notice=CANCELLED)
+    assert manual_reminders(tmp_path, NOW, tmp_path) == []
+
+
+@pytest.mark.parametrize("region, notice, cancelled", [
+    ("kyiv-city", CANCELLED, True),
+    ("kyiv-city", "У місті Києві екстрені відключення, графіки не застосовуються.", True),
+    ("kyiv-city", "У частині міста екстрені відключення, графіки не діють.", False),
+    ("dnipropetrovsk", "У м. Дніпро екстрені відключення. Графіки не діють.", False),
+    ("dnipropetrovsk", "Екстрені відключення. Діють графіки погодинних відключень.", False),
+    ("dnipropetrovsk", None, False),
+])
+def test_schedules_cancelled_only_for_the_whole_region(region, notice, cancelled):
+    assert schedules_cancelled(SimpleNamespace(id=region, notice=notice)) is cancelled

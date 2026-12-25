@@ -45,6 +45,8 @@ DTEK sites are often behind bot protection, but they open fine in a normal brows
 When a region is in emergency mode without hours, the data workflow opens a
 `data-alert` issue "Schedule needs a manual update" (GitHub sends an email), and again
 in the evening when tomorrow is missing from the file. It closes itself when the file is updated.
+There is no issue when the operator's notice says that schedules do not apply in the whole region:
+the hours still listed on its page are not in effect, so do not copy them.
 
 ## From a saved DTEK page
 
