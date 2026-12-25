@@ -1,13 +1,13 @@
 import json
 from datetime import datetime, timedelta
-from types import SimpleNamespace
 
 import pytest
 
 from common.models import DaySchedule, RegionSchedule
+from common.notices import schedules_cancelled
 from common.publish import ProviderResult, publish
 from common.timeutil import KYIV
-from monitor import manual_reminders, schedules_cancelled, stale_regions
+from monitor import manual_reminders, stale_regions
 
 NOW = datetime(2026, 11, 7, 12, 0, tzinfo=KYIV)
 
@@ -109,4 +109,4 @@ def test_no_reminder_when_the_operator_cancels_schedules(tmp_path):
     ("dnipropetrovsk", None, False),
 ])
 def test_schedules_cancelled_only_for_the_whole_region(region, notice, cancelled):
-    assert schedules_cancelled(SimpleNamespace(id=region, notice=notice)) is cancelled
+    assert schedules_cancelled(notice, region) is cancelled

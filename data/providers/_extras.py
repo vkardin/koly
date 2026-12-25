@@ -18,13 +18,11 @@ from typing import Callable
 
 from common.http import get
 from common.models import DaySchedule
+from common.notices import clean
 from common.timeutil import KYIV, today_kyiv
 
 from . import _dtek_site, _mirror
 
-_TAGS = re.compile(r"<[^>]+>")
-_SITE_WORKS = re.compile(r"технічн\w+ робот|сервіс\w* тимчасово", re.I)
-_ABOUT_POWER = re.compile(r"графік|черг|аварійн|екстрен|стабілізаційн|застосовано|скасовано", re.I)
 _GPV = re.compile(r"^GPV(\d+)\.(\d+)$")
 
 
@@ -33,12 +31,7 @@ def _notice(payload: dict) -> str | None:
     text = attention.get("text") if isinstance(attention, dict) else attention if isinstance(attention, str) else None
     if not isinstance(text, str):
         return None
-    text = _TAGS.sub(" ", text).replace("\r", "")
-    lines = [" ".join(line.split()) for line in text.split("\n")]
-    text = "\n".join(line for line in lines if line).strip()
-    if _SITE_WORKS.search(text) and not _ABOUT_POWER.search(text):
-        return None  # "some of our services are down": about the operator's site, not about the power
-    return text[:1000] or None
+    return clean(text)
 
 
 def _possible(payload: dict, groups: Callable[[str], str | None], today: date) -> list[DaySchedule]:

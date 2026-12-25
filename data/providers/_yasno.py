@@ -23,6 +23,7 @@ from datetime import datetime
 from common.http import ProviderError, get
 from common.intervals import Span, build_intervals
 from common.models import DaySchedule, Emergency, RegionSchedule, group_sort_key
+from common.notices import schedules_cancelled
 from common.timeutil import iso_kyiv
 
 API = "https://app.yasno.ua/api/blackout-service/public/shutdowns/regions/{region}/dsos/{dso}/planned-outages"
@@ -144,6 +145,8 @@ def fill_from_site(schedule: RegionSchedule, gaps: list[str], fetch_site) -> Reg
 
     `fetch_site` returns the site's RegionSchedule or raises ProviderError (for
     example when the page is behind a bot challenge); then the YASNO result stands.
+    It also stands when the page's own notice says that schedules do not apply: the hours
+    below the notice are left from before. The notice of a page that was read is returned too.
     """
     if not gaps:
         return schedule
@@ -152,6 +155,9 @@ def fill_from_site(schedule: RegionSchedule, gaps: list[str], fetch_site) -> Reg
     except ProviderError as error:
         log.info("%s: site fallback unavailable: %s", schedule.region_id, error)
         return schedule
+    if schedules_cancelled(site.notice, schedule.region_id):
+        log.info("%s: the operator says schedules do not apply", schedule.region_id)
+        return schedule.model_copy(update={"notice": site.notice})
     site_days = {d.date: d for d in site.days if d.date in gaps}
     if not site_days:
         return schedule
@@ -160,5 +166,6 @@ def fill_from_site(schedule: RegionSchedule, gaps: list[str], fetch_site) -> Reg
     days = sorted(kept + list(site_days.values()), key=lambda d: d.date)
     stamps = [s for s in (schedule.updated_at, site.updated_at) if s]
     return schedule.model_copy(
-        update={"days": days, "no_schedules": False, "updated_at": max(stamps) if stamps else None}
+        update={"days": days, "no_schedules": False, "updated_at": max(stamps) if stamps else None,
+                "notice": site.notice}
     )

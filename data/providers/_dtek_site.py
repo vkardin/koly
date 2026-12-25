@@ -23,9 +23,11 @@ from datetime import datetime
 from common.http import ProviderError, get
 from common.intervals import Span, build_intervals
 from common.models import DaySchedule, RegionSchedule, group_sort_key
+from common.notices import clean
 from common.timeutil import KYIV, iso_kyiv
 
 _FACT = re.compile(r"DisconSchedule\.fact\s*=\s*")
+_NOTICE = re.compile(r'<div class="m-attention__text">(.*?)</div>', re.S)
 _GROUP = re.compile(r"^GPV(.+)$")
 
 _HALVES: dict[str, list[tuple[int, int, str]]] = {
@@ -59,8 +61,18 @@ def extract_fact(html: str) -> dict:
     return fact
 
 
+def page_notice(html: str) -> str:
+    """The notice the page opens with; "" when there is none (None would mean the page was not read)."""
+    match = _NOTICE.search(html)
+    return (clean(match[1]) if match else None) or ""
+
+
 def parse(html: str, region_id: str) -> RegionSchedule:
     return parse_fact(extract_fact(html), region_id)
+
+
+def parse_with_notice(html: str, region_id: str) -> RegionSchedule:
+    return parse(html, region_id).model_copy(update={"notice": page_notice(html)})
 
 
 def parse_fact(fact: dict, region_id: str) -> RegionSchedule:
