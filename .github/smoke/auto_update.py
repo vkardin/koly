@@ -60,5 +60,6 @@ else:
     else: print("the notification is not in the shade", flush=True)
 shot(f"{api}-3-app")
 n = job(); print("job afterwards:", n, "crash:", crashed(), flush=True)
+if crashed(): print(adb("logcat", "-d", "-b", "crash")[-5000:], flush=True)
 if not ok: print(adb("logcat", "-d", "-t", "400", "PackageInstaller:V", "PackageInstallerSession:V", "ActivityTaskManager:I", "AndroidRuntime:E", "*:S")[-6000:])
 sys.exit(not ok or not n or crashed())
