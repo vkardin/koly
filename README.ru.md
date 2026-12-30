@@ -19,8 +19,8 @@
 
 ## Скачать
 
-- **Виджет для Windows:** [koly-widget-2.1.2-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v2.1.2/koly-widget-2.1.2-setup.exe), Windows 10 и 11. Устанавливается для текущего пользователя, без прав администратора.
-- **Приложение для Android:** [koly-2.2.2.apk](https://github.com/vkardin/koly/releases/download/android-v2.2.2/koly-2.2.2.apk), Android 8.0 и новее. При первой установке Android попросит разрешить установку из браузера или файлового менеджера. Дальше приложение обновляется само, пока закрыто: Android один раз попросит разрешение.
+- **Виджет для Windows:** [koly-widget-2.1.3-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v2.1.3/koly-widget-2.1.3-setup.exe), Windows 10 и 11. Устанавливается для текущего пользователя, без прав администратора.
+- **Приложение для Android:** [koly-2.2.3.apk](https://github.com/vkardin/koly/releases/download/android-v2.2.3/koly-2.2.3.apk), Android 8.0 и новее. При первой установке Android попросит разрешить установку из браузера или файлового менеджера. Дальше приложение обновляется само, пока закрыто: Android один раз попросит разрешение.
 - **Бот в Telegram:** [@ekoly_bot](https://t.me/ekoly_bot), любой телефон или компьютер, и Mac тоже. Отдельного приложения для iPhone нет, там пользуйтесь ботом. Те же графики и карта, а перед отключением бот напишет сам. Работает и в групповых чатах: один на весь дом.
 
 Прошлые версии лежат в [Releases](https://github.com/vkardin/koly/releases).

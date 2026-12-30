@@ -19,8 +19,8 @@
 
 ## Download
 
-- **Windows widget:** [koly-widget-2.1.2-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v2.1.2/koly-widget-2.1.2-setup.exe), Windows 10 and 11. Installs for the current user, no admin rights needed.
-- **Android app:** [koly-2.2.2.apk](https://github.com/vkardin/koly/releases/download/android-v2.2.2/koly-2.2.2.apk), Android 8.0 and newer. The first time, Android asks you to allow installs from your browser or file manager. After that the app updates itself while it is closed; Android asks once to allow it.
+- **Windows widget:** [koly-widget-2.1.3-setup.exe](https://github.com/vkardin/koly/releases/download/desktop-v2.1.3/koly-widget-2.1.3-setup.exe), Windows 10 and 11. Installs for the current user, no admin rights needed.
+- **Android app:** [koly-2.2.3.apk](https://github.com/vkardin/koly/releases/download/android-v2.2.3/koly-2.2.3.apk), Android 8.0 and newer. The first time, Android asks you to allow installs from your browser or file manager. After that the app updates itself while it is closed; Android asks once to allow it.
 - **Telegram bot:** [@ekoly_bot](https://t.me/ekoly_bot), any phone or computer, Mac included. There is no separate iPhone app: use the bot there. The same schedules and map, and the bot writes to you before an outage. Works in group chats too: one for the whole building.
 
 Older versions are in [Releases](https://github.com/vkardin/koly/releases).
