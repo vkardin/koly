@@ -93,6 +93,12 @@ Operators go on changing the hours on their pages during an emergency. Hours ano
 
 Only when there are no such hours, or the operator says that schedules do not apply, `days` stays empty. The last known hours are then published apart, as `before` (updated at `beforeAt`): from what was published here, or a later version from another source. Apps show it only as something to go by, never as the current state.
 
+## What is never published
+
+- A day without hours in place of an unknown one: when the page moves on to tomorrow, today stays as last published; "no schedules" is never marked `stale`, and lists no empty tomorrow.
+- An earlier version in place of a later one, when a stand-in source is used.
+- `stale` after one missed reading: only after 100 minutes without a good one.
+
 ## Extra checks: Svitlobot
 
 For most regions the [Svitlobot timetables](https://github.com/Svitlobot-official/timetables) (CC BY 4.0, one file per group and week) are one more independent source in `checks`. Only the hours are compared with the main source, not whether an interval is an outage or a possible outage, because Svitlobot does not make that distinction. A day it has not published (`outages: null`) counts as "not published", not as "no outages".

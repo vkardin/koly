@@ -15,6 +15,10 @@ _PART = re.compile(r"частин|частков|район|громад", re.I)
 _CITY = re.compile(r"\bміст[оаіу]\b|\bм\.", re.I)
 
 
+_EMERGENCY = re.compile(r"(?:екстрен|аварійн)\w*\s+(?:\w+\s+)?відключен", re.I)
+_OVER = re.compile(r"скасован|завершен|припинен|не застосов", re.I)
+
+
 def clean(text: str) -> str | None:
     """Plain text of a notice; None if it is empty or only about the operator's site."""
     text = _html.unescape(_TAGS.sub(" ", text)).replace("\r", "")
@@ -31,5 +35,14 @@ def schedules_cancelled(notice: str | None, region_id: str) -> bool:
     The hours its page still lists are then the schedule from before, not in effect.
     """
     if not notice or not _NOT_IN_EFFECT.search(notice) or _PART.search(notice):
+        return False
+    return region_id == "kyiv-city" or not _CITY.search(notice)
+
+
+def emergency_declared(notice: str | None, region_id: str) -> bool:
+    """The operator says that emergency outages are in effect in the whole region."""
+    if not notice or not _EMERGENCY.search(notice) or _PART.search(notice):
+        return False
+    if any(_EMERGENCY.search(s) and _OVER.search(s) for s in re.split(r"[.!?\n]", notice)):
         return False
     return region_id == "kyiv-city" or not _CITY.search(notice)

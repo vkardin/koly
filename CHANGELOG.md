@@ -1,5 +1,30 @@
 # Changelog
 
+## schedules — 2026-12-30
+
+- Hours that operators change during emergency outages are collected again.
+- Today's schedule no longer disappears in the evening when the operator puts tomorrow's in its place.
+- When a source fails, an earlier version of the schedule no longer replaces a later one.
+- One missed reading no longer marks a region as outdated or ends the emergency.
+- Kyiv region shows the emergency mark too.
+
+## android 2.2.3 — 2026-12-30
+
+- The start of emergency outages no longer sends "the schedule has changed" or "no outages tomorrow".
+- Paler hours are called the last known schedule: the operator may have changed them during the emergency.
+- A day of emergency outages is no longer counted in the statistics as a day with power.
+
+## desktop 2.1.3 — 2026-12-30
+
+- The start of emergency outages no longer sends "the schedule has changed" or "no outages tomorrow".
+- Paler hours are called the last known schedule: the operator may have changed them during the emergency.
+- Schedules that have not been updated for three hours are marked as outdated.
+
+## telegram 1.2.4 — 2026-12-30
+
+- The start of emergency outages no longer sends "the schedule has changed" or "no outages tomorrow".
+- Paler hours are called the last known schedule: the operator may have changed them during the emergency.
+
 ## android 2.2.2 — 2026-12-30
 
 - During emergency outages the usual strips, clock and lists stay in their places with the schedule from before the emergency, only paler.

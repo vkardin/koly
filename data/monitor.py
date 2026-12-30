@@ -49,7 +49,7 @@ def stale_regions(site: Path, now: datetime, stale_after: timedelta = STALE_AFTE
             lines.append(f"- `{path.name}` is not valid against the schema")
             continue
         age = now - datetime.fromisoformat(region.fetchedAt)
-        if region.status == "stale" and age >= stale_after:
+        if age >= stale_after:  # whatever its status: a region without schedules keeps "no_schedules"
             # Keep the line stable between runs so the issue is not edited every time.
             lines.append(
                 f"- **{region.id}** ({region.provider}): last successful fetch "
@@ -81,13 +81,17 @@ def manual_reminders(site: Path, now: datetime, manual_dir: Path = MANUAL_DIR) -
         if region.status == "no_schedules" or day is None or not any(day.groups.values()):
             if schedules_cancelled(region.notice, region.id):
                 continue
+            if any(d.date == today.isoformat() for d in region.before):
+                continue  # the apps show the last known hours
             if now - datetime.fromisoformat(region.updatedAt) < MANUAL_AFTER:
                 continue
             lines.append(
                 f"- **{region.id}**: emergency mode and no hours for today. "
                 f"Copy the schedule from {region.sourceUrl} into `data/manual/{region.id}.json`."
             )
-        elif manual.exists() and now.hour >= TOMORROW_REMINDER_HOUR and tomorrow not in manual.read_text(encoding="utf-8"):
+        elif (manual.exists() and now.hour >= TOMORROW_REMINDER_HOUR
+              and today.isoformat() in (text := manual.read_text(encoding="utf-8")) and tomorrow not in text):
+            # Only while today's hours come from the file: an old file is not in use.
             lines.append(
                 f"- **{region.id}**: emergency mode and `data/manual/{region.id}.json` has no schedule for "
                 f"{tomorrow}. Copy it from {region.sourceUrl} once DTEK publishes it."

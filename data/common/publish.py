@@ -29,6 +29,9 @@ from .timeutil import iso_kyiv
 log = logging.getLogger("koly.publish")
 
 HEARTBEAT = timedelta(minutes=60)
+# A region whose source does not answer is marked stale after this time since the last good fetch
+# (which is written at least every HEARTBEAT).
+STALE_AFTER = timedelta(minutes=100)
 
 
 @dataclass
@@ -164,8 +167,13 @@ def publish(site: Path, results: list[ProviderResult], now: datetime) -> Publish
                 if previous is None:
                     report.failed.append(region_id)
                     continue
+                has_today = any(d.date == now_iso[:10] for d in previous.days)
+                if has_today and not _older_than(previous.fetchedAt, now, STALE_AFTER):
+                    continue  # one missed reading is not outdated data
                 report.stale.append(region_id)
-                if previous.status == "stale":
+                # "No schedules" stays what it is: marked stale, its empty days would read as power all day.
+                # Apps see the age of the file themselves.
+                if previous.status in ("stale", "no_schedules"):
                     continue
                 candidate = previous.model_copy(update={"status": "stale"})
             elif previous is not None:

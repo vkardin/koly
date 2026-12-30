@@ -70,7 +70,7 @@ export async function checkUpcoming(s: Settings, data: DataState) {
     const region = data.regions[place.regionId];
     if (!region || region.status === "no_schedules") continue;
     const ps = placeStatus(region, place.group, now);
-    if (ps.untilChange == null || ps.changeAt == null || ps.untilChange <= 0 || ps.untilChange > lead) continue;
+    if (!ps.hasToday || ps.untilChange == null || ps.changeAt == null || ps.untilChange <= 0 || ps.untilChange > lead) continue;
     const goingOff = ps.state === "on" && ps.nextState !== "on";
     const comingOn = ps.state !== "on" && ps.nextState === "on";
     if ((goingOff && !s.notify.beforeOff) || (comingOn && !s.notify.beforeOn) || (!goingOff && !comingOn)) continue;
@@ -97,7 +97,8 @@ export async function checkAfterRefresh(s: Settings, data: DataState) {
   let changed = false;
   for (const place of s.places) {
     const region = data.regions[place.regionId];
-    if (!region) continue;
+    // An emergency without hours has nothing to compare: its empty day is neither a new schedule nor "no outages".
+    if (!region || (region.status === "no_schedules" && region.emergency?.active)) continue;
     const inScope = placesInScope(s).some((p) => p.id === place.id);
     const sigKey = `${place.id}|${place.regionId}|${place.group}|${now.date}`;
     const sig = scheduleSignature(region, place.group, now.date);
@@ -110,7 +111,7 @@ export async function checkAfterRefresh(s: Settings, data: DataState) {
       }
     }
     const tomorrowKey = `${place.id}|${place.regionId}|${place.group}|${now.tomorrow}`;
-    const hasTomorrow = !!region.days.find((d) => d.date === now.tomorrow);
+    const hasTomorrow = region.status !== "no_schedules" && !!region.days.find((d) => d.date === now.tomorrow);
     if (hasTomorrow && !state.tomorrowSeen[tomorrowKey]) {
       state.tomorrowSeen[tomorrowKey] = true;
       changed = true;

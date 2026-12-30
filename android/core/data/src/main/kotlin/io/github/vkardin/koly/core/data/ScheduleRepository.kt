@@ -10,6 +10,7 @@ import io.github.vkardin.koly.core.model.KYIV
 import io.github.vkardin.koly.core.model.KolyJson
 import io.github.vkardin.koly.core.model.PowerState
 import io.github.vkardin.koly.core.model.RegionFile
+import io.github.vkardin.koly.core.model.RegionStatus
 import io.github.vkardin.koly.core.model.buildSegments
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -155,6 +156,8 @@ class ScheduleRepository @Inject constructor(
     private suspend fun recordHistory(regionId: String) {
         val json = cache.get(regionKey(regionId))?.json ?: return
         val region = KolyJson.decodeFromString(RegionFile.serializer(), json)
+        // In an emergency without hours the day is unknown, not a day with power: what is recorded stays.
+        if (region.status == RegionStatus.NO_SCHEDULES && region.emergency.active) return
         val items = region.days.flatMap { day ->
             day.groups.map { (group, intervals) ->
                 val segs = buildSegments(intervals)

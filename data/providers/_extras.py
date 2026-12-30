@@ -16,10 +16,10 @@ import re
 from datetime import date, datetime, time, timedelta
 from typing import Callable
 
-from common.http import get
+from common.http import ProviderError, get
 from common.models import DaySchedule
 from common.notices import clean
-from common.timeutil import KYIV, today_kyiv
+from common.timeutil import KYIV, now_kyiv, today_kyiv
 
 from . import _dtek_site, _mirror
 
@@ -32,6 +32,19 @@ def _notice(payload: dict) -> str | None:
     if not isinstance(text, str):
         return None
     return clean(text)
+
+
+def _current(payload: dict, now: datetime) -> bool:
+    """The file speaks about today: yesterday's "schedules do not apply" must not cancel today's hours."""
+    fact = payload.get("fact")
+    data = fact.get("data") if isinstance(fact, dict) else None
+    midnight = str(int(datetime.combine(today_kyiv(now), time(), KYIV).timestamp()))
+    if isinstance(data, dict) and midnight in data:
+        return True
+    try:
+        return now - _mirror.refreshed_at(payload) < timedelta(hours=6)
+    except ProviderError:
+        return False
 
 
 def _possible(payload: dict, groups: Callable[[str], str | None], today: date) -> list[DaySchedule]:
@@ -74,8 +87,12 @@ class DtekExtras:
         self.url = _mirror.OUTAGE_DATA_UA.format(name=mirror_name)
         self.groups = groups
 
-    def __call__(self) -> tuple[str | None, list[DaySchedule]]:
+    def __call__(self) -> tuple[str | None, list[DaySchedule], bool]:
+        """Notice, possible schedule, and whether the notice is the mirror's own wording, not the operator's."""
         payload = get(self.url, accept="application/json").json()
         if not isinstance(payload, dict):
-            return None, []
-        return _notice(payload), _possible(payload, self.groups, today_kyiv())
+            return None, [], False
+        meta = payload.get("meta")
+        own_words = isinstance(meta, dict) and bool(meta.get("fallback"))
+        notice = _notice(payload) if _current(payload, now_kyiv()) else None
+        return notice, _possible(payload, self.groups, today_kyiv()), own_words

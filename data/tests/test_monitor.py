@@ -24,7 +24,12 @@ def fail(site, at):
 
 def test_fresh_data_has_no_alert(tmp_path):
     seed(tmp_path)
-    assert stale_regions(tmp_path, NOW + timedelta(hours=10)) == []
+    assert stale_regions(tmp_path, NOW + timedelta(hours=1)) == []
+
+
+def test_a_region_without_schedules_that_stopped_updating_alerts_too(tmp_path):
+    seed_emergency(tmp_path, {"1.1": []}, no_schedules=True)
+    assert len(stale_regions(tmp_path, NOW + timedelta(hours=7))) == 1
 
 
 def test_short_outage_has_no_alert(tmp_path):
