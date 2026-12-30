@@ -123,6 +123,8 @@
     notes.replaceChildren();
     if (region.notice) notes.append(el('p', 'note-info', region.notice));
     if (region.emergency?.active) notes.append(el('p', 'note-warn', T.w_emergency));
+    const before = region.status === 'no_schedules' && region.emergency?.active && intervals((region.before || []).find(d => d.date === now.date), group);
+    if (before && before.length) notes.append(el('p', 'note-info', fill(T.w_before, {t: before.map(i => hm(i.from) + '–' + (i.to === 1440 ? '24:00' : hm(i.to))).join(', ')})));
     if (region.status === 'stale') notes.append(el('p', 'note-warn', T.w_stale));
     if (region.status === 'no_schedules') notes.append(el('p', 'note-warn', T.w_noschedules));
     foot.replaceChildren();

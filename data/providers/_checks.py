@@ -9,6 +9,7 @@ works is published instead, so a parsing error at one source does not leave a re
 The same goes for emergency mode without hours: newer hours from another source are used, and
 the region stays marked as being in emergency mode. When the operator's notice says that schedules
 do not apply in the whole region, hours are not taken from anywhere: they are not in effect.
+The schedule from before the emergency is published apart, as `before`, only to go by.
 
 Other sources that read the operator's own site are throttled (`min_interval`), so the
 operator does not get more requests than before; mirrors live on GitHub and are cheap.
@@ -220,6 +221,11 @@ class Checked:
                         "days": schedule.days, "no_schedules": False, "updated_at": schedule.updated_at})
                     readings = readings[:i] + readings[i + 1:]
                     break
+        before: list[DaySchedule] = []
+        if main.no_schedules and main.emergency.active:
+            # Hours another source still lists: not in effect, but something to go by (see `publish`).
+            before = next((days for _, s, _ in readings if s is not None and not s.no_schedules
+                           and (days := [d for d in s.days if d.date >= today and any(d.groups.values())])), [])
         previous = _previous(self.site, region_id)
         last = {c.source: c for c in previous.checks} if previous else {}
         checks: list[SourceCheck] = []
@@ -255,7 +261,7 @@ class Checked:
             checks.append(SourceCheck(**base, updatedAt=schedule.updated_at, result=result, days=days))
             if result == "different":
                 log.warning("%s: %s disagrees on %s", region_id, source.id, [d.date for d in days] or "schedules")
-        update: dict = {"checks": checks, "notice": notice}
+        update: dict = {"checks": checks, "notice": notice, "before": before}
         if possible is not None:
             update["possible"] = possible
         return [main.model_copy(update=update)]

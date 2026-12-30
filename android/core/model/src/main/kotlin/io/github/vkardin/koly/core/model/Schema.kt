@@ -113,7 +113,14 @@ data class RegionFile(
     val notice: String? = null,
     /** The operator's weekly "possible outages" for the same dates. */
     val possible: List<DaySchedule> = emptyList(),
+    /** Emergency mode without hours: the last schedule before it, only to go by. */
+    val before: List<DaySchedule> = emptyList(),
 ) {
+    /** The hours a group had on [date] before the emergency; empty when real hours are published. */
+    fun hoursBefore(group: String, date: String): List<Interval> =
+        if (status != RegionStatus.NO_SCHEDULES || !emergency.active) emptyList()
+        else before.firstOrNull { it.date == date }?.groups?.get(group).orEmpty()
+
     fun isValidFor(expectedId: String): Boolean = id == expectedId
 
     /** Names of other sources that show the same schedule. */

@@ -111,6 +111,12 @@ export interface PlaceStatus {
   offCountTomorrow: number;
 }
 
+/** "08:30–12:00, 19:00–22:30": a group's hours today from before an emergency without hours; "" when there are none. */
+export function hoursBefore(region: RegionFile | undefined, group: string, date: string): string {
+  if (region?.status !== "no_schedules" || !region.emergency?.active) return "";
+  return (region.before?.find((d) => d.date === date)?.groups[group] ?? []).map((i) => `${i.from}–${i.to}`).join(", ");
+}
+
 export function placeStatus(region: RegionFile | undefined, group: string, now: KyivNow): PlaceStatus {
   const todayDay = findDay(region, now.date);
   const tomorrowDay = findDay(region, now.tomorrow);

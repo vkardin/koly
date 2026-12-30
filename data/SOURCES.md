@@ -87,6 +87,10 @@ Regions without an open address directory (Kharkiv, Chernihiv, Cherkasy, Cherniv
 
 Map data © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/); the published house tiles are under the same licence.
 
+## Emergency outages without hours
+
+`days` stays empty then, because no schedule is in effect. The last schedule from before the emergency is published apart, as `before`: from what was published here, or from another source that still lists it. Apps show it only as something to go by, never as the current state.
+
 ## Extra checks: Svitlobot
 
 For most regions the [Svitlobot timetables](https://github.com/Svitlobot-official/timetables) (CC BY 4.0, one file per group and week) are one more independent source in `checks`. Only the hours are compared with the main source, not whether an interval is an outage or a possible outage, because Svitlobot does not make that distinction. A day it has not published (`outages: null`) counts as "not published", not as "no outages".

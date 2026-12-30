@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSegments, dialParts, filamentShare, formatCountdown, kyivNow, placeStatus, type KyivNow } from "../src/core/schedule";
+import { buildSegments, dialParts, filamentShare, formatCountdown, hoursBefore, kyivNow, placeStatus, type KyivNow } from "../src/core/schedule";
 import type { RegionFile } from "../src/core/types";
 
 function region(days: RegionFile["days"]): RegionFile {
@@ -192,4 +192,13 @@ test("the clock shows the next twelve hours, over midnight too", () => {
   // Tomorrow is not published: nobody knows how long the last stretch is.
   const alone = dialParts(placeStatus(region([r.days[0]]), "1.1", now), now.minutes);
   assert.deepEqual(alone.map((p) => [p.to, p.length]), [[1200, 1200], [1440, null]]);
+});
+
+test("the schedule from before an emergency is only shown while there are no hours", () => {
+  const days = [{ date: "2026-11-28", groups: { "1.1": [{ from: "08:30", to: "12:00", type: "off" as const }] } }];
+  const r: RegionFile = { ...region([]), status: "no_schedules", emergency: { active: true, note: null, since: null }, before: days };
+  assert.equal(hoursBefore(r, "1.1", "2026-11-28"), "08:30–12:00");
+  assert.equal(hoursBefore(r, "1.1", "2026-11-29"), "");
+  assert.equal(hoursBefore({ ...r, status: "ok" }, "1.1", "2026-11-28"), "");
+  assert.equal(hoursBefore({ ...r, before: undefined }, "1.1", "2026-11-28"), "");
 });

@@ -48,14 +48,14 @@ def test_broken_file_alerts(tmp_path):
     assert "not valid" in stale_regions(tmp_path, NOW)[0]
 
 
-def seed_emergency(site, groups, no_schedules=False, notice=None):
+def seed_emergency(site, groups, no_schedules=False, notice=None, updated="2026-11-07T08:00:00+02:00"):
     from common.models import Emergency, Interval
 
     groups = {g: [Interval(**i) for i in v] for g, v in groups.items()}
     day = DaySchedule(date="2026-11-07", groups=groups)
     schedule = RegionSchedule(
         region_id="dnipropetrovsk",
-        updated_at="2026-11-07T11:00:00+02:00",
+        updated_at=updated,
         days=[day],
         emergency=Emergency(active=True),
         no_schedules=no_schedules,
@@ -73,6 +73,12 @@ def test_emergency_without_hours_asks_for_a_manual_schedule(tmp_path):
     assert "dnipropetrovsk" in line and "no hours for today" in line
     seed_emergency(tmp_path / "site2", {"1.1": []}, no_schedules=True)
     assert len(manual_reminders(tmp_path / "site2", NOW, tmp_path)) == 1
+
+
+def test_no_reminder_in_the_first_hours_of_an_emergency(tmp_path):
+    seed_emergency(tmp_path, {"1.1": []}, no_schedules=True, updated="2026-11-07T11:00:00+02:00")
+    assert manual_reminders(tmp_path, NOW, tmp_path) == []
+    assert len(manual_reminders(tmp_path, NOW + timedelta(hours=2), tmp_path)) == 1
 
 
 def test_emergency_with_hours_reminds_about_tomorrow_in_the_evening(tmp_path):

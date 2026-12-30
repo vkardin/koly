@@ -101,6 +101,7 @@ private fun StatusCardContent(view: PlaceView, state: HomeState) {
             view.noSchedules && view.emergency -> {
                 Text(stringResource(R.string.emergency_title), style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.emergency_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                HoursBefore(view, state.now.date.toString())
             }
             view.noSchedules -> {
                 StatusLabel(PowerState.ON)
@@ -191,6 +192,7 @@ internal fun ClockView(
                 ),
                 style = MaterialTheme.typography.headlineSmall,
             )
+            HoursBefore(selected, state.now.date.toString())
         }
         return
     }
@@ -290,6 +292,7 @@ internal fun AllPlacesView(views: List<PlaceView>, state: HomeState) {
                 Spacer(Modifier.height(10.dp))
                 DayBar(v.status.today, nowMinutes = state.now.minutes, showLabels = false, showDurations = false, barHeight = 14.dp)
             }
+            HoursBefore(v, state.now.date.toString())
         }
         Spacer(Modifier.height(10.dp))
     }
@@ -352,6 +355,19 @@ internal fun OtherSources(view: PlaceView, date: String, onlyDisagreement: Boole
         else stringResource(R.string.source_differs_no_time, check.name, list)
         Text(text, style = MaterialTheme.typography.bodySmall, color = c.maybeText)
     }
+}
+
+/** Emergency outages without hours: the schedule from before them, so there is something to go by. */
+@Composable
+private fun HoursBefore(view: PlaceView, date: String) {
+    val hours = view.region?.hoursBefore(view.place.group, date).orEmpty()
+    if (hours.isEmpty()) return
+    Spacer(Modifier.height(8.dp))
+    Text(
+        stringResource(R.string.emergency_before, hours.joinToString(", ") { it.from + "–" + it.to }),
+        style = MaterialTheme.typography.bodyMedium,
+        color = LocalKolyColors.current.maybeText,
+    )
 }
 
 /** The operator's notice and its weekly "possible outages" for this group, when it publishes them. */

@@ -11,7 +11,7 @@ import { dayDetails, sourceSummary, type DayDetails } from "./core/details";
 import { agoText, durationText, getLang, setLang, t, trayLabels, type StringKey } from "./core/i18n";
 import { checkAfterRefresh, checkUpcoming } from "./core/notify";
 import { countdownHtml, esc, filamentSvg, logoMark, renderBar, renderClock } from "./core/render";
-import { dialParts, filamentShare, formatHm, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
+import { dialParts, filamentShare, formatHm, hoursBefore, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
 import { loadSettings, onSettingsChanged, readJson, saveSettings, writeJson } from "./core/store";
 import { applyTheme, onSystemThemeChange } from "./core/theme";
 import { findUpdate, installAndRestart } from "./core/update";
@@ -72,7 +72,10 @@ function emergencyBanner(places: Place[]): string {
   const active = places.find((p) => data.regions[p.regionId]?.emergency?.active);
   if (!active) return "";
   const note = data.regions[active.regionId].emergency.note;
-  return `<div class="emergency" role="alert">⚡ ${esc(t("emergency"))}${note ? ` — ${esc(note)}` : ""}</div>`;
+  const today = kyivNow().date;
+  const before = places.map((p) => ({ p, hours: hoursBefore(data.regions[p.regionId], p.group, today) })).filter((x) => x.hours)
+    .map((x) => `<br>${places.length > 1 ? `${esc(x.p.label)}: ` : ""}${esc(t("emergencyBefore", { t: x.hours }))}`).join("");
+  return `<div class="emergency" role="alert">⚡ ${esc(t("emergency"))}${note ? ` — ${esc(note)}` : ""}${before}</div>`;
 }
 
 /** Short warnings for the compact views, which have no footer: emergency, offline, stale, demo. */

@@ -244,7 +244,7 @@ export class Hub extends DurableObject<Env> {
     const prev = old ? (JSON.parse(String(old.body)) as Region) : null;
     const slim: Region = {
       id, provider: next.provider, sourceUrl: "", fetchedAt: next.fetchedAt, updatedAt: next.updatedAt, status: next.status,
-      emergency: next.emergency, days: next.days,
+      emergency: next.emergency, days: next.days, before: next.before,
     };
     this.sql.exec("INSERT INTO regions VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET etag=excluded.etag, body=excluded.body", id, etag, JSON.stringify(slim));
 
