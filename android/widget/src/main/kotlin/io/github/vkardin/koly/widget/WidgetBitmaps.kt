@@ -90,7 +90,7 @@ object WidgetBitmaps {
         val bmp = createBitmap(source.width, source.height)
         val canvas = Canvas(bmp)
         if (disc != null) canvas.drawCircle(bmp.width / 2f, bmp.height / 2f, min(bmp.width, bmp.height) / 2f, paint(disc))
-        canvas.drawBitmap(source, 0f, 0f, Paint().apply { alpha = 140 })
+        canvas.drawBitmap(source, 0f, 0f, Paint().apply { alpha = 178 })
         return bmp
     }
 

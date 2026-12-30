@@ -370,7 +370,7 @@ internal fun OtherSources(view: PlaceView, date: String, onlyDisagreement: Boole
 }
 
 /** The schedule from before an emergency stays where it always is, only paler. */
-internal fun Modifier.dimmedIf(dimmed: Boolean): Modifier = if (dimmed) alpha(0.55f) else this
+internal fun Modifier.dimmedIf(dimmed: Boolean): Modifier = if (dimmed) alpha(0.7f) else this
 
 /** The operator's notice and its weekly "possible outages" for this group, when it publishes them. */
 @Composable
