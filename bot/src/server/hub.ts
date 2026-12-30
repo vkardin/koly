@@ -249,7 +249,11 @@ export class Hub extends DurableObject<Env> {
     this.sql.exec("INSERT INTO regions VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET etag=excluded.etag, body=excluded.body", id, etag, JSON.stringify(slim));
 
     const tomorrow = addDays(today, 1);
-    const day = (r: Region | null, date: string) => r?.days.find((d) => d.date === date);
+    // The day to compare. In an emergency without hours that is the last known one; an empty tomorrow without
+    // schedules is not "no outages tomorrow".
+    const silent = (r: Region | null) => !!r && r.status === "no_schedules" && r.emergency.active;
+    const day = (r: Region | null, date: string) =>
+      r?.status === "no_schedules" && date !== today ? undefined : (silent(r) ? r!.before ?? [] : r?.days ?? []).find((d) => d.date === date);
     const groups = new Set([...next.days.flatMap((d) => Object.keys(d.groups)), ...(prev?.days ?? []).flatMap((d) => Object.keys(d.groups))]);
     // Tomorrow's list may name only the groups with outages, so everyone's group counts as published.
     for (const r of this.sql.exec("SELECT DISTINCT grp FROM places WHERE region=?", id).toArray()) groups.add(String(r.grp));
@@ -257,7 +261,7 @@ export class Hub extends DurableObject<Env> {
       const pick = (r: Region | null, date: string) => JSON.stringify(day(r, date)?.groups[grp] ?? []);
       this.planGroup(slim, grp, today, now);
       if (!prev) continue; // The first look at a region is not a change.
-      if (day(prev, today) && day(next, today) && pick(prev, today) !== pick(next, today)) this.addJob("changed", id, grp, null, {}, now + 3600);
+      if (!silent(next) && day(prev, today) && day(next, today) && pick(prev, today) !== pick(next, today)) this.addJob("changed", id, grp, null, {}, now + 3600);
       if (!day(prev, tomorrow) && day(next, tomorrow)) this.addJob("tomorrow", id, grp, null, { segments: segmentsOf(day(next, tomorrow), grp) }, now + 3 * 3600);
     }
   }

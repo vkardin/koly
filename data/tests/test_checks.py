@@ -234,7 +234,7 @@ def test_emergency_without_hours_ignores_older_hours():
     main = emergency_without_hours(f"{T}T03:00:00+02:00")
     hours = sched(day(T, **{"1_1": [("08:00", "12:00")]})).model_copy(update={"updated_at": f"{T}T02:00:00+02:00"})
     [out] = Checked(Fake(main), [Source("y", "mirror", "Y", "https://y", lambda r: hours)]).fetch()
-    assert out.no_schedules and out.days == main.days
+    assert out.no_schedules and out.days == main.days[:1]
 
 
 CANCELLED = "Введені екстрені відключення електроенергії.\nГрафіки відключень при цьому не діють."
@@ -249,7 +249,7 @@ def test_cancelled_hours_are_not_taken_from_another_source(page_notice, copied):
     main = emergency_without_hours(f"{T}T01:00:00+02:00").model_copy(update={"notice": page_notice})
     source = Source("y", "mirror", "Y", "https://y", lambda r: newer_hours())
     [out] = Checked(Fake(main), [source], lambda: (copied, [])).fetch()
-    assert out.no_schedules and out.emergency.active and out.days == main.days
+    assert out.no_schedules and out.emergency.active and out.days == main.days[:1]
     assert out.notice == CANCELLED
     assert [(c.result, c.days) for c in out.checks] == [("older", [])]
 
@@ -297,3 +297,104 @@ def test_mirror_without_an_update_time_and_unchanged_for_hours():
     assert [(i.from_, i.to) for i in out.days[0].groups["1.1"]] == [("12:00", "13:00")]
     with pytest.raises(ProviderError):  # but an old file that does not reach today says nothing
         _mirror.parse(mirror_file(refreshed, TODAY - timedelta(days=1)), "dnipropetrovsk", TODAY, now, mirror, False)
+
+
+def published(tmp_path, schedule):
+    from common.publish import ProviderResult, publish
+    from common.timeutil import now_kyiv
+
+    publish(tmp_path, [ProviderResult("fake", "https://example.org", ["lviv"], [schedule])], now_kyiv())
+
+
+def fetch(tmp_path, main, *hours, extras=None, stamped=None):
+    sources = [Source(str(n), "mirror", str(n), "https://x", lambda r, h=h: h) for n, h in enumerate(hours)]
+    provider = Fake(main)
+    if stamped is not None:
+        provider.reports_emergency = stamped
+    checked = Checked(provider, sources, extras)
+    checked.bind_site(tmp_path)
+    [out] = checked.fetch()
+    return out
+
+
+def at(schedule, time, **more):
+    return schedule.model_copy(update={"updated_at": f"{T}T{time}:00+02:00", **more})
+
+
+OFF = {"1_1": [("08:00", "12:00")]}
+LATER = {"1_1": [("13:00", "17:00")]}
+
+
+def test_todays_hours_stay_when_the_page_moves_on_to_tomorrow(tmp_path):
+    published(tmp_path, at(sched(day(T, **OFF)), "10:00"))
+    out = fetch(tmp_path, at(sched(day(TOMORROW, **LATER)), "20:00"))
+    assert [d.date for d in out.days] == [T, TOMORROW]
+    assert out.days[0] == day(T, **OFF)
+
+
+def test_an_earlier_version_does_not_replace_a_later_one(tmp_path):
+    published(tmp_path, at(sched(day(T, **LATER)), "10:00"))
+    with pytest.raises(ProviderError):
+        fetch(tmp_path, ProviderError("down"), at(sched(day(T, **OFF)), "06:00"))
+    assert fetch(tmp_path, ProviderError("down"), at(sched(day(T, **OFF)), "11:00")).days == [day(T, **OFF)]
+
+
+def test_emergency_hours_stay_when_their_source_is_missed_once(tmp_path):
+    main = emergency_without_hours(f"{T}T01:00:00+02:00")
+    published(tmp_path, fetch(tmp_path, main, newer_hours()))
+    out = fetch(tmp_path, main)
+    assert not out.no_schedules and out.emergency.active and out.days == newer_hours().days
+    # A newer "emergency, no hours" of the source does end them.
+    assert fetch(tmp_path, emergency_without_hours(f"{T}T03:00:00+02:00")).no_schedules
+
+
+def test_the_notice_survives_a_failed_request(tmp_path):
+    main = emergency_without_hours(f"{T}T01:00:00+02:00")
+    published(tmp_path, fetch(tmp_path, main, newer_hours(), extras=lambda: (CANCELLED, [])))
+
+    def down():
+        raise ProviderError("down")
+    out = fetch(tmp_path, main, newer_hours(), extras=down)
+    assert out.notice == CANCELLED and out.no_schedules
+
+
+def test_emergency_known_only_from_the_notice(tmp_path):
+    hours = at(sched(day(T, **OFF)), "10:00")
+    declared = lambda own: lambda: ("Екстрені відключення. Плановий графік не діє.", [], own)
+    out = fetch(tmp_path, hours, extras=declared(True), stamped=False)  # a mirror says nothing of emergencies itself
+    assert out.emergency.active and out.days == hours.days
+    out = fetch(tmp_path, hours, extras=declared(True))  # the operator's own data denies the mirror's wording
+    assert not out.emergency.active and out.notice is None
+    assert fetch(tmp_path, hours, extras=declared(False)).emergency.active  # the operator's own words count
+
+
+def test_emergency_today_with_tomorrow_already_published(tmp_path):
+    from common.models import Emergency
+
+    published(tmp_path, at(sched(day(T, **OFF)), "10:00"))
+    main = at(sched(day(TOMORROW, **OFF)), "20:00", emergency=Emergency(active=True))
+    out = fetch(tmp_path, main)
+    assert [d.date for d in out.days] == [T, TOMORROW] and out.days[0] == day(T, **OFF)
+    out = fetch(tmp_path, main, at(sched(day(T, **LATER)), "15:00"))  # changed after our last look
+    assert out.days == [day(T, **LATER), day(TOMORROW, **OFF)]
+
+
+@pytest.mark.parametrize("notice, declared", [
+    ("Екстрені відключення. Плановий графік не діє.", True),
+    ("Введені аварійні відключення.", True),
+    ("Екстрені відключення скасовано. Діють графіки.", False),
+    ("У частині області екстрені відключення.", False),
+    ("Повідомлено про аварію або масові відключення. Графік може не діяти.", False),
+])
+def test_emergency_declared(notice, declared):
+    from common.notices import emergency_declared
+
+    assert emergency_declared(notice, "kyiv") is declared
+
+
+@pytest.mark.parametrize("notice, in_effect", [(CANCELLED, False), ("Графік може не діяти.", True)])
+def test_a_silent_main_source_does_not_end_the_emergency(tmp_path, notice, in_effect):
+    published(tmp_path, fetch(tmp_path, emergency_without_hours(f"{T}T01:00:00+02:00"), extras=lambda: (notice, [])))
+    out = fetch(tmp_path, ProviderError("down"), newer_hours(), extras=lambda: (notice, []))
+    assert out.emergency.active and out.no_schedules is not in_effect
+    assert (out.days if in_effect else out.before) == newer_hours().days

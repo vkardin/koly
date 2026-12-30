@@ -68,7 +68,10 @@ def test_changed_schedule_is_written(tmp_path):
 def test_failure_keeps_data_and_marks_stale(tmp_path):
     publish(tmp_path, [ok(schedule())], NOW)
     before = read(tmp_path, "v1/regions/odesa.json")
-    report = publish(tmp_path, [failed()], NOW + timedelta(minutes=10))
+    # One missed reading is not outdated data yet.
+    assert publish(tmp_path, [failed()], NOW + timedelta(minutes=10)).stale == []
+    assert read(tmp_path, "v1/regions/odesa.json")["status"] == "ok"
+    report = publish(tmp_path, [failed()], NOW + timedelta(minutes=110))
     after = read(tmp_path, "v1/regions/odesa.json")
     assert report.stale == ["odesa"]
     assert after["status"] == "stale"
@@ -76,9 +79,9 @@ def test_failure_keeps_data_and_marks_stale(tmp_path):
     assert after["fetchedAt"] == before["fetchedAt"]
     assert read(tmp_path, "v1/index.json")["regions"][0]["status"] == "stale"
     # A second failure changes nothing.
-    assert publish(tmp_path, [failed()], NOW + timedelta(minutes=20)).written == []
+    assert publish(tmp_path, [failed()], NOW + timedelta(minutes=120)).written == []
     # Recovery publishes ok again.
-    publish(tmp_path, [ok(schedule())], NOW + timedelta(minutes=30))
+    publish(tmp_path, [ok(schedule())], NOW + timedelta(minutes=130))
     assert read(tmp_path, "v1/regions/odesa.json")["status"] == "ok"
 
 
@@ -90,7 +93,7 @@ def test_failure_without_previous_data_writes_nothing(tmp_path):
 
 def test_missing_region_in_result_is_treated_as_failure(tmp_path):
     publish(tmp_path, [ok(schedule())], NOW)
-    report = publish(tmp_path, [ok()], NOW + timedelta(minutes=10))
+    report = publish(tmp_path, [ok()], NOW + timedelta(minutes=110))
     assert report.stale == ["odesa"]
 
 
@@ -181,3 +184,10 @@ def test_hours_changed_during_the_emergency_replace_the_earlier_ones(tmp_path):
     for minutes in (30, 40):  # and they stay when no source was read
         publish(tmp_path, [ok(emergency())], NOW + timedelta(minutes=minutes))
         assert read(tmp_path, "v1/regions/odesa.json")["before"][0]["groups"]["1.1"][0]["to"] == "09:00"
+
+
+def test_no_schedules_never_turns_into_a_day_of_power(tmp_path):
+    publish(tmp_path, [ok(emergency())], NOW)
+    report = publish(tmp_path, [failed()], NOW + timedelta(hours=5))
+    assert report.stale == ["odesa"]
+    assert read(tmp_path, "v1/regions/odesa.json")["status"] == "no_schedules"

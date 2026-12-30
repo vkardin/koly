@@ -20,6 +20,7 @@ import io.github.vkardin.koly.core.model.AppSettings
 import io.github.vkardin.koly.core.model.KyivNow
 import io.github.vkardin.koly.core.model.DAY_MINUTES
 import io.github.vkardin.koly.core.model.PowerState
+import io.github.vkardin.koly.core.model.RegionStatus
 import io.github.vkardin.koly.core.model.Segment
 import io.github.vkardin.koly.core.model.formatHm
 import io.github.vkardin.koly.core.model.scheduleSignature
@@ -163,6 +164,9 @@ class SyncManager @Inject constructor(
         val seenTomorrow = prefs.getStringSet(KEY_TOMORROW, emptySet()).orEmpty().toMutableSet()
         for (place in s.places) {
             val region = snapshot.regions[place.regionId] ?: continue
+            val noSchedules = region.status == RegionStatus.NO_SCHEDULES
+            // An emergency without hours has nothing to compare: its empty day is neither a new schedule nor "no outages".
+            if (noSchedules && region.emergency.active) continue
             val inScope = s.notifyPlaces.any { it.id == place.id }
             val base = "${place.id}|${place.regionId}|${place.group}"
             val todayKey = "$base|${now.date}"
@@ -181,7 +185,7 @@ class SyncManager @Inject constructor(
                 }
             }
             val tomorrowKey = "$base|${now.tomorrow}"
-            if (region.day(now.tomorrow.toString()) != null && tomorrowKey !in seenTomorrow) {
+            if (!noSchedules && region.day(now.tomorrow.toString()) != null && tomorrowKey !in seenTomorrow) {
                 seenTomorrow += tomorrowKey
                 if (!firstTime && inScope && s.notify.tomorrowPublished && !quiet) {
                     val view = buildPlaceView(place, snapshot, now, context.appLanguage())

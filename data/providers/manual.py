@@ -20,12 +20,13 @@ still publishes a schedule for most of the region.
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from common.http import NotPublished, ProviderError
-from common.models import DaySchedule, Emergency, RegionSchedule
+from common.models import DaySchedule, RegionSchedule
 from common.regions import REGION_NAMES
 from common.timeutil import today_kyiv
 
@@ -71,13 +72,18 @@ class ManualFallback:
     def __getattr__(self, name):
         return getattr(self.provider, name)
 
-    def _from_manual(self, region_id: str, emergency: Emergency | None = None) -> RegionSchedule | None:
+    def _from_manual(self, region_id: str, source: RegionSchedule | None = None) -> RegionSchedule | None:
         try:
             [schedule] = self.manual[region_id].fetch()
         except (ProviderError, NotPublished):
             return None
-        if emergency is not None:
-            schedule = schedule.model_copy(update={"emergency": emergency})
+        if not any(d.date == today_kyiv().isoformat() for d in schedule.days):
+            return None  # tomorrow alone would hide what is known about today
+        if source is not None:
+            if source.before_at and datetime.fromisoformat(source.before_at) > datetime.fromisoformat(schedule.updated_at):
+                return None  # the hours another source lists are later than the file
+            schedule = schedule.model_copy(update={
+                "emergency": source.emergency, "notice": source.notice, "possible": source.possible})
         return schedule
 
     def fetch(self) -> list[RegionSchedule]:
@@ -91,7 +97,7 @@ class ManualFallback:
         result = []
         for schedule in schedules:
             if schedule.region_id in self.manual and not has_schedule(schedule):
-                schedule = self._from_manual(schedule.region_id, schedule.emergency) or schedule
+                schedule = self._from_manual(schedule.region_id, schedule) or schedule
             result.append(schedule)
         return result
 

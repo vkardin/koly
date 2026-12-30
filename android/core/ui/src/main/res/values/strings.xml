@@ -71,10 +71,10 @@
 
     <!-- Emergency -->
     <string name="emergency_title">Екстрені відключення</string>
-    <string name="emergency_before">Графік до аварії: %1$s</string>
+    <string name="emergency_before">Останній відомий графік: %1$s</string>
     <string name="emergency_short">Екстрені</string>
-    <string name="schedule_before">Графік до аварії</string>
-    <string name="emergency_below">Нижче графік до аварії. Зараз він може не діяти.</string>
+    <string name="schedule_before">Останній відомий графік</string>
+    <string name="emergency_below">Нижче останній відомий графік. Зараз він може не діяти.</string>
     <string name="emergency_body">Графіки можуть не діяти. Стежте за повідомленнями постачальника.</string>
 
     <!-- Home view B -->

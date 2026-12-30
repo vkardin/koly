@@ -11,7 +11,7 @@ import { dayDetails, sourceSummary, type DayDetails } from "./core/details";
 import { agoText, durationText, getLang, setLang, t, trayLabels, type StringKey } from "./core/i18n";
 import { checkAfterRefresh, checkUpcoming } from "./core/notify";
 import { countdownHtml, esc, filamentSvg, logoMark, renderBar, renderClock } from "./core/render";
-import { beforeEmergency, dialParts, filamentShare, formatHm, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
+import { beforeEmergency, dialParts, filamentShare, formatHm, isStale, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
 import { loadSettings, onSettingsChanged, readJson, saveSettings, writeJson } from "./core/store";
 import { applyTheme, onSystemThemeChange } from "./core/theme";
 import { findUpdate, installAndRestart } from "./core/update";
@@ -71,7 +71,7 @@ function statusFooter(): string {
   const parts = [t("updatedAgo", { ago: agoText(data.checkedAt) })];
   if (data.demo) parts.push(`<b class="warn">${esc(t("demo"))}</b>`);
   else if (data.offline) parts.push(`<b class="warn">${esc(t("offline"))}</b>`);
-  const stale = settings.places.some((p) => data.regions[p.regionId]?.status === "stale");
+  const stale = settings.places.some((p) => isStale(data.regions[p.regionId]));
   if (stale && !data.demo) parts.push(`<b class="warn">${esc(t("stale"))}</b>`);
   return parts.join(", ");
 }
@@ -91,7 +91,7 @@ function compactAlerts(place: Place): string {
   if (region?.emergency?.active) items.push(`⚡ ${t("emergency")}`);
   if (data.demo) items.push(t("demo"));
   else if (data.offline) items.push(t("offline"));
-  if (!data.demo && region?.status === "stale") items.push(t("stale"));
+  if (!data.demo && isStale(region)) items.push(t("stale"));
   return items.length ? `<div class="compact-alert" role="status">${esc(items.join(" · "))}</div>` : "";
 }
 

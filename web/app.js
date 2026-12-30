@@ -130,7 +130,7 @@
     notes.replaceChildren();
     if (region.notice) notes.append(el('p', 'note-info', region.notice));
     if (region.emergency?.active) notes.append(el('p', 'note-warn', T.w_emergency));
-    if (region.status === 'stale') notes.append(el('p', 'note-warn', T.w_stale));
+    if (region.status === 'stale' || Date.now() - Date.parse(region.fetchedAt) > 3 * 3600e3) notes.append(el('p', 'note-warn', T.w_stale));
     if (region.status === 'no_schedules' && !emergency) notes.append(el('p', 'note-warn', T.w_noschedules));
     foot.replaceChildren();
     if (region.updatedAt) foot.append(fill(T.w_updated, {at: kyivTime(region.updatedAt)}) + ' ');

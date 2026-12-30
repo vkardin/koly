@@ -25,8 +25,8 @@ from pathlib import Path
 from typing import Callable
 
 from common.http import NotPublished, ProviderError
-from common.models import DaySchedule, RegionFile, RegionSchedule, SourceCheck, SourceKind
-from common.notices import schedules_cancelled
+from common.models import DaySchedule, Emergency, RegionFile, RegionSchedule, SourceCheck, SourceKind
+from common.notices import emergency_declared, schedules_cancelled
 from common.timeutil import iso_kyiv, now_kyiv, today_kyiv
 
 from . import _mirror
@@ -134,6 +134,56 @@ def _has_newer_hours(other: RegionSchedule, main: RegionSchedule, today: str) ->
     return any(d.date == today and any(d.groups.values()) for d in other.days)
 
 
+def _day(days: list[DaySchedule], date: str) -> DaySchedule | None:
+    return next((d for d in days if d.date == date), None)
+
+
+def _without_empty_tomorrow(schedule: RegionSchedule, today: str) -> RegionSchedule:
+    """Without schedules only today is listed: an empty tomorrow would read as "no outages tomorrow"."""
+    if not schedule.no_schedules:
+        return schedule
+    kept = [d for d in schedule.days if d.date <= today] or schedule.days[:1]
+    return schedule.model_copy(update={"days": kept})
+
+
+def _with_today(schedule: RegionSchedule, previous: RegionFile | None, today: str) -> RegionSchedule:
+    """In the evening some operators replace today's hours with tomorrow's: today stays as last published."""
+    if schedule.no_schedules or previous is None or _day(schedule.days, today) or not any(d.date > today for d in schedule.days):
+        return schedule
+    emergency = previous.status == "no_schedules" and previous.emergency.active
+    kept = _day(previous.before if emergency else previous.days, today)
+    if kept is None or set(kept.groups) != set(schedule.days[0].groups):
+        return schedule
+    return schedule.model_copy(update={"days": sorted([kept, *schedule.days], key=lambda d: d.date)})
+
+
+def _latest_today(main: RegionSchedule, previous: RegionFile | None, readings: list, today: str) -> RegionSchedule:
+    """The source has moved on to tomorrow during an emergency: today's hours come from whoever has them latest."""
+    known = datetime.fromisoformat(previous.updatedAt) if previous is not None and _day(main.days, today) else None
+    found = [s for _, s, _ in readings if s is not None and not s.no_schedules and s.updated_at
+             and _day(s.days, today) and (known is None or _stamp(s) > known)]
+    if not found:
+        return main
+    day = _day(max(found, key=_stamp).days, today)
+    return main.model_copy(update={"days": [day, *(d for d in main.days if d.date > today)]})
+
+
+def _rolls_back(schedule: RegionSchedule, previous: RegionFile | None, today: str) -> bool:
+    """A stand-in source with an earlier version than the one already published for today."""
+    if previous is None or schedule.updated_at is None or previous.status == "no_schedules" or not _day(previous.days, today):
+        return False
+    return _stamp(schedule) < datetime.fromisoformat(previous.updatedAt)
+
+
+def _still_newer(previous: RegionFile | None, main: RegionSchedule, today: str) -> bool:
+    """The hours published earlier in this emergency are later than the source's "emergency, no hours"."""
+    if previous is None or previous.status == "no_schedules" or not previous.emergency.active or not main.updated_at:
+        return False
+    day = _day(previous.days, today)
+    return (day is not None and any(day.groups.values())
+            and datetime.fromisoformat(previous.updatedAt) > _stamp(main))
+
+
 def _previous(site: Path | None, region_id: str) -> RegionFile | None:
     if site is None:
         return None
@@ -185,36 +235,62 @@ class Checked:
     def fetch(self) -> list[RegionSchedule]:
         region_id = self.region_ids[0]
         now = now_kyiv()
+        today = today_kyiv(now).isoformat()
+        previous = _previous(self.site, region_id)
+        own_today = True
+        stand_in = None
         primary_error: Exception | None = None
         try:
             main = self.provider.fetch()[0]
         except Exception as error:
             primary_error = error
             main = None
+        else:
+            own_today = _day(main.days, today) is not None
+            main = _with_today(_without_empty_tomorrow(main, today), previous, today)
         readings = self._read_all(region_id, now, main)
         if main is None:
             # The primary source failed or has nothing yet: publish the first other source that has data.
             for i, (source, schedule, _) in enumerate(readings):
-                if schedule is not None:
+                if schedule is not None and not _rolls_back(schedule, previous, today):
                     log.warning("%s: primary failed (%s), using %s", region_id, primary_error, source.id)
-                    main = schedule
+                    main = _with_today(_without_empty_tomorrow(schedule, today), previous, today)
+                    stand_in = readings[i]
                     readings = readings[:i] + readings[i + 1:]
                     break
             else:
                 if isinstance(primary_error, NotPublished):
                     raise primary_error
                 raise ProviderError(str(primary_error)[:400]) from primary_error
-        today = today_kyiv(now).isoformat()
         notice, possible = main.notice, None
+        own_words = False  # the notice is worded by the mirror, not by the operator
         if self.extras is not None:
             try:
-                copied, found = self.extras()
+                copied, found, *more = self.extras()
                 possible = [d for d in found if d.date >= today]
                 if notice is None:  # the operator's page was not read: the mirror's copy of the notice
-                    notice = copied
+                    notice, own_words = copied, bool(more and more[0])
             except Exception as error:  # extras never cost the region its schedule
                 log.warning("%s: notice and possible schedule not read: %s", region_id, error)
+                if notice is None and previous is not None:
+                    notice = previous.notice  # a failed request does not withdraw the notice
         notice = notice or None  # "" is a page without a notice
+        if emergency_declared(notice, region_id) and not main.emergency.active:
+            if not own_words or primary_error is not None or not getattr(self.provider, "reports_emergency", True):
+                main = main.model_copy(update={"emergency": Emergency(active=True)})
+            else:
+                notice = None  # the operator's own data says that schedules apply
+        if stand_in and notice and previous is not None and previous.emergency.active and not main.emergency.active:
+            # Only the main source tells of the emergency and it did not answer: it is not over because of that.
+            main = main.model_copy(update={"emergency": Emergency(active=True)})
+        if stand_in and main.emergency.active and not main.no_schedules and schedules_cancelled(notice, region_id):
+            # Hours of a stand-in are no more in effect than anyone's while the operator cancels them.
+            readings = [(stand_in[0], main, None), *readings]
+            main = main.model_copy(update={
+                "no_schedules": True, "updated_at": previous.updatedAt if previous is not None else main.updated_at,
+                "days": [DaySchedule(date=today, groups={g: [] for g in main.days[0].groups})]})
+        if not own_today and not main.no_schedules and main.emergency.active:
+            main = _latest_today(main, previous, readings, today)
         cancelled = main.no_schedules and main.emergency.active and schedules_cancelled(notice, region_id)
         if main.no_schedules and main.emergency.active and not cancelled:
             # Emergency mode without hours: the latest newer hours for today from another source fill them in.
@@ -226,6 +302,11 @@ class Checked:
                 main = main.model_copy(update={
                     "days": schedule.days, "no_schedules": False, "updated_at": schedule.updated_at})
                 readings = readings[:i] + readings[i + 1:]
+            elif _still_newer(previous, main, today):
+                # The source of the hours was not read this time: they have not stopped being true.
+                main = main.model_copy(update={
+                    "days": [d for d in previous.days if d.date >= today], "no_schedules": False,
+                    "updated_at": previous.updatedAt})
         before: list[DaySchedule] = []
         before_at = None
         if main.no_schedules and main.emergency.active:
@@ -236,7 +317,6 @@ class Checked:
                 latest = max(listed, key=_stamp)
                 before = [d for d in latest.days if d.date >= today and any(d.groups.values())]
                 before_at = latest.updated_at
-        previous = _previous(self.site, region_id)
         last = {c.source: c for c in previous.checks} if previous else {}
         checks: list[SourceCheck] = []
         for source, schedule, note in readings:

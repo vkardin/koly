@@ -297,17 +297,25 @@ def _fallback(tmp_path, auto, day="2099-01-01"):
     return ManualFallback(_Auto(auto), manual)
 
 
-def test_manual_fallback_fills_emergency_without_hours(tmp_path):
+def test_manual_fallback_fills_emergency_without_hours(tmp_path, monkeypatch):
+    monkeypatch.setattr("providers.manual.today_kyiv", lambda: date(2099, 1, 1))
     [s] = _fallback(tmp_path, _auto_schedule([], emergency=True)).fetch()
     assert s.emergency.active is True and s.no_schedules is False
     assert [(i.from_, i.to) for i in s.days[0].groups["1.1"]] == [("08:00", "12:00")]
 
 
-def test_manual_fallback_fills_no_schedules_and_errors(tmp_path):
+def test_manual_fallback_fills_no_schedules_and_errors(tmp_path, monkeypatch):
+    monkeypatch.setattr("providers.manual.today_kyiv", lambda: date(2099, 1, 1))
     [s] = _fallback(tmp_path, _auto_schedule([], no_schedules=True)).fetch()
     assert s.days[0].groups["1.1"]
     [s] = _fallback(tmp_path, ProviderError("blocked")).fetch()
     assert s.days[0].groups["1.1"]
+
+
+def test_manual_file_with_tomorrow_only_does_not_hide_today(tmp_path, monkeypatch):
+    monkeypatch.setattr("providers.manual.today_kyiv", lambda: date(2098, 12, 31))
+    [s] = _fallback(tmp_path, _auto_schedule([], emergency=True)).fetch()
+    assert s.days[0].groups["1.1"] == [] and s.emergency.active
 
 
 def test_manual_fallback_never_replaces_a_real_schedule(tmp_path):

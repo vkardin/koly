@@ -125,6 +125,8 @@ class UaMonitor:
         self.source_url = source_url
         self.operator_id = operator_id
         self.mirror = mirror
+        # A mirror alone gives hours without saying that emergency outages are on: the notice tells it.
+        self.reports_emergency = operator_id is not None
 
     def fetch(self) -> list[RegionSchedule]:
         region_id, today = self.region_ids[0], today_kyiv()

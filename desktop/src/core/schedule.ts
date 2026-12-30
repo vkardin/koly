@@ -123,6 +123,13 @@ export function beforeEmergency<T extends RegionFile>(region: T | undefined, dat
   return { ...region, status: "ok", days: region.before };
 }
 
+/** The source has not answered for a while: marked so in the file, or the file itself is old. */
+export function isStale(region: RegionFile | undefined, now = Date.now()): boolean {
+  if (!region) return false;
+  const at = Date.parse(region.fetchedAt);
+  return region.status === "stale" || (Number.isFinite(at) && now - at > 3 * 3600_000);
+}
+
 export function placeStatus(region: RegionFile | undefined, group: string, now: KyivNow): PlaceStatus {
   const todayDay = findDay(region, now.date);
   const tomorrowDay = findDay(region, now.tomorrow);
