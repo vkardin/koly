@@ -682,3 +682,6 @@ body:not(.locked) .widget {
 .lamp + .place {
   border-top: 0;
 }
+
+/* The schedule from before an emergency: in its usual place, paler. */
+.dimmed { opacity: 0.55; }

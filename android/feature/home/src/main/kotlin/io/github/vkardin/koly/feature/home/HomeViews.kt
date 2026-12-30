@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -100,8 +101,11 @@ private fun StatusCardContent(view: PlaceView, state: HomeState) {
             // Emergency outages replace the schedule: that is the opposite of "power is on".
             view.noSchedules && view.emergency -> {
                 Text(stringResource(R.string.emergency_title), style = MaterialTheme.typography.headlineSmall)
-                Text(stringResource(R.string.emergency_body), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-                HoursBefore(view, state.now.date.toString())
+                Text(
+                    stringResource(if (view.dimmed) R.string.emergency_below else R.string.emergency_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.textSecondary,
+                )
             }
             view.noSchedules -> {
                 StatusLabel(PowerState.ON)
@@ -146,18 +150,18 @@ private fun StatusCardContent(view: PlaceView, state: HomeState) {
 
 @Composable
 private fun TodayAndTomorrow(view: PlaceView, state: HomeState) {
-    if (!view.hasData) return
+    val status = view.shown ?: return
     val c = LocalKolyColors.current
-    KolyCard {
+    KolyCard(Modifier.dimmedIf(view.dimmed)) {
         SectionTitle(stringResource(R.string.today))
-        DayBar(view.status.today, nowMinutes = state.now.minutes)
+        DayBar(status.today, nowMinutes = state.now.minutes)
         Spacer(Modifier.height(12.dp))
-        DayLegend(view.status.today, view.status.tomorrow)
+        DayLegend(status.today, status.tomorrow)
     }
     Spacer(Modifier.height(12.dp))
-    KolyCard {
+    KolyCard(Modifier.dimmedIf(view.dimmed)) {
         SectionTitle(stringResource(R.string.tomorrow))
-        val tomorrow = view.status.tomorrow
+        val tomorrow = status.tomorrow
         if (tomorrow != null) {
             DayBar(tomorrow)
         } else {
@@ -192,13 +196,21 @@ internal fun ClockView(
                 ),
                 style = MaterialTheme.typography.headlineSmall,
             )
-            HoursBefore(selected, state.now.date.toString())
+            if (selected.dimmed) {
+                Text(stringResource(R.string.emergency_below), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+            }
         }
-        return
+        if (selected.dimmed) Spacer(Modifier.height(12.dp))
     }
-    val status = selected.status
+    val status = selected.shown ?: return
+    val dim = Modifier.dimmedIf(selected.dimmed)
     val countdown = countdownOf(selected, state)
-    ClockCard(lit = status.state == PowerState.ON) {
+    if (selected.dimmed) {
+        // The face is never lit and nothing is counted down: only the hours from before the emergency.
+        ClockCard(lit = false) {
+            PowerClock(status.copy(state = PowerState.MAYBE), state.now.minutes, dim.widthIn(max = 420.dp))
+        }
+    } else ClockCard(lit = status.state == PowerState.ON) {
         PowerClock(status, state.now.minutes, Modifier.widthIn(max = 420.dp))
         Spacer(Modifier.height(4.dp))
         StatusLabel(status.state)
@@ -212,7 +224,7 @@ internal fun ClockView(
     val ahead = status.dialParts(state.now.minutes).filter { !it.current }.take(2)
     if (ahead.isNotEmpty()) {
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(dim, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (part in ahead) {
                 KolyCard(Modifier.weight(1f)) {
                     Text(
@@ -242,12 +254,13 @@ internal fun ClockView(
     Spacer(Modifier.height(12.dp))
     Text(
         when {
-            !selected.status.hasTomorrow -> stringResource(R.string.tomorrow_not_published)
-            selected.status.outagesTomorrow == 0 -> stringResource(R.string.tomorrow_no_outages)
-            else -> pluralStringResource(R.plurals.tomorrow_outages, selected.status.outagesTomorrow, selected.status.outagesTomorrow)
+            !status.hasTomorrow -> stringResource(R.string.tomorrow_not_published)
+            status.outagesTomorrow == 0 -> stringResource(R.string.tomorrow_no_outages)
+            else -> pluralStringResource(R.plurals.tomorrow_outages, status.outagesTomorrow, status.outagesTomorrow)
         },
         style = MaterialTheme.typography.bodyLarge,
         color = c.text,
+        modifier = dim,
     )
 }
 
@@ -288,11 +301,10 @@ internal fun AllPlacesView(views: List<PlaceView>, state: HomeState) {
                     modifier = Modifier.countdownSemantics(countdown),
                 )
             }
-            if (v.hasData) {
+            v.shown?.let { shown ->
                 Spacer(Modifier.height(10.dp))
-                DayBar(v.status.today, nowMinutes = state.now.minutes, showLabels = false, showDurations = false, barHeight = 14.dp)
+                DayBar(shown.today, Modifier.dimmedIf(v.dimmed), nowMinutes = state.now.minutes, showLabels = false, showDurations = false, barHeight = 14.dp)
             }
-            HoursBefore(v, state.now.date.toString())
         }
         Spacer(Modifier.height(10.dp))
     }
@@ -311,7 +323,7 @@ internal fun AllPlacesView(views: List<PlaceView>, state: HomeState) {
             },
         )
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 6.dp).clearAndSetSemantics {
+            Modifier.fillMaxWidth().dimmedIf(e.view.dimmed).padding(vertical = 6.dp).clearAndSetSemantics {
                 contentDescription = "${formatHm(e.minutes)}, ${e.view.place.label}, $label"
             },
             verticalAlignment = Alignment.CenterVertically,
@@ -357,18 +369,8 @@ internal fun OtherSources(view: PlaceView, date: String, onlyDisagreement: Boole
     }
 }
 
-/** Emergency outages without hours: the schedule from before them, so there is something to go by. */
-@Composable
-private fun HoursBefore(view: PlaceView, date: String) {
-    val hours = view.region?.hoursBefore(view.place.group, date).orEmpty()
-    if (hours.isEmpty()) return
-    Spacer(Modifier.height(8.dp))
-    Text(
-        stringResource(R.string.emergency_before, hours.joinToString(", ") { it.from + "–" + it.to }),
-        style = MaterialTheme.typography.bodyMedium,
-        color = LocalKolyColors.current.maybeText,
-    )
-}
+/** The schedule from before an emergency stays where it always is, only paler. */
+internal fun Modifier.dimmedIf(dimmed: Boolean): Modifier = if (dimmed) alpha(0.55f) else this
 
 /** The operator's notice and its weekly "possible outages" for this group, when it publishes them. */
 @Composable
@@ -436,11 +438,11 @@ internal fun AgendaView(
     val c = LocalKolyColors.current
     PlaceChips(views, selected, onSelect, onAddPlace)
     StatusCard(selected, state)
-    if (!selected.hasData) return
+    val status = selected.shown ?: return
     Spacer(Modifier.height(12.dp))
-    KolyCard {
+    KolyCard(Modifier.dimmedIf(selected.dimmed)) {
         SectionTitle(stringResource(R.string.two_days_next))
-        val items = agendaItems(selected.status.today, selected.status.tomorrow, state.now.minutes)
+        val items = agendaItems(status.today, status.tomorrow, state.now.minutes)
         if (items.isEmpty()) {
             Text(stringResource(R.string.two_days_none), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
         }
@@ -457,7 +459,7 @@ internal fun AgendaView(
             }
             AgendaRow(item)
         }
-        if (selected.status.tomorrow == null) {
+        if (status.tomorrow == null) {
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.tomorrow_not_published), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
         }

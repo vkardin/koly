@@ -11,7 +11,7 @@ import { dayDetails, sourceSummary, type DayDetails } from "./core/details";
 import { agoText, durationText, getLang, setLang, t, trayLabels, type StringKey } from "./core/i18n";
 import { checkAfterRefresh, checkUpcoming } from "./core/notify";
 import { countdownHtml, esc, filamentSvg, logoMark, renderBar, renderClock } from "./core/render";
-import { dialParts, filamentShare, formatHm, hoursBefore, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
+import { beforeEmergency, dialParts, filamentShare, formatHm, kyivNow, placeStatus, type PlaceStatus } from "./core/schedule";
 import { loadSettings, onSettingsChanged, readJson, saveSettings, writeJson } from "./core/store";
 import { applyTheme, onSystemThemeChange } from "./core/theme";
 import { findUpdate, installAndRestart } from "./core/update";
@@ -59,6 +59,14 @@ function placeIssue(place: Place): string | null {
   return null;
 }
 
+/** Emergency outages without hours: the region with the schedule from before them, drawn dimmed. */
+function beforeOf(place: Place) {
+  const region = data.regions[place.regionId];
+  const groups = data.index?.regions.find((r) => r.id === place.regionId)?.groups;
+  if (groups && groups.length > 0 && !groups.includes(place.group)) return undefined;
+  return beforeEmergency(region, kyivNow().date);
+}
+
 function statusFooter(): string {
   const parts = [t("updatedAgo", { ago: agoText(data.checkedAt) })];
   if (data.demo) parts.push(`<b class="warn">${esc(t("demo"))}</b>`);
@@ -72,10 +80,8 @@ function emergencyBanner(places: Place[]): string {
   const active = places.find((p) => data.regions[p.regionId]?.emergency?.active);
   if (!active) return "";
   const note = data.regions[active.regionId].emergency.note;
-  const today = kyivNow().date;
-  const before = places.map((p) => ({ p, hours: hoursBefore(data.regions[p.regionId], p.group, today) })).filter((x) => x.hours)
-    .map((x) => `<br>${places.length > 1 ? `${esc(x.p.label)}: ` : ""}${esc(t("emergencyBefore", { t: x.hours }))}`).join("");
-  return `<div class="emergency" role="alert">⚡ ${esc(t("emergency"))}${note ? ` — ${esc(note)}` : ""}${before}</div>`;
+  const below = places.some((p) => beforeOf(p)) ? `<br>${esc(t("emergencyBefore"))}` : "";
+  return `<div class="emergency" role="alert">⚡ ${esc(t("emergency"))}${note ? ` — ${esc(note)}` : ""}${below}</div>`;
 }
 
 /** Short warnings for the compact views, which have no footer: emergency, offline, stale, demo. */
@@ -177,26 +183,29 @@ function renderCardPlace(place: Place): string {
   const issue = placeIssue(place);
   const region = data.regions[place.regionId];
   const ps = placeStatus(region, place.group, now);
+  // The strips stay in an emergency: the schedule from before it, dimmed.
+  const old = issue ? beforeOf(place) : undefined;
+  const shown = old ? placeStatus(old, place.group, now) : issue ? null : ps;
   const isMain = place.id === (mainPlace()?.id ?? "");
   let countLine: string;
   if (issue) countLine = `<span class="muted">${esc(issue)}</span>`;
   else if (ps.untilChange != null)
     countLine = `<span class="muted">${esc(inText(ps))}</span> <b class="count-sm state-${ps.state}">${countdownHtml(ps.untilChange)}</b>${ps.changeAt != null ? `<span class="muted change-at">${esc(t("atTime", { time: momentText(ps.changeAt) }))}</span>` : ""}`;
   else countLine = `<span class="muted">${esc(t("noChangesToday"))}</span>`;
-  const bar = !issue && ps.hasToday ? renderBar(ps.today, { nowMinutes: now.minutes, labels: isMain, durations: isMain, compact: !isMain }) : "";
+  const bar = shown?.hasToday ? renderBar(shown.today, { nowMinutes: now.minutes, labels: isMain, durations: isMain, compact: !isMain }) : "";
   const tomorrow =
-    settings.showTomorrow && !issue && ps.tomorrow
-      ? `<div class="tomorrow"><span class="muted small">${esc(t("tomorrow"))}</span>${renderBar(ps.tomorrow, { compact: true })}</div>`
+    settings.showTomorrow && shown?.tomorrow
+      ? `<div class="tomorrow"><span class="muted small">${esc(t("tomorrow"))}</span>${renderBar(shown.tomorrow, { compact: true })}</div>`
       : "";
   const spoken = spokenStatus(place, ps, issue);
-  if (isMain) return bar || tomorrow ? `<div class="place">${bar}${tomorrow}</div>` : "";
+  if (isMain) return bar || tomorrow ? `<div class="place${old ? " dimmed" : ""}">${bar}${tomorrow}</div>` : "";
   return `<div class="place">
     <div class="place-head" title="${esc(spoken)}" role="group" aria-label="${esc(spoken)}">
       <span class="dot state-${issue ? "none" : ps.state}" aria-hidden="true"></span>
       <span class="place-label">${esc(place.label)}</span>
       <span class="place-count">${countLine}</span>
     </div>
-    ${bar}${tomorrow}
+    ${old ? `<div class="dimmed">${bar}${tomorrow}</div>` : bar + tomorrow}
   </div>`;
 }
 
@@ -220,7 +229,10 @@ function renderRingView(): string {
   const issue = placeIssue(place);
   const ps = placeStatus(data.regions[place.regionId], place.group, now);
   const spoken = spokenStatus(place, ps, issue);
-  const next = issue ? [] : dialParts(ps, now.minutes).filter((p) => !p.current).slice(0, 2);
+  // In an emergency the clock keeps the hours from before it, dimmed; its face is never lit.
+  const old = issue ? beforeOf(place) : undefined;
+  const shown = old ? { ...placeStatus(old, place.group, now), state: "maybe" as const } : issue ? null : ps;
+  const next = !shown ? [] : dialParts(shown, now.minutes).filter((p) => !p.current).slice(0, 2);
   const lines = next.map((p) => {
     const at = t("atTime", { time: momentText(p.from) });
     const what = p.state === "on" ? t("clockOn") : p.state === "off" ? t("clockOff") : t("clockMaybe");
@@ -230,8 +242,8 @@ function renderRingView(): string {
   return `<div class="widget ring-view${lit(ps, issue)}" role="group" aria-label="${esc(spoken)}" title="${esc(spoken)}">
     <div class="ring-actions">${refreshButton()}${settingsButton()}</div>
     <div class="ring-head"><span class="place-label">${esc(place.label)}</span></div>
-    ${renderClock(issue ? null : ps, now.minutes, (m) => t("hours", { n: (m / 60).toLocaleString(getLang(), { maximumFractionDigits: 1 }) }))}
-    <div class="ring-foot"><b>${esc(head)}</b>${lines.join("") || (issue ? "" : `<div>${esc(t("noChangesToday"))}</div>`)}</div>
+    ${old ? `<div class="dimmed">` : ""}${renderClock(shown, now.minutes, (m) => t("hours", { n: (m / 60).toLocaleString(getLang(), { maximumFractionDigits: 1 }) }))}${old ? "</div>" : ""}
+    <div class="ring-foot"><b>${esc(head)}</b>${old ? `<div>${esc(t("scheduleBefore"))}</div><div class="dimmed">${lines.join("")}</div>` : lines.join("") || (issue ? "" : `<div>${esc(t("noChangesToday"))}</div>`)}</div>
     ${compactAlerts(place)}
   </div>`;
 }
@@ -295,17 +307,22 @@ function renderDetails(): string {
   const now = kyivNow();
   const issue = placeIssue(place);
   const region = data.regions[place.regionId];
-  const ps = placeStatus(region, place.group, now);
-  const today = issue ? null : dayDetails(region, place.group, now.date, now.minutes);
-  const tomorrow = issue ? null : dayDetails(region, place.group, now.tomorrow, null);
+  const old = issue ? beforeOf(place) : undefined;
+  const shown = old ?? region;
+  const hidden = issue && !old;
+  const ps = placeStatus(shown, place.group, now);
+  const today = hidden ? null : dayDetails(shown, place.group, now.date, now.minutes);
+  const tomorrow = hidden ? null : dayDetails(shown, place.group, now.tomorrow, null);
   return `<div class="widget details">
     ${lamp(place)}
     ${emergencyBanner([place])}
     ${data.demo ? `<div class="demo-note">${esc(t("demoLong"))}</div>` : ""}
     ${region?.notice ? `<div class="d-notice">ℹ ${esc(region.notice)}</div>` : ""}
-    ${issue ? "" : detailDay(t("today"), today, now.minutes, () => ps.today)}
-    ${issue || !settings.showTomorrow ? "" : detailDay(t("tomorrow"), tomorrow, null, () => ps.tomorrow)}
-    ${issue ? "" : detailSources(place.regionId)}
+    ${old ? `<div class="dimmed">` : ""}
+    ${hidden ? "" : detailDay(t("today"), today, now.minutes, () => ps.today)}
+    ${hidden || !settings.showTomorrow ? "" : detailDay(t("tomorrow"), tomorrow, null, () => ps.tomorrow)}
+    ${old ? "</div>" : ""}
+    ${hidden ? "" : detailSources(place.regionId)}
     ${updateVersion ? `<button class="update-link" data-action="update">${esc(t("updateAvailable", { v: updateVersion }))}</button>` : ""}
     <div class="card-foot muted small">${statusFooter()}, ${esc(t("unofficial").toLowerCase())}</div>
   </div>`;
@@ -351,10 +368,12 @@ function renderAgenda(): string {
   if (!place) return `<div class="widget agenda">${emptyState()}</div>`;
   const now = kyivNow();
   const issue = placeIssue(place);
-  const ps = placeStatus(data.regions[place.regionId], place.group, now);
+  const old = issue ? beforeOf(place) : undefined;
+  const hidden = issue && !old;
+  const ps = placeStatus(old ?? data.regions[place.regionId], place.group, now);
   const hm = (m: number) => (m % 1440 === 0 && m > 0 ? "24:00" : formatHm(m % 1440));
   let rows = "";
-  if (!issue) {
+  if (!hidden) {
     const items = agendaItems(ps, now.minutes);
     let tomorrowShown = false;
     rows = items
@@ -376,7 +395,7 @@ function renderAgenda(): string {
   return `<div class="widget card agenda">
     ${lamp(place)}
     ${emergencyBanner([place])}
-    ${issue ? "" : `<div class="ag-title muted small">${esc(t("agendaTitle"))}</div><ul class="ag">${rows}</ul>`}
+    ${hidden ? "" : `<div class="${old ? "dimmed" : ""}"><div class="ag-title muted small">${esc(t("agendaTitle"))}</div><ul class="ag">${rows}</ul></div>`}
     <div class="card-foot muted small">${statusFooter()}, ${esc(t("unofficial").toLowerCase())}</div>
   </div>`;
 }

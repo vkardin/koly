@@ -117,6 +117,12 @@ export function hoursBefore(region: RegionFile | undefined, group: string, date:
   return (region.before?.find((d) => d.date === date)?.groups[group] ?? []).map((i) => `${i.from}–${i.to}`).join(", ");
 }
 
+/** The region with the schedule from before an emergency without hours; undefined when there is none for today. */
+export function beforeEmergency<T extends RegionFile>(region: T | undefined, date: string): T | undefined {
+  if (region?.status !== "no_schedules" || !region.emergency?.active || !region.before?.some((d) => d.date === date)) return undefined;
+  return { ...region, status: "ok", days: region.before };
+}
+
 export function placeStatus(region: RegionFile | undefined, group: string, now: KyivNow): PlaceStatus {
   const todayDay = findDay(region, now.date);
   const tomorrowDay = findDay(region, now.tomorrow);

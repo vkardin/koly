@@ -63,7 +63,10 @@
     <string name="refresh_failed">Не удалось обновить. Показаны сохранённые данные.</string>
 
     <string name="emergency_title">Экстренные отключения</string>
-    <string name="emergency_before">Ориентир, график до аварии: %1$s. Сейчас он может не действовать.</string>
+    <string name="emergency_before">График до аварии: %1$s</string>
+    <string name="emergency_short">Экстренные</string>
+    <string name="schedule_before">График до аварии</string>
+    <string name="emergency_below">Ниже график до аварии. Сейчас он может не действовать.</string>
     <string name="emergency_body">Графики могут не действовать. Следите за сообщениями поставщика.</string>
 
     <string name="off_window">Без света %1$s–%2$s</string>

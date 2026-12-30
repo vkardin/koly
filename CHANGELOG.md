@@ -1,5 +1,18 @@
 # Changelog
 
+## android 2.2.2 — 2026-12-30
+
+- During emergency outages the usual strips, clock and lists stay in their places with the schedule from before the emergency, only paler.
+- The home screen widgets keep the schedule too instead of turning empty.
+
+## desktop 2.1.2 — 2026-12-30
+
+- During emergency outages the usual strips, clock and lists stay in their places with the schedule from before the emergency, only paler.
+
+## telegram 1.2.3 — 2026-12-30
+
+- During emergency outages the usual strips, clock and lists stay in their places with the schedule from before the emergency, only paler.
+
 ## android 2.2.1 — 2026-12-30
 
 - Emergency outages no longer leave an empty screen: the schedule from before them stays in sight, marked as one to go by, because it may not be in effect.
