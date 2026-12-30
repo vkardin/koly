@@ -80,16 +80,18 @@
     if (!region) return;
     const group = groupSelect.value, now = kyivNow(), tomorrowDate = addDay(now.date);
     const today = region.days.find(d => d.date === now.date), tomorrow = region.days.find(d => d.date === tomorrowDate);
-    // Emergency outages without hours: the empty days are no promise of power. The strip shows the
-    // schedule from before them, hatched, as something to go by.
+    // Emergency outages without hours: the empty days are no promise of power. The strips keep the
+    // schedule from before them, only paler.
     const emergency = region.status === 'no_schedules' && region.emergency?.active;
-    const beforeOn = date => { const list = intervals((region.before || []).find(d => d.date === date), group); return list && list.length ? list.map(i => ({...i, type: 'maybe'})) : null; };
+    const beforeOn = date => intervals((region.before || []).find(d => d.date === date), group);
     const a = emergency ? beforeOn(now.date) : intervals(today, group), b = emergency ? beforeOn(tomorrowDate) : intervals(tomorrow, group);
     // One timeline over two days, with touching intervals of the same kind merged.
     const line = [...(a || []), ...((b || []).map(i => ({from: i.from + 1440, to: i.to + 1440, type: i.type})))]
       .sort((x, y) => x.from - y.from)
       .reduce((out, i) => { const last = out[out.length - 1]; if (last && last.type === i.type && last.to >= i.from) last.to = Math.max(last.to, i.to); else out.push({...i}); return out; }, []);
-    if (emergency) setState('unknown', T.w_emergency, '');
+    if (emergency) {
+      setState('unknown', T.w_emergency_title, a ? T.w_before : '');
+    }
     else if (!a) setState('unknown', T.w_day_none, '');
     else {
       const current = line.find(i => i.from <= now.minute && now.minute < i.to);
@@ -98,12 +100,13 @@
       else if (current) setState('maybe', T.w_maybe, fill(T.w_maybe_end, {at: hm(current.to)}));
       else setState('on', T.w_on, upcoming ? fill(upcoming.type === 'off' ? T.w_until_off : T.w_until_maybe, {t: duration(upcoming.from - now.minute)}) : T.w_none);
     }
+    [daysBox, det].forEach(box => box.classList.toggle('dimmed', !!(emergency && a)));
     daysBox.replaceChildren();
     [[T.w_today, a, true], [T.w_tomorrow, b, false]].forEach(([label, list, isToday]) => {
       const row = el('div', 'day');
       row.append(el('div', 'day-label', label));
       const bar = el('div', 'bar'); bar.setAttribute('aria-hidden', 'true');
-      if (!list || emergency) bar.classList.add('empty'); // not yellow: nobody promises power now
+      if (!list) bar.classList.add('empty');
       (list || []).forEach(i => { const s = el('span', 'seg ' + i.type); s.style.left = (i.from / 14.4) + '%'; s.style.width = ((i.to - i.from) / 14.4) + '%'; bar.append(s); });
       if (isToday && list) { const n = el('span', 'nowmark'); n.style.left = (now.minute / 14.4) + '%'; bar.append(n); }
       row.append(bar);
@@ -127,7 +130,6 @@
     notes.replaceChildren();
     if (region.notice) notes.append(el('p', 'note-info', region.notice));
     if (region.emergency?.active) notes.append(el('p', 'note-warn', T.w_emergency));
-    if (emergency && a) notes.append(el('p', 'note-info', fill(T.w_before, {t: a.map(i => hm(i.from) + '–' + (i.to === 1440 ? '24:00' : hm(i.to))).join(', ')})));
     if (region.status === 'stale') notes.append(el('p', 'note-warn', T.w_stale));
     if (region.status === 'no_schedules' && !emergency) notes.append(el('p', 'note-warn', T.w_noschedules));
     foot.replaceChildren();
@@ -159,7 +161,7 @@
       const m = dayModel(list, at);
       const parts = [fill(T.d_summary, {off: duration(m.off) || '0 ' + T.m, on: duration(m.on) || '0 ' + T.m})];
       if (m.longest && m.rows.length) parts.push(fill(T.d_longest, {len: duration(m.longest.to - m.longest.from)}));
-      if (!(region.status === 'no_schedules' && region.emergency?.active)) sec.append(el('p', 'det-sum', parts.join(' · ')));
+      sec.append(el('p', 'det-sum', parts.join(' · ')));
       if (!m.rows.length) sec.append(el('p', 'det-none', T.d_none));
       else {
         const ul = el('ul', 'det-rows');
