@@ -362,7 +362,9 @@ def test_emergency_known_only_from_the_notice(tmp_path):
     hours = at(sched(day(T, **OFF)), "10:00")
     declared = lambda own: lambda: ("Екстрені відключення. Плановий графік не діє.", [], own)
     out = fetch(tmp_path, hours, extras=declared(True), stamped=False)  # a mirror says nothing of emergencies itself
-    assert out.emergency.active and out.days == hours.days
+    assert out.emergency.active and out.no_schedules and out.before == hours.days
+    out = fetch(tmp_path, hours, extras=lambda: ("Введені екстрені відключення. Графік може не діяти.", [], True), stamped=False)
+    assert out.emergency.active and not out.no_schedules and out.days == hours.days
     out = fetch(tmp_path, hours, extras=declared(True))  # the operator's own data denies the mirror's wording
     assert not out.emergency.active and out.notice is None
     assert fetch(tmp_path, hours, extras=declared(False)).emergency.active  # the operator's own words count

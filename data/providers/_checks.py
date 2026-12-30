@@ -283,9 +283,11 @@ class Checked:
         if stand_in and notice and previous is not None and previous.emergency.active and not main.emergency.active:
             # Only the main source tells of the emergency and it did not answer: it is not over because of that.
             main = main.model_copy(update={"emergency": Emergency(active=True)})
-        if stand_in and main.emergency.active and not main.no_schedules and schedules_cancelled(notice, region_id):
-            # Hours of a stand-in are no more in effect than anyone's while the operator cancels them.
-            readings = [(stand_in[0], main, None), *readings]
+        listed: list[RegionSchedule] = []  # hours known, but not in effect
+        only_hours = stand_in or not getattr(self.provider, "reports_emergency", True)
+        if only_hours and main.emergency.active and not main.no_schedules and schedules_cancelled(notice, region_id):
+            # A source that gives only hours cannot tell that they are cancelled: the notice does.
+            listed = [main]
             main = main.model_copy(update={
                 "no_schedules": True, "updated_at": previous.updatedAt if previous is not None else main.updated_at,
                 "days": [DaySchedule(date=today, groups={g: [] for g in main.days[0].groups})]})
@@ -311,7 +313,7 @@ class Checked:
         before_at = None
         if main.no_schedules and main.emergency.active:
             # Hours another source still lists: not in effect, but something to go by (see `publish`).
-            listed = [s for _, s, _ in readings if s is not None and not s.no_schedules and s.updated_at
+            listed += [s for _, s, _ in readings if s is not None and not s.no_schedules and s.updated_at
                       and any(d.date >= today and any(d.groups.values()) for d in s.days)]
             if listed:
                 latest = max(listed, key=_stamp)
