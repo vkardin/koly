@@ -168,3 +168,16 @@ def test_emergency_keeps_the_schedule_from_before_apart(tmp_path):
 def test_emergency_takes_the_schedule_from_before_from_another_source(tmp_path):
     publish(tmp_path, [ok(emergency(schedule().days))], NOW)
     assert read(tmp_path, "v1/regions/odesa.json")["before"][0]["groups"]["1.1"]
+
+
+def test_hours_changed_during_the_emergency_replace_the_earlier_ones(tmp_path):
+    publish(tmp_path, [ok(schedule())], NOW)
+    first = read(tmp_path, "v1/regions/odesa.json")["updatedAt"]
+    later = emergency(schedule("09:00").days)
+    publish(tmp_path, [ok(later.model_copy(update={"before_at": "2026-11-01T00:00:00+02:00"}))], NOW + timedelta(minutes=10))
+    region = read(tmp_path, "v1/regions/odesa.json")
+    assert region["before"][0]["groups"]["1.1"][0]["to"] == "08:00" and region["beforeAt"] == first
+    publish(tmp_path, [ok(later.model_copy(update={"before_at": "2026-11-07T23:00:00+02:00"}))], NOW + timedelta(minutes=20))
+    for minutes in (30, 40):  # and they stay when no source was read
+        publish(tmp_path, [ok(emergency())], NOW + timedelta(minutes=minutes))
+        assert read(tmp_path, "v1/regions/odesa.json")["before"][0]["groups"]["1.1"][0]["to"] == "09:00"

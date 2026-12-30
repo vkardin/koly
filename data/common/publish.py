@@ -87,20 +87,28 @@ def _older_than(stamp: str, now: datetime, age: timedelta) -> bool:
     return now - datetime.fromisoformat(stamp) >= age
 
 
-def _before(schedule: RegionSchedule, previous: RegionFile | None, today: str) -> list[DaySchedule]:
-    """The schedule from before an emergency without hours: people still want something to go by.
+def _before(schedule: RegionSchedule, previous: RegionFile | None, today: str) -> tuple[list[DaySchedule], str | None]:
+    """The last known hours for an emergency without hours, and when they were updated.
 
-    Taken from what was published before the emergency, then kept while it lasts; days that were
-    never published here come from another source. Empty as soon as real hours are back.
+    First what was published before the emergency. Operators go on changing the hours on their pages
+    while it lasts, so a later version from another source replaces it. Empty once real hours are back.
     """
     if not (schedule.no_schedules and schedule.emergency.active):
-        return []
-    days = {d.date: d for d in schedule.before}
+        return [], None
+    kept: list[DaySchedule] = []
+    kept_at = None
     if previous is not None:
-        days |= {d.date: d for d in previous.before}
-        if previous.status != "no_schedules":
-            days |= {d.date: d for d in previous.days if any(d.groups.values())}
-    return [days[date] for date in sorted(days) if date >= today and any(days[date].groups.values())]
+        kept, kept_at = previous.before, previous.beforeAt
+        if previous.status != "no_schedules" and any(any(d.groups.values()) for d in previous.days):
+            kept, kept_at = previous.days, previous.updatedAt
+    days = {d.date: d for d in schedule.before}
+    later = bool(days) and (kept_at is None or (
+        schedule.before_at is not None
+        and datetime.fromisoformat(schedule.before_at) > datetime.fromisoformat(kept_at)))
+    old = {d.date: d for d in kept}
+    merged = old | days if later else days | old
+    found = [merged[date] for date in sorted(merged) if date >= today and any(merged[date].groups.values())]
+    return found, (schedule.before_at if later else kept_at) if found else None
 
 
 def publish(site: Path, results: list[ProviderResult], now: datetime) -> PublishReport:
@@ -131,6 +139,7 @@ def publish(site: Path, results: list[ProviderResult], now: datetime) -> Publish
                         _dump(d) for d in schedule.days
                     ]
                     updated_at = previous.updatedAt if same_days else now_iso
+                before, before_at = _before(schedule, previous, now_iso[:10])
                 try:
                     candidate = RegionFile(
                         id=region_id,
@@ -144,7 +153,8 @@ def publish(site: Path, results: list[ProviderResult], now: datetime) -> Publish
                         checks=schedule.checks,
                         notice=schedule.notice,
                         possible=schedule.possible,
-                        before=_before(schedule, previous, now_iso[:10]),
+                        before=before,
+                        beforeAt=before_at,
                     )
                 except ValidationError as error:
                     log.error("%s: schedule failed validation: %s", region_id, error)

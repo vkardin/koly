@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 from common.http import NotPublished, ProviderError, get
 from common.intervals import build_intervals
 from common.models import DaySchedule, RegionSchedule, hm_to_minutes
-from common.timeutil import iso_kyiv
+from common.timeutil import KYIV, iso_kyiv
 
 from . import _dtek_site
 
@@ -33,7 +33,7 @@ _OE_SENTINELS = ("Khmelnytskoblenerho", "Zaporizhzhiaoblenergo", "Chernihivoblen
 class Mirror:
     url: str
     page: str
-    # The file itself must have refreshed within this time (None: it changes only with the schedule).
+    # A file without a day for today must have refreshed within this time (None: it changes only with the schedule).
     max_age: timedelta | None = None
     # Other files of the same mirror; one of them refreshed within `alive_age` shows it works.
     sentinels: tuple[str, ...] = ()
@@ -90,9 +90,16 @@ def parse(payload: object, region_id: str, today: date, now: datetime, mirror: M
     status = payload.get("lastUpdateStatus")
     if isinstance(status, dict) and status.get("ok") is False:
         raise ProviderError(f"mirror: its last update failed (code {status.get('code')!r})")
-    if mirror.max_age is not None and now - refreshed > mirror.max_age:
+    fact = payload.get("fact")
+    if isinstance(fact, dict) and not fact.get("update"):
+        # The time is not always known (in an emergency the mirror reads a reserve source): the hours are
+        # good all the same, and they are as old as the version the mirror published.
+        fact = {**fact, "update": refreshed.astimezone(KYIV).strftime("%d.%m.%Y %H:%M")}
+    schedule = _dtek_site.parse_fact(fact, region_id)
+    if (mirror.max_age is not None and now - refreshed > mirror.max_age
+            and not any(d.date == today.isoformat() for d in schedule.days)):
+        # `lastUpdated` moves only when the schedule changes, so an old file with a day for today is fine.
         raise ProviderError(f"mirror: last refreshed at {refreshed.isoformat()}")
-    schedule = _dtek_site.parse_fact(payload.get("fact"), region_id)
     if schedule.updated_at and datetime.fromisoformat(schedule.updated_at) > now + timedelta(minutes=5):
         # A time in the future (Khmelnytskyi's file says 23:51 at noon) is not when it was updated:
         # the mirror's own refresh time is the latest moment it can have been.
