@@ -85,6 +85,15 @@ object WidgetBitmaps {
         canvas.restore()
     }
 
+    /** The schedule from before an emergency: the same picture, paler, over a solid disc where the clock has one. */
+    fun faded(source: Bitmap, disc: Int? = null): Bitmap {
+        val bmp = createBitmap(source.width, source.height)
+        val canvas = Canvas(bmp)
+        if (disc != null) canvas.drawCircle(bmp.width / 2f, bmp.height / 2f, min(bmp.width, bmp.height) / 2f, paint(disc))
+        canvas.drawBitmap(source, 0f, 0f, Paint().apply { alpha = 178 })
+        return bmp
+    }
+
     /** Horizontal day strip with an optional "now" marker. */
     fun bar(segments: List<Segment>, nowMinutes: Double?, width: Int, height: Int, p: WidgetPalette, density: Float): Bitmap {
         val w = width.coerceAtLeast(1)

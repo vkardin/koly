@@ -21,7 +21,7 @@ const TEXT = {
     groupsOn: 'Світло є у {on} з {total} черг', groupsMaybe: 'можливе відключення: {n}',
     noOutages: 'Відключень за графіком зараз немає', noData: 'Графік для цієї області ще не підключено',
     noToday: 'На сьогодні графік ще не опубліковано', occupied: 'Тимчасово окупована територія',
-    stale: 'Дані можуть бути застарілими', emergency: 'Діють аварійні відключення', before: 'Орієнтир, графік до аварії: {t}. Зараз він може не діяти.',
+    stale: 'Дані можуть бути застарілими', emergency: 'Діють аварійні відключення', before: 'Нижче графік до аварії. Зараз він може не діяти.',
     until: 'до {t}', on: 'є', off: 'немає', maybe: 'можливе відключення', updated: 'Оновлено о {t}', asOf: 'Станом на {t} за Києвом',
     hint: 'Наблизьте до міста, щоб побачити будинки.',
     pick: 'Натисніть на область, щоб побачити її черги.', close: 'Закрити',
@@ -85,7 +85,7 @@ const TEXT = {
     groupsOn: 'Power on in {on} of {total} groups', groupsMaybe: 'possible outage: {n}',
     noOutages: 'No scheduled outages right now', noData: 'This region is not connected yet',
     noToday: "Today's schedule is not published yet", occupied: 'Temporarily occupied territory',
-    stale: 'Data may be out of date', emergency: 'Emergency outages are in effect', before: 'For reference, the schedule before the emergency: {t}. It may not apply now.',
+    stale: 'Data may be out of date', emergency: 'Emergency outages are in effect', before: 'Below is the schedule from before the emergency. It may not apply now.',
     until: 'until {t}', on: 'on', off: 'off', maybe: 'possible outage', updated: 'Updated at {t}', asOf: 'As of {t} Kyiv time',
     hint: 'Zoom in on a town to see buildings.',
     pick: 'Tap a region to see its groups.', close: 'Close',
@@ -149,7 +149,7 @@ const TEXT = {
     groupsOn: 'Свет есть в {on} из {total} очередей', groupsMaybe: 'возможно отключение: {n}',
     noOutages: 'Отключений по графику сейчас нет', noData: 'График для этой области ещё не подключён',
     noToday: 'На сегодня график ещё не опубликован', occupied: 'Временно оккупированная территория',
-    stale: 'Данные могут быть устаревшими', emergency: 'Действуют аварийные отключения', before: 'Ориентир, график до аварии: {t}. Сейчас он может не действовать.',
+    stale: 'Данные могут быть устаревшими', emergency: 'Действуют аварийные отключения', before: 'Ниже график до аварии. Сейчас он может не действовать.',
     until: 'до {t}', on: 'есть', off: 'нет', maybe: 'возможно отключение', updated: 'Обновлено в {t}', asOf: 'По состоянию на {t} по Киеву',
     hint: 'Приблизьте к городу, чтобы увидеть дома.',
     pick: 'Нажмите на область, чтобы увидеть её очереди.', close: 'Закрыть',
@@ -1661,13 +1661,6 @@ export function createPowerMap(opts) {
     return list && list.length ? [h('p', 'pm-sum', fill(T.possible, { t: spans(list) }))] : [];
   }
 
-  // Emergency outages without hours: the schedule from before them, only to go by.
-  function beforeOf(file, group, date) {
-    const day = file && (file.before || []).find((d) => d.date === date);
-    const list = day && day.groups[group];
-    return list && list.length ? [h('p', 'pm-sum', group + ': ' + fill(T.before, { t: spans(list) }))] : [];
-  }
-
   // ---- a house's schedule over time (today and tomorrow, as published) ----
   const DAY_MS = 86400000;
   function houseStateAt(hs, when) {
@@ -1718,7 +1711,10 @@ export function createPowerMap(opts) {
     const wrap = h('div', 'pm-bars');
     if (!f) return wrap;
     const now = kyivNow();
-    for (const d of (f.days || []).filter((x) => x.date >= now.date).slice(0, 2)) {
+    // In an emergency without hours: the schedule from before it, paler.
+    const dimmed = f.status === 'no_schedules' && !!(f.emergency && f.emergency.active);
+    if (dimmed) wrap.classList.add('pm-dimmed');
+    for (const d of ((dimmed ? f.before : f.days) || []).filter((x) => x.date >= now.date).slice(0, 2)) {
       const row = h('div', 'pm-bar-row');
       row.append(h('span', 'pm-bar-day', d.date === now.date ? T.dayToday : T.dayTomorrow));
       const bar = h('div', 'pm-bar');
@@ -2466,7 +2462,8 @@ export function createPowerMap(opts) {
     const st = scheduleState(file, house.groups, now);
     if (st === 'emerg') {
       panel.append(h('p', 'pm-warn', T.emerg));
-      for (const grp of house.groups) panel.append(...beforeOf(file, grp, now.date));
+      const bars = barsWithAxis(house);
+      if (bars.children.length) panel.append(h('p', 'pm-sum', T.before), bars);
     }
     else if (file && file.status === 'no_schedules') panel.append(plainStatus('on', T.noOutages));
     else if (st === 'gone') {

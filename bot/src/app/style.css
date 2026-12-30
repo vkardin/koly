@@ -147,3 +147,5 @@ button:disabled{opacity:.4;cursor:default}
 .alert{display:flex;gap:12px}.alert p{font-size:14px}.bell{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--primary)}
 @media (max-width:350px){.count{font-size:54px}.chip{padding:0 12px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}}
+/* The schedule from before an emergency: in its usual place, paler. */
+.dimmed{opacity:.7}

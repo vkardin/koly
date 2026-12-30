@@ -22,10 +22,16 @@ data class PlaceView(
     val stale: Boolean,
     /** The operator no longer has this group (it renumbered its queues): the schedule would wrongly read "power all day". */
     val groupGone: Boolean = false,
+    /** Emergency outages without hours: the schedule from before them. Shown dimmed, never as the current state. */
+    val before: PlaceStatus? = null,
 ) {
     val noSchedules: Boolean get() = regionStatus == RegionStatus.NO_SCHEDULES
     val hasData: Boolean get() = region != null && status.hasToday && !noSchedules && !groupGone
     val emergency: Boolean get() = region?.emergency?.active == true
+
+    /** The schedule to draw: the one in effect, or the one from before the emergency (then [dimmed]). */
+    val shown: PlaceStatus? get() = if (hasData) status else before
+    val dimmed: Boolean get() = !hasData && before != null
 }
 
 private val STALE_AFTER: Duration = Duration.ofHours(3)
@@ -41,6 +47,7 @@ fun buildPlaceView(place: Place, snapshot: DataSnapshot, now: KyivNow, lang: Str
     val stale = status == RegionStatus.STALE ||
         (fetchedAt != null && Duration.between(fetchedAt, now.instant) > STALE_AFTER) ||
         (snapshot.checkedAt != null && Duration.between(snapshot.checkedAt, now.instant) > STALE_AFTER)
+    val groupGone = entry != null && entry.groups.isNotEmpty() && place.group !in entry.groups
     return PlaceView(
         place = place,
         regionName = regionName(entry, place.regionId, lang),
@@ -48,7 +55,8 @@ fun buildPlaceView(place: Place, snapshot: DataSnapshot, now: KyivNow, lang: Str
         status = placeStatus(region, place.group, now),
         regionStatus = status,
         stale = stale,
-        groupGone = entry != null && entry.groups.isNotEmpty() && place.group !in entry.groups,
+        groupGone = groupGone,
+        before = region?.takeUnless { groupGone }?.beforeEmergency(now.date.toString())?.let { placeStatus(it, place.group, now) },
     )
 }
 
@@ -59,7 +67,7 @@ fun nextChange(views: List<PlaceView>): Instant? = views.mapNotNull { it.status.
 data class DayEvent(val minutes: Int, val view: PlaceView, val state: io.github.vkardin.koly.core.model.PowerState)
 
 fun upcomingEvents(views: List<PlaceView>, nowMinutes: Double): List<DayEvent> =
-    views.filter { it.hasData }.flatMap { v ->
-        v.status.today.drop(1).filter { it.start > nowMinutes }.map { DayEvent(it.start, v, it.state) }
+    views.flatMap { v ->
+        v.shown?.today.orEmpty().drop(1).filter { it.start > nowMinutes }.map { DayEvent(it.start, v, it.state) }
     }.sortedBy { it.minutes }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { kyivNow, placeStatus, type KyivNow, type PlaceStatus } from "../../../desktop/src/core/schedule";
+import { kyivNow, beforeEmergency, placeStatus, type KyivNow, type PlaceStatus } from "../../../desktop/src/core/schedule";
 import { langOf, tr, type Key } from "../shared/i18n";
 import { cleanPrefs, defaultPrefs, MAX_PLACES, type IndexFile, type Notify, type Place, type Prefs, type Region } from "../shared/types";
 import { buzz, tg, user } from "./tg";
@@ -199,6 +199,8 @@ export async function regionFile(id: string): Promise<Region | null> {
 export interface PlaceView {
   place: Place; regionName: string; region: Region | null; status: PlaceStatus;
   noSchedules: boolean; emergency: boolean; groupGone: boolean; hasData: boolean; stale: boolean;
+  /** What to draw: the schedule in effect, or the one from before an emergency (then `dimmed`). */
+  shown: PlaceStatus | null; dimmed: boolean;
 }
 const STALE_MS = 3 * 3600_000;
 export function viewOf(place: Place, s: State): PlaceView {
@@ -210,11 +212,15 @@ export function viewOf(place: Place, s: State): PlaceView {
   // The operator renumbered its groups: the schedule would wrongly read "power all day".
   const groupGone = !!entry && entry.groups.length > 0 && !entry.groups.includes(place.group);
   const old = (at: number | null) => at != null && Number.isFinite(at) && Date.now() - at > STALE_MS;
+  const hasData = !!region && status.hasToday && !noSchedules && !groupGone;
+  const earlier = groupGone ? undefined : beforeEmergency((region ?? undefined) as never, s.now.date);
+  const before = earlier ? placeStatus(earlier, place.group, s.now) : null;
   return {
+    shown: hasData ? status : before, dimmed: !hasData && !!before,
     place, region, status, noSchedules, groupGone,
     regionName: entry?.name[s.prefs.lang] || entry?.name.uk || place.regionId,
     emergency: !!region?.emergency?.active,
-    hasData: !!region && status.hasToday && !noSchedules && !groupGone,
+    hasData,
     stale: kind === "stale" || old(region ? Date.parse(region.fetchedAt) : null) || old(s.checkedAt),
   };
 }

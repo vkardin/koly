@@ -63,7 +63,10 @@
     <string name="refresh_failed">Could not refresh. Saved data is shown.</string>
 
     <string name="emergency_title">Emergency outages</string>
-    <string name="emergency_before">For reference, the schedule before the emergency: %1$s. It may not apply now.</string>
+    <string name="emergency_before">Schedule before the emergency: %1$s</string>
+    <string name="emergency_short">Emergency</string>
+    <string name="schedule_before">Schedule before the emergency</string>
+    <string name="emergency_below">Below is the schedule from before the emergency. It may not apply now.</string>
     <string name="emergency_body">Schedules may not apply. Follow your supplier’s announcements.</string>
 
     <string name="off_window">No power %1$s–%2$s</string>

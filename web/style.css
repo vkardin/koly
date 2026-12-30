@@ -161,3 +161,6 @@ body[data-family="koly"] summary:focus-visible,body[data-family="koly"] .retry:f
 .chip.different{box-shadow:inset 0 0 0 1px var(--k-warn)}
 .chip.failed,.chip.older{opacity:.75}
 .note-info{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--k-card2);color:var(--k-muted);font-size:13px;white-space:pre-line}
+
+/* The schedule from before an emergency: in its usual place, paler. */
+.dimmed{opacity:.7}

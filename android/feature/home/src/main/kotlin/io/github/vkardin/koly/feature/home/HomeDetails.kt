@@ -67,15 +67,16 @@ internal fun DetailsView(
     PlaceChips(views, selected, onSelect, onAddPlace)
     // The same status card as the first layout: what is happening now and when it changes.
     StatusCard(selected, state)
-    if (!selected.hasData) return
+    val status = selected.shown ?: return
+    val dim = Modifier.dimmedIf(selected.dimmed)
     Spacer(Modifier.height(12.dp))
-    DaySection(stringResource(R.string.today), selected.status.today, state.now.minutes)
+    DaySection(stringResource(R.string.today), status.today, state.now.minutes, dim)
     Spacer(Modifier.height(12.dp))
-    val tomorrow = selected.status.tomorrow
+    val tomorrow = status.tomorrow
     if (tomorrow != null) {
-        DaySection(stringResource(R.string.tomorrow), tomorrow, null)
+        DaySection(stringResource(R.string.tomorrow), tomorrow, null, dim)
     } else {
-        KolyCard {
+        KolyCard(dim) {
             SectionTitle(stringResource(R.string.tomorrow))
             Text(
                 stringResource(R.string.tomorrow_not_published),
@@ -89,7 +90,7 @@ internal fun DetailsView(
 }
 
 @Composable
-private fun DaySection(title: String, segments: List<Segment>, nowMinutes: Double?) {
+private fun DaySection(title: String, segments: List<Segment>, nowMinutes: Double?, modifier: Modifier = Modifier) {
     val c = LocalKolyColors.current
     val rows = outageRows(segments, nowMinutes)
     fun total(state: PowerState) = segments.filter { it.state == state }.sumOf { it.length }
@@ -97,7 +98,7 @@ private fun DaySection(title: String, segments: List<Segment>, nowMinutes: Doubl
     val maybe = total(PowerState.MAYBE)
     val on = total(PowerState.ON)
     val longestOn = if (rows.isEmpty()) null else segments.filter { it.state == PowerState.ON }.maxByOrNull { it.length }
-    KolyCard {
+    KolyCard(modifier) {
         SectionTitle(title)
         DayBar(segments, nowMinutes = nowMinutes)
         Spacer(Modifier.height(12.dp))

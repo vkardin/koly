@@ -179,6 +179,7 @@ private fun minutesLeft(v: PlaceView): Int? {
 
 /** "до відключення · о 18:00": what the countdown counts to, and when. */
 private fun countdownCaption(context: Context, v: PlaceView): String? {
+    if (v.dimmed) return context.getString(UiR.string.schedule_before)
     if (!v.hasData) return null
     val at = v.status.changeAtMinutes ?: return context.getString(UiR.string.no_changes_today)
     val what = context.getString(
@@ -255,10 +256,17 @@ private fun stateText(context: Context, v: PlaceView): String = when {
 private fun untilText(context: Context, v: PlaceView): String? =
     v.status.changeAtMinutes?.takeIf { v.hasData }?.let { context.getString(UiR.string.until_time, KolyText.moment(context, it)) }
 
+/** "Графік до аварії: 12:00–16:00": what is still ahead today by the schedule from before the emergency. */
+private fun hoursBefore(context: Context, v: PlaceView, nowMinutes: Double): String? {
+    val ahead = v.before?.today.orEmpty().filter { it.state != PowerState.ON && it.end > nowMinutes }
+    if (!v.dimmed || ahead.isEmpty()) return null
+    return context.getString(UiR.string.emergency_before, ahead.joinToString(", ") { formatHm(it.start) + "–" + formatHm(it.end, allowMidnightEnd = true) })
+}
+
 private fun tomorrowText(context: Context, v: PlaceView): String = when {
-    !v.status.hasTomorrow -> context.getString(UiR.string.tomorrow_not_published)
-    v.status.outagesTomorrow == 0 -> context.getString(UiR.string.tomorrow_no_outages)
-    else -> context.resources.getQuantityString(UiR.plurals.tomorrow_outages, v.status.outagesTomorrow, v.status.outagesTomorrow)
+    v.shown?.hasTomorrow != true -> context.getString(UiR.string.tomorrow_not_published)
+    v.shown?.outagesTomorrow == 0 -> context.getString(UiR.string.tomorrow_no_outages)
+    else -> context.resources.getQuantityString(UiR.plurals.tomorrow_outages, v.shown?.outagesTomorrow ?: 0, v.shown?.outagesTomorrow ?: 0)
 }
 
 /** Shown on every widget when the data may be out of date: "офлайн · оновлено 2 год тому". */
@@ -316,11 +324,12 @@ private fun Badge(text: String, s: CardStyle, sc: Scale) {
 }
 
 @Composable
-private fun DayImage(segments: List<Segment>, now: Double?, widthDp: Float, heightDp: Float, palette: WidgetPalette) {
+private fun DayImage(segments: List<Segment>, now: Double?, widthDp: Float, heightDp: Float, palette: WidgetPalette, dimmed: Boolean = false) {
     val ctx = LocalContext.current
     val d = ctx.resources.displayMetrics.density
+    val bar = WidgetBitmaps.bar(segments, now, (widthDp * d).toInt().coerceAtLeast(1), (heightDp * d).toInt().coerceAtLeast(1), palette, d)
     Image(
-        ImageProvider(WidgetBitmaps.bar(segments, now, (widthDp * d).toInt().coerceAtLeast(1), (heightDp * d).toInt().coerceAtLeast(1), palette, d)),
+        ImageProvider(if (dimmed) WidgetBitmaps.faded(bar) else bar),
         contentDescription = KolyText.describeSegments(ctx, segments),
         contentScale = ContentScale.FillBounds,
         modifier = GlanceModifier.width(widthDp.dp).height(heightDp.dp),
@@ -430,8 +439,11 @@ private fun PlaceCard(model: WidgetModel) {
     val fixed = sc.px(22f + 44f + 21f + 18f + 20f) + 2 * pad
     val rowH = sc.px(25f)
     val free = h - fixed
-    val tomorrow = v.status.tomorrow
-    val todayCount = v.status.today.count { it.state != PowerState.ON }
+    val shown = v.shown
+    // The hours from before an emergency are written in the quieter colour.
+    val hs = if (v.dimmed) s.copy(text = s.secondary) else s
+    val tomorrow = shown?.tomorrow
+    val todayCount = shown?.today.orEmpty().count { it.state != PowerState.ON }
     val rowsToday = (free / rowH).toInt()
     val showTomorrow = tomorrow != null && free - todayCount * rowH > sc.px(18f) + 2 * rowH
     Column(GlanceModifier.fillMaxSize().background(ImageProvider(s.background)).padding(pad.dp).openOnClick(ctx)) {
@@ -460,15 +472,15 @@ private fun PlaceCard(model: WidgetModel) {
             }
             CountdownRow(v, ColorProvider(s.text), sc.sp(28f))
         }
-        if (v.hasData) {
+        if (shown != null) {
             Column(GlanceModifier.fillMaxWidth()) {
-                Box(GlanceModifier.padding(top = sc.dp(6f))) { DayImage(v.status.today, model.now.minutes, inner, sc.px(13f), s.palette) }
+                Box(GlanceModifier.padding(top = sc.dp(6f))) { DayImage(shown.today, model.now.minutes, inner, sc.px(13f), s.palette, v.dimmed) }
                 Box(GlanceModifier.padding(top = sc.dp(6f))) {
-                    OutageList(ctx.getString(UiR.string.today), v.status.today, model.now.minutes, s, sc, rowsToday, showTotal = true)
+                    OutageList(ctx.getString(UiR.string.today), shown.today, model.now.minutes, hs, sc, rowsToday, showTotal = true)
                 }
                 if (showTomorrow) {
                     Box(GlanceModifier.padding(top = sc.dp(6f))) {
-                        OutageList(ctx.getString(UiR.string.tomorrow), tomorrow!!, null, s, sc, ((free - todayCount * rowH - sc.px(40f)) / rowH).toInt(), showTotal = false)
+                        OutageList(ctx.getString(UiR.string.tomorrow), tomorrow!!, null, hs, sc, ((free - todayCount * rowH - sc.px(40f)) / rowH).toInt(), showTotal = false)
                     }
                 } else if (free - todayCount * rowH > sc.px(30f)) {
                     Text(tomorrowText(ctx, v), style = style(s.secondary, sc.sp(11f)), maxLines = 1, modifier = GlanceModifier.padding(top = sc.dp(4f)))
@@ -529,23 +541,24 @@ class CardsLargeWidget : KolyWidget() {
                                 Spacer(GlanceModifier.width(sc.dp(6f)))
                                 Badge(v.place.group, s, sc)
                             }
-                            Text(countdownCaption(ctx, v) ?: stateText(ctx, v), style = style(s.secondary, sc.sp(11f)), maxLines = 1)
+                            Text((if (v.dimmed) null else countdownCaption(ctx, v)) ?: stateText(ctx, v), style = style(s.secondary, sc.sp(11f)), maxLines = 1)
                         }
                         CountdownRow(v, ColorProvider(s.state(v.status.state)), sc.sp(18f))
                     }
-                    if (v.hasData) {
-                        Box(GlanceModifier.padding(top = sc.dp(3f))) { DayImage(v.status.today, model.now.minutes, inner, sc.px(12f), s.palette) }
+                    v.shown?.let { shown ->
+                        Box(GlanceModifier.padding(top = sc.dp(3f))) { DayImage(shown.today, model.now.minutes, inner, sc.px(12f), s.palette, v.dimmed) }
                     }
                 }
             }
             val first = model.views.first()
-            if (spare >= sc.px(60f) && first.hasData) {
+            val firstShown = first.shown
+            if (spare >= sc.px(60f) && firstShown != null) {
                 Box(GlanceModifier.padding(top = sc.dp(8f))) {
                     OutageList(
                         ctx.getString(UiR.string.today) + " · " + first.place.label,
-                        first.status.today,
+                        firstShown.today,
                         model.now.minutes,
-                        s,
+                        if (first.dimmed) s.copy(text = s.secondary) else s,
                         sc,
                         ((spare - sc.px(40f)) / sc.px(25f)).toInt(),
                         showTotal = true,
@@ -600,18 +613,21 @@ class RingWidget : KolyWidget() {
             val warn = staleNote(ctx, model, v) != null
             val clock = @Composable {
                 Box(GlanceModifier.size(side.dp), contentAlignment = Alignment.Center) {
-                    if (v.hasData) {
+                    val shown = v.shown
+                    if (shown != null) {
                         val px = (side * ctx.resources.displayMetrics.density).toInt().coerceAtMost(520)
+                        val disc = !wide && !tall
+                        val face = WidgetBitmaps.clock(ctx, shown, model.now.minutes, px, large = side >= 230, palette, disc = disc)
                         Image(
-                            ImageProvider(WidgetBitmaps.clock(ctx, v.status, model.now.minutes, px, large = side >= 230, palette, disc = !wide && !tall)),
-                            contentDescription = stateText(ctx, v) + ". " + KolyText.describeSegments(ctx, v.status.today),
+                            ImageProvider(if (v.dimmed) WidgetBitmaps.faded(face, palette.ground.takeIf { disc }) else face),
+                            contentDescription = stateText(ctx, v) + ". " + KolyText.describeSegments(ctx, shown.today),
                             modifier = GlanceModifier.size(side.dp),
                         )
                         val hands = if (palette === ClockPalette.DARK) R.layout.widget_hands_light else R.layout.widget_hands_dark
                         AndroidRemoteViews(RemoteViews(ctx.packageName, hands), GlanceModifier.size((if (side >= 230) side * 0.68f else side).dp))
-                        if (warn && !wide && !tall) {
+                        if ((warn || v.dimmed) && disc) {
                             Box(GlanceModifier.size(side.dp).padding(bottom = (side * 0.27f).dp), contentAlignment = Alignment.BottomCenter) {
-                                Text(ctx.getString(if (model.offline) UiR.string.offline else UiR.string.data_stale), style = style(s.warn, 10.sp, true), maxLines = 1)
+                                Text(ctx.getString(if (v.dimmed) UiR.string.emergency_short else if (model.offline) UiR.string.offline else UiR.string.data_stale), style = style(s.warn, 10.sp, true), maxLines = 1)
                             }
                         }
                     } else {
@@ -683,11 +699,12 @@ class PillWidget : KolyWidget() {
                     Text(v.place.label + " · " + stateText(ctx, v), style = style(onSurface, sc.sp(14f), true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
                     CountdownRow(v, onSurface, sc.sp(18f))
                 }
-                if (!oneLine && v.hasData) {
+                val shown = v.shown
+                if (!oneLine && shown != null) {
                     val note = staleNote(ctx, model, v)
                     (note ?: countdownCaption(ctx, v))?.let { Text(it, style = style(if (note != null) mc.warn else variant, sc.sp(12f)), maxLines = 1) }
                     Box(GlanceModifier.padding(top = sc.dp(6f))) {
-                        DayImage(v.status.today, model.now.minutes, w - 2 * sc.px(16f), sc.px(14f), mc.palette)
+                        DayImage(shown.today, model.now.minutes, w - 2 * sc.px(16f), sc.px(14f), mc.palette, v.dimmed)
                     }
                 }
             }
@@ -708,7 +725,7 @@ class TextWidget : KolyWidget() {
             val sc = scaleFor(w, h, 220f, 110f, min = 0.75f, max = 1.4f)
             val white = Color(0xFFFFFFFF)
             val soft = Color(0xD9FFFFFF)
-            val outages = v.status.today.filter { it.state != PowerState.ON && it.end > model.now.minutes }
+            val outages = v.shown?.today.orEmpty().filter { it.state != PowerState.ON && it.end > model.now.minutes }
             val rows = ((h - sc.px(56f)) / sc.px(18f)).toInt().coerceIn(0, 4)
             Column(GlanceModifier.fillMaxSize().padding(4.dp).openOnClick(ctx), verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -724,11 +741,12 @@ class TextWidget : KolyWidget() {
                     maxLines = 1,
                 )
                 staleNote(ctx, model, v)?.let { Text(it, style = style(Color(0xFFFFB199), sc.sp(11f), true), maxLines = 1) }
-                if (v.hasData && rows > 0) {
+                if (v.dimmed && rows > 0) Text(ctx.getString(UiR.string.schedule_before), style = style(soft, sc.sp(12f)), maxLines = 1)
+                if (v.shown != null && rows > 0) {
                     for (o in outages.take(rows)) {
                         Text(
                             formatHm(o.start) + "–" + formatHm(o.end, allowMidnightEnd = true) + " · " + duration(ctx, o.length),
-                            style = style(white, sc.sp(13f)),
+                            style = style(if (v.dimmed) soft else white, sc.sp(13f)),
                             maxLines = 1,
                         )
                     }
@@ -774,7 +792,7 @@ class NextWidget : KolyWidget() {
                         maxLines = 1,
                     )
                     val note = staleNote(ctx, model, v)
-                    val sub = note ?: nextDetails(ctx, v) ?: if (v.hasData) ctx.getString(UiR.string.no_changes_today) else null
+                    val sub = note ?: nextDetails(ctx, v) ?: if (v.hasData) ctx.getString(UiR.string.no_changes_today) else hoursBefore(ctx, v, model.now.minutes)
                     sub?.let {
                         Text(it, style = if (note != null) style(mc.warn, sc.sp(11f), true) else style(mc.secondary, sc.sp(12f)), maxLines = 1)
                     }
@@ -822,18 +840,19 @@ class TwoDaysWidget : KolyWidget() {
                 }
                 CountdownRow(v, ColorProvider(s.text), sc.sp(24f))
             }
-            if (v.hasData) {
+            val shown = v.shown
+            if (shown != null) {
                 Spacer(GlanceModifier.height(sc.dp(8f)))
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(ctx.getString(UiR.string.today), style = style(s.secondary, sc.sp(11f)), maxLines = 1, modifier = GlanceModifier.width(label.dp))
-                    DayImage(v.status.today, model.now.minutes, bar, sc.px(15f), s.palette)
+                    DayImage(shown.today, model.now.minutes, bar, sc.px(15f), s.palette, v.dimmed)
                 }
                 Spacer(GlanceModifier.height(sc.dp(6f)))
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(ctx.getString(UiR.string.tomorrow), style = style(s.secondary, sc.sp(11f)), maxLines = 1, modifier = GlanceModifier.width(label.dp))
-                    val tomorrow = v.status.tomorrow
+                    val tomorrow = shown.tomorrow
                     if (tomorrow != null) {
-                        DayImage(tomorrow, null, bar, sc.px(15f), s.palette)
+                        DayImage(tomorrow, null, bar, sc.px(15f), s.palette, v.dimmed)
                     } else {
                         Text(ctx.getString(UiR.string.tomorrow_not_published), style = style(s.secondary, sc.sp(11f)), maxLines = 1)
                     }

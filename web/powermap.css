@@ -301,3 +301,6 @@ html.pm-noscroll,html.pm-noscroll body{overflow:hidden}
 .pm-stop[data-state="done"] b{text-decoration:line-through}
 
 @media (prefers-reduced-motion:reduce){.pm-full .pm-sheet,.pm-more summary::after{transition:none}}
+
+/* The schedule from before an emergency: in its usual place, paler. */
+.pm-dimmed{opacity:.7}

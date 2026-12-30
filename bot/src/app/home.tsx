@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import { DAY_MINUTES, dialParts, filamentShare, formatHm, hoursBefore, type Segment } from "../../../desktop/src/core/schedule";
+import { DAY_MINUTES, dialParts, filamentShare, formatHm, type Segment } from "../../../desktop/src/core/schedule";
 import { plural } from "../shared/i18n";
 import { changeLine, duration, endHm, hours, offMinutes, stateLabel, untilCaption } from "../shared/text";
 import { MAX_PLACES } from "../shared/types";
@@ -72,11 +72,7 @@ function OperatorNotes({ v, date }: { v: PlaceView; date: string }) {
   </>;
 }
 
-/** Emergency outages without hours: the schedule from before them, so there is something to go by. */
-function HoursBefore({ v, date }: { v: PlaceView; date: string }) {
-  const list = hoursBefore(v.region as never, v.place.group, date);
-  return list ? <p class="small warn">{t("emergency_before", list)}</p> : null;
-}
+const dim = (v: PlaceView) => v.dimmed ? "dimmed" : "";
 
 const problem = (v: PlaceView) => v.groupGone ? t("group_gone_short") : v.noSchedules && v.emergency ? t("emergency_title") : v.noSchedules ? t("no_schedules") : !v.region ? t("region_unavailable") : t("no_data_today");
 
@@ -85,7 +81,7 @@ export function StatusCard({ v, s }: { v: PlaceView; s: State }) {
   const lang = s.prefs.lang, st = v.status, date = s.now.date;
   let body: ComponentChildren;
   if (v.groupGone) body = <><h2 class="big">{t("group_gone", v.place.group)}</h2><p class="muted">{t("group_gone_hint")}</p></>;
-  else if (v.noSchedules && v.emergency) body = <><h2 class="big">{t("emergency_title")}</h2><p class="muted">{t("emergency_body")}</p><HoursBefore v={v} date={date} /></>;
+  else if (v.noSchedules && v.emergency) body = <><h2 class="big">{t("emergency_title")}</h2><p class="muted">{t(v.dimmed ? "emergency_below" : "emergency_body")}</p></>;
   else if (v.noSchedules) body = <><StatusLabel s="on" /><h2 class="big">{t("no_schedules")}</h2><p class="muted">{t("no_schedules_hint")}</p></>;
   else if (!v.region && !s.checkedAt && !s.offline) body = <h2 class="big">{t("loading")}</h2>;
   else if (!v.hasData) body = <h2 class="big">{problem(v)}</h2>;
@@ -102,30 +98,34 @@ export function StatusCard({ v, s }: { v: PlaceView; s: State }) {
 function CardView({ v, s }: { v: PlaceView; s: State }) {
   return <>
     <StatusCard v={v} s={s} />
-    {v.hasData && <>
-      <Card title={t("today")}><DayBar segments={v.status.today} now={s.now.minutes} /><Legend days={[v.status.today, v.status.tomorrow]} /></Card>
-      <Card title={t("tomorrow")}>{v.status.tomorrow ? <DayBar segments={v.status.tomorrow} /> : <p class="muted">{t("tomorrow_not_published")}</p>}</Card>
-    </>}
+    {v.shown && <div class={dim(v)}>
+      <Card title={t("today")}><DayBar segments={v.shown.today} now={s.now.minutes} /><Legend days={[v.shown.today, v.shown.tomorrow]} /></Card>
+      <Card title={t("tomorrow")}>{v.shown.tomorrow ? <DayBar segments={v.shown.tomorrow} /> : <p class="muted">{t("tomorrow_not_published")}</p>}</Card>
+    </div>}
   </>;
 }
 
 function RingView({ v, s }: { v: PlaceView; s: State }) {
-  if (!v.hasData) return <StatusCard v={v} s={s} />;
-  const st = v.status, lang = s.prefs.lang;
+  if (!v.shown) return <StatusCard v={v} s={s} />;
+  // In an emergency the clock keeps the hours from before it, dimmed; its face is never lit.
+  const st = v.dimmed ? { ...v.shown, state: "maybe" as const } : v.shown, lang = s.prefs.lang;
   const ahead = dialParts(st, s.now.minutes).filter((x) => !x.current).slice(0, 2);
   return <>
+    {v.dimmed && <StatusCard v={v} s={s} />}
+    <div class={dim(v)}>
     <section class={`card lamp dial-card ${st.state === "on" ? "lit" : ""}`}>
       <Clock ps={st} now={s.now.minutes} />
-      <div class="dial-line"><StatusLabel s={st.state} />{st.untilChange != null ? <p>{t(st.state === "on" ? "still_on" : st.state === "off" ? "still_off" : "still_maybe", duration(lang, st.untilChange))}</p> : <p>{t("no_changes_today")}</p>}</div>
+      {!v.dimmed && <div class="dial-line"><StatusLabel s={st.state} />{st.untilChange != null ? <p>{t(st.state === "on" ? "still_on" : st.state === "off" ? "still_off" : "still_maybe", duration(lang, st.untilChange))}</p> : <p>{t("no_changes_today")}</p>}</div>}
     </section>
     {ahead.length > 0 && <div class="tiles">{ahead.map((x) =>
       <Card><b>{t(x.state === "off" ? "clock_off" : x.state === "on" ? "clock_on" : "clock_maybe", endHm(x.from))}</b><p class="muted">{x.length != null ? t("clock_for", duration(lang, x.length)) : t("clock_at_least")}</p></Card>)}</div>}
     <p class="line">{!st.hasTomorrow ? t("tomorrow_not_published") : st.offCountTomorrow === 0 ? t("tomorrow_no_outages") : plural(s.prefs.lang, "tomorrow_outages", st.offCountTomorrow)}</p>
+    </div>
   </>;
 }
 
 function ListView({ views, s }: { views: PlaceView[]; s: State }) {
-  const events = views.filter((v) => v.hasData).flatMap((v) => v.status.today.slice(1).filter((x) => x.start > s.now.minutes).map((x) => ({ at: x.start, v, state: x.state }))).sort((a, b) => a.at - b.at);
+  const events = views.flatMap((v) => (v.shown?.today ?? []).slice(1).filter((x) => x.start > s.now.minutes).map((x) => ({ at: x.start, v, state: x.state }))).sort((a, b) => a.at - b.at);
   return <>
     {views.map((v) => {
       const st = v.status;
@@ -136,23 +136,24 @@ function ListView({ views, s }: { views: PlaceView[]; s: State }) {
           <div class="row"><Dot s={v.hasData ? st.state : v.noSchedules && !v.emergency ? "on" : "none"} />
             <div class="grow"><b class="cut">{v.place.label}</b><p class="small muted">{v.regionName}, {t("group_value", v.place.group)}</p></div>
             <b class={v.hasData ? `state-${st.state} still` : "muted still"}>{text}</b></div>
-          {v.hasData && <DayBar segments={st.today} now={s.now.minutes} plain />}
-          <HoursBefore v={v} date={s.now.date} />
+          {v.shown && <div class={dim(v)}><DayBar segments={v.shown.today} now={s.now.minutes} plain /></div>}
         </Card>
       );
     })}
     <h2 class="card-title next">{t("next_today")}</h2>
     {!events.length && <p class="muted">{t("nothing_more_today")}</p>}
-    <ul class="feed">{events.slice(0, 12).map((e) => <li><b>{formatHm(e.at)}</b><Dot s={e.state} size={10} /><span class="grow cut">{e.v.place.label}</span><span class="muted small">{t(e.state === "off" ? "event_off" : e.state === "on" ? "event_on" : "event_maybe")}</span></li>)}</ul>
+    <ul class="feed">{events.slice(0, 12).map((e) => <li class={dim(e.v)}><b>{formatHm(e.at)}</b><Dot s={e.state} size={10} /><span class="grow cut">{e.v.place.label}</span><span class="muted small">{t(e.state === "off" ? "event_off" : e.state === "on" ? "event_on" : "event_maybe")}</span></li>)}</ul>
   </>;
 }
 
 function DetailsView({ v, s }: { v: PlaceView; s: State }) {
   return <>
     <StatusCard v={v} s={s} />
-    {v.hasData && <>
-      <DaySection title={t("today")} segments={v.status.today} now={s.now.minutes} s={s} />
-      {v.status.tomorrow ? <DaySection title={t("tomorrow")} segments={v.status.tomorrow} now={null} s={s} /> : <Card title={t("tomorrow")}><p class="muted">{t("tomorrow_not_published")}</p></Card>}
+    {v.shown && <>
+      <div class={dim(v)}>
+      <DaySection title={t("today")} segments={v.shown.today} now={s.now.minutes} s={s} />
+      {v.shown.tomorrow ? <DaySection title={t("tomorrow")} segments={v.shown.tomorrow} now={null} s={s} /> : <Card title={t("tomorrow")}><p class="muted">{t("tomorrow_not_published")}</p></Card>}
+      </div>
       <Sources v={v} />
     </>}
   </>;
@@ -195,9 +196,9 @@ function Sources({ v }: { v: PlaceView }) {
 
 /** Every change still ahead, today and tomorrow, as one timeline. */
 function AgendaView({ v, s }: { v: PlaceView; s: State }) {
-  if (!v.hasData) return <StatusCard v={v} s={s} />;
+  if (!v.shown) return <StatusCard v={v} s={s} />;
   const now = s.now.minutes, items: Array<Segment & { current: boolean }> = [];
-  for (const x of [...v.status.today, ...(v.status.tomorrow ?? []).map((q) => ({ ...q, start: q.start + DAY_MINUTES, end: q.end + DAY_MINUTES }))]) {
+  for (const x of [...v.shown.today, ...(v.shown.tomorrow ?? []).map((q) => ({ ...q, start: q.start + DAY_MINUTES, end: q.end + DAY_MINUTES }))]) {
     if (x.end <= now) continue;
     const last = items[items.length - 1];
     if (last && last.state === x.state && last.end === x.start) last.end = x.end;
@@ -206,15 +207,15 @@ function AgendaView({ v, s }: { v: PlaceView; s: State }) {
   const firstTomorrow = items.find((x) => x.start >= DAY_MINUTES);
   return <>
     <StatusCard v={v} s={s} />
-    <Card title={t("two_days_next")}>
+    <div class={dim(v)}><Card title={t("two_days_next")}>
       <ul class="agenda">{items.map((x) => <>
         {x === firstTomorrow && <li class="day-name">{t("tomorrow")}</li>}
         <li><time>{x.current ? t("d_now") : formatHm(x.start)}</time><i class={`rail ${x.state}`} />
           <div><b class={`state-${x.state}`}>{stateLabel(s.prefs.lang, x.state)}</b>
             <p class="small muted">{t("until_time", (x.start < DAY_MINUTES && x.end > DAY_MINUTES ? `${t("tomorrow").toLowerCase()} ` : "") + endHm(x.end))}{!x.current && ` · ${duration(s.prefs.lang, x.end - x.start)}`}</p></div></li>
       </>)}</ul>
-      {!v.status.tomorrow && <p class="small muted">{t("tomorrow_not_published")}</p>}
-    </Card>
+      {!v.shown.tomorrow && <p class="small muted">{t("tomorrow_not_published")}</p>}
+    </Card></div>
   </>;
 }
 

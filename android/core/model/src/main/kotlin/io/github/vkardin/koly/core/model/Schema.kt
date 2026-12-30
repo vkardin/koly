@@ -116,10 +116,10 @@ data class RegionFile(
     /** Emergency mode without hours: the last schedule before it, only to go by. */
     val before: List<DaySchedule> = emptyList(),
 ) {
-    /** The hours a group had on [date] before the emergency; empty when real hours are published. */
-    fun hoursBefore(group: String, date: String): List<Interval> =
-        if (status != RegionStatus.NO_SCHEDULES || !emergency.active) emptyList()
-        else before.firstOrNull { it.date == date }?.groups?.get(group).orEmpty()
+    /** This region with the schedule from before an emergency without hours; null when there is none for [date]. */
+    fun beforeEmergency(date: String): RegionFile? =
+        if (status == RegionStatus.NO_SCHEDULES && emergency.active && before.any { it.date == date }) copy(status = RegionStatus.OK, days = before)
+        else null
 
     fun isValidFor(expectedId: String): Boolean = id == expectedId
 
