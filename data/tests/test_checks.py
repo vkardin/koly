@@ -259,3 +259,41 @@ def test_the_page_without_a_notice_wins_over_an_old_copy():
     source = Source("y", "mirror", "Y", "https://y", lambda r: newer_hours())
     [out] = Checked(Fake(main), [source], lambda: (CANCELLED, [])).fetch()
     assert out.notice is None and not out.no_schedules and out.days == newer_hours().days
+
+
+def test_a_schedule_that_may_not_apply_is_still_collected():
+    main = emergency_without_hours(f"{T}T01:00:00+02:00")
+    source = Source("y", "mirror", "Y", "https://y", lambda r: newer_hours())
+    [out] = Checked(Fake(main), [source], lambda: ("Повідомлено про аварію. Графік може не діяти.", [])).fetch()
+    assert not out.no_schedules and out.emergency.active and out.days == newer_hours().days
+
+
+def test_the_latest_of_newer_hours_is_used():
+    main = emergency_without_hours(f"{T}T01:00:00+02:00")
+    latest = sched(day(T, **{"1_1": [("12:00", "19:30")]})).model_copy(update={"updated_at": f"{T}T03:00:00+02:00"})
+    [out] = Checked(Fake(main), [Source("x", "mirror", "X", "https://x", lambda r: newer_hours()),
+                                 Source("y", "mirror", "Y", "https://y", lambda r: latest)]).fetch()
+    assert out.days == latest.days and out.updated_at == latest.updated_at
+
+
+def mirror_file(refreshed, date):
+    from datetime import datetime, time
+
+    from common.timeutil import KYIV
+    stamp = str(int(datetime.combine(date, time(), KYIV).timestamp()))
+    hours = {str(h): "no" if h == 13 else "yes" for h in range(1, 25)}
+    return {"lastUpdated": refreshed.isoformat(), "fact": {"update": None, "data": {stamp: {"GPV1.1": hours}}}}
+
+
+def test_mirror_without_an_update_time_and_unchanged_for_hours():
+    from common.timeutil import iso_kyiv, now_kyiv
+    from providers import _mirror
+
+    now = now_kyiv().replace(second=0, microsecond=0)
+    refreshed = now - timedelta(hours=9)
+    mirror = _mirror.outage_data_ua("dnipro")
+    out = _mirror.parse(mirror_file(refreshed, TODAY), "dnipropetrovsk", TODAY, now, mirror, False)
+    assert out.updated_at == iso_kyiv(refreshed)
+    assert [(i.from_, i.to) for i in out.days[0].groups["1.1"]] == [("12:00", "13:00")]
+    with pytest.raises(ProviderError):  # but an old file that does not reach today says nothing
+        _mirror.parse(mirror_file(refreshed, TODAY - timedelta(days=1)), "dnipropetrovsk", TODAY, now, mirror, False)

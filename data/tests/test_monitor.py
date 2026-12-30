@@ -112,6 +112,9 @@ def test_no_reminder_when_the_operator_cancels_schedules(tmp_path):
     ("kyiv-city", "У частині міста екстрені відключення, графіки не діють.", False),
     ("dnipropetrovsk", "У м. Дніпро екстрені відключення. Графіки не діють.", False),
     ("dnipropetrovsk", "Екстрені відключення. Діють графіки погодинних відключень.", False),
+    ("dnipropetrovsk", "Повідомлено про аварію або масові відключення. Графік може не діяти.", False),
+    ("kyiv-city", "Графіки можуть не діяти.", False),
+    ("kyiv-city", "Екстрені відключення. Плановий графік не діє.", True),
     ("dnipropetrovsk", None, False),
 ])
 def test_schedules_cancelled_only_for_the_whole_region(region, notice, cancelled):

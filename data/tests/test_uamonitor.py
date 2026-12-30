@@ -45,10 +45,10 @@ def test_mirror_kyiv_region():
     assert iv(s, "1.1") == [("08:30", "12:30", "off"), ("19:00", "24:00", "off")]
 
 
-def test_mirror_that_stopped_refreshing_is_an_error():
+def test_mirror_that_stopped_before_today_is_an_error():
     with pytest.raises(ProviderError):
         _mirror.parse(
-            load("mirror_kyiv_region.json"), "kyiv", TODAY, NOW + timedelta(hours=4),
+            load("mirror_kyiv_region.json"), "kyiv", TODAY + timedelta(days=3), NOW + timedelta(days=3),
             _mirror.outage_data_ua("kyiv-region"), False,
         )
 

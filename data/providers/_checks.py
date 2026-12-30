@@ -121,6 +121,10 @@ def compare(main: RegionSchedule, other: RegionSchedule, today: str,
     return ("same" if compared or main.no_schedules else "none"), []
 
 
+def _stamp(schedule: RegionSchedule) -> datetime:
+    return datetime.fromisoformat(schedule.updated_at)
+
+
 def _has_newer_hours(other: RegionSchedule, main: RegionSchedule, today: str) -> bool:
     """`other` has outage hours for today and was updated after `main`."""
     if other.no_schedules or not other.updated_at or not main.updated_at:
@@ -213,19 +217,25 @@ class Checked:
         notice = notice or None  # "" is a page without a notice
         cancelled = main.no_schedules and main.emergency.active and schedules_cancelled(notice, region_id)
         if main.no_schedules and main.emergency.active and not cancelled:
-            # Emergency mode without hours: the first other source with newer hours for today fills them in.
-            for i, (source, schedule, _) in enumerate(readings):
-                if schedule is not None and _has_newer_hours(schedule, main, today):
-                    log.warning("%s: emergency without hours, using the hours of %s", region_id, source.id)
-                    main = main.model_copy(update={
-                        "days": schedule.days, "no_schedules": False, "updated_at": schedule.updated_at})
-                    readings = readings[:i] + readings[i + 1:]
-                    break
+            # Emergency mode without hours: the latest newer hours for today from another source fill them in.
+            newer = [i for i, (_, s, _) in enumerate(readings) if s is not None and _has_newer_hours(s, main, today)]
+            if newer:
+                i = max(newer, key=lambda n: _stamp(readings[n][1]))  # the first of equals: the more trusted one
+                source, schedule, _ = readings[i]
+                log.warning("%s: emergency without hours, using the hours of %s", region_id, source.id)
+                main = main.model_copy(update={
+                    "days": schedule.days, "no_schedules": False, "updated_at": schedule.updated_at})
+                readings = readings[:i] + readings[i + 1:]
         before: list[DaySchedule] = []
+        before_at = None
         if main.no_schedules and main.emergency.active:
             # Hours another source still lists: not in effect, but something to go by (see `publish`).
-            before = next((days for _, s, _ in readings if s is not None and not s.no_schedules
-                           and (days := [d for d in s.days if d.date >= today and any(d.groups.values())])), [])
+            listed = [s for _, s, _ in readings if s is not None and not s.no_schedules and s.updated_at
+                      and any(d.date >= today and any(d.groups.values()) for d in s.days)]
+            if listed:
+                latest = max(listed, key=_stamp)
+                before = [d for d in latest.days if d.date >= today and any(d.groups.values())]
+                before_at = latest.updated_at
         previous = _previous(self.site, region_id)
         last = {c.source: c for c in previous.checks} if previous else {}
         checks: list[SourceCheck] = []
@@ -261,7 +271,7 @@ class Checked:
             checks.append(SourceCheck(**base, updatedAt=schedule.updated_at, result=result, days=days))
             if result == "different":
                 log.warning("%s: %s disagrees on %s", region_id, source.id, [d.date for d in days] or "schedules")
-        update: dict = {"checks": checks, "notice": notice, "before": before}
+        update: dict = {"checks": checks, "notice": notice, "before": before, "before_at": before_at}
         if possible is not None:
             update["possible"] = possible
         return [main.model_copy(update=update)]

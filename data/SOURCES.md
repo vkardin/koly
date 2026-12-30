@@ -32,7 +32,7 @@ Last checked: 2026-11-26.
 | Cherkasy (`cherkasy`) | Cherkasyoblenergo (`cherkasyoblenergo`) | https://www.cherkasyoblenergo.com/ | HTML news posts | done | Home page lists posts; the newest post per date is fetched (at most 3 requests). |
 | Mykolaiv (`mykolaiv`) | Mykolaivoblenergo (`mykolaivoblenergo`) | https://off.energy.mk.ua/api/v2/schedule/active | API (JSON) | done | Half-hour slots, `OFF` and `PROBABLY_OFF`. |
 | Chernivtsi (`chernivtsi`) | Chernivtsioblenergo (`chernivtsioblenergo`) | https://oblenergo.cv.ua/shutdowns/ | HTML grid (half-hour cells) | done | Rows `inf1`…`inf12`, letters з (on) / в (off) / мз (maybe powered, published as `maybe`). Answers 403 to GitHub's servers (2026-11-16) and no mirror carries it: the region is published only when the site lets the run in. |
-| Kyiv region (`kyiv`) | DTEK KREM (`dtek-krem`) | https://www.dtek-krem.com.ua/ua/shutdowns | Mirror (JSON) | done | The site is behind a bot challenge, so the open mirror [outage-data-ua](https://github.com/Baskerville42/outage-data-ua) (MIT) is read; it must have refreshed within 3 hours. |
+| Kyiv region (`kyiv`) | DTEK KREM (`dtek-krem`) | https://www.dtek-krem.com.ua/ua/shutdowns | Mirror (JSON) | done | The site is behind a bot challenge, so the open mirror [outage-data-ua](https://github.com/Baskerville42/outage-data-ua) (MIT) is read; it must have a day for today or have changed within 3 hours (its `lastUpdated` moves only with the schedule). |
 | Donetsk (`donetsk`) | DTEK DEM | https://www.dtek-dem.com.ua/ua/shutdowns | — | none | No schedule published since 12.2024. |
 | Vinnytsia (`vinnytsia`) | Vinnytsiaoblenergo | https://disconnection.voe.com.ua/ | Mirror (JSON per group) | done | The operator's own site is behind a Cloudflare challenge, so the schedule is read from [Svitlobot timetables](https://github.com/Svitlobot-official/timetables) (CC BY 4.0), which carries it. No second source to check against. |
 | Ternopil (`ternopil`) | Ternopiloblenergo (`ternopiloblenergo`) | https://poweron.toe.com.ua | Mirror (JSON) | done | The operator gives hours only by address, so the mirror [OE_OUTAGE_DATA](https://github.com/yaroslav2901/OE_OUTAGE_DATA) is read. |
@@ -89,7 +89,9 @@ Map data © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licen
 
 ## Emergency outages without hours
 
-`days` stays empty then, because no schedule is in effect. The last schedule from before the emergency is published apart, as `before`: from what was published here, or from another source that still lists it. Apps show it only as something to go by, never as the current state.
+Operators go on changing the hours on their pages during an emergency. Hours another source updated after the emergency began are published as `days`, with the emergency mark kept: "the schedule may not apply" does not cancel them.
+
+Only when there are no such hours, or the operator says that schedules do not apply, `days` stays empty. The last known hours are then published apart, as `before` (updated at `beforeAt`): from what was published here, or a later version from another source. Apps show it only as something to go by, never as the current state.
 
 ## Extra checks: Svitlobot
 

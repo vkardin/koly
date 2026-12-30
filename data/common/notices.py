@@ -8,8 +8,8 @@ import re
 _TAGS = re.compile(r"<[^>]+>")
 _SITE_WORKS = re.compile(r"технічн\w+ робот|сервіс\w* тимчасово", re.I)
 _ABOUT_POWER = re.compile(r"графік|черг|аварійн|екстрен|стабілізаційн|застосовано|скасовано", re.I)
-# "Schedules do not apply" ...
-_NOT_IN_EFFECT = re.compile(r"графік[^.!?]*\bне\s+(?:ді[юєя]|застосов)", re.I)
+# "Schedules do not apply" (but not "may not apply": then the hours still count) ...
+_NOT_IN_EFFECT = re.compile(r"графік[^.!?]*(?<!може )(?<!можуть )\bне\s+(?:ді[юєя]|застосов)", re.I)
 # ... but only in a part of the region, so the rest may still have hours.
 _PART = re.compile(r"частин|частков|район|громад", re.I)
 _CITY = re.compile(r"\bміст[оаіу]\b|\bм\.", re.I)
