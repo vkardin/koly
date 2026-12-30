@@ -71,6 +71,7 @@
 
     <!-- Emergency -->
     <string name="emergency_title">Екстрені відключення</string>
+    <string name="emergency_before">Орієнтир, графік до аварії: %1$s. Зараз він може не діяти.</string>
     <string name="emergency_body">Графіки можуть не діяти. Стежте за повідомленнями постачальника.</string>
 
     <!-- Home view B -->

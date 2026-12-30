@@ -40,6 +40,8 @@ def convert(schedules: dict, region_id: str, groups: tuple[str, ...], today: dat
         schedule = schedules[day]
         if day < today:
             continue
+        if schedule.updated_at:
+            stamps.append(schedule.updated_at)  # an emergency day too: older hours elsewhere are then known to be older
         if any(text == EMERGENCY for text in schedule.unknown.values()):
             emergency = True  # emergency outages replace the schedule: the day has no hours
             continue
@@ -63,12 +65,11 @@ def convert(schedules: dict, region_id: str, groups: tuple[str, ...], today: dat
             except ValueError as error:
                 raise ProviderError(f"group {group} {day}: {error}") from error
         days.append(DaySchedule(date=day.isoformat(), groups=parsed))
-        if schedule.updated_at:
-            stamps.append(schedule.updated_at)
     if not days:
         if emergency:
             return RegionSchedule(
                 region_id=region_id,
+                updated_at=iso_kyiv(max(stamps)) if stamps else None,
                 days=[DaySchedule(date=today.isoformat(), groups={g: [] for g in groups})],
                 emergency=Emergency(active=True),
                 no_schedules=True,

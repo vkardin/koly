@@ -38,6 +38,8 @@ export interface RegionFile {
   status: RegionStatus;
   emergency: { active: boolean; note: string | null; since: string | null };
   days: DaySchedule[];
+  /** Emergency mode without hours: the last schedule before it, only to go by. */
+  before?: DaySchedule[];
   /** The operator's own notice, word for word. */
   notice?: string | null;
   /** The same region read from other sources (see data/providers/_checks.py). */

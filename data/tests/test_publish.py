@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from common.intervals import build_intervals
-from common.models import DaySchedule, Interval, RegionSchedule
+from common.models import DaySchedule, Emergency, Interval, RegionSchedule
 from common.publish import ProviderResult, publish
 from common.timeutil import KYIV
 
@@ -139,3 +139,32 @@ def test_overlapping_intervals_in_a_day_are_rejected():
                 ]
             },
         )
+
+
+def emergency(before=()):
+    return RegionSchedule(
+        region_id="odesa", updated_at="2026-11-07T16:05:00+02:00", no_schedules=True,
+        days=[DaySchedule(date="2026-11-07", groups={"1.1": [], "1.2": []})],
+        emergency=Emergency(active=True), before=list(before),
+    )
+
+
+def test_emergency_keeps_the_schedule_from_before_apart(tmp_path):
+    publish(tmp_path, [ok(schedule())], NOW)
+    for minutes in (10, 20):  # and it stays while the emergency lasts
+        publish(tmp_path, [ok(emergency())], NOW + timedelta(minutes=minutes))
+        region = read(tmp_path, "v1/regions/odesa.json")
+        assert region["status"] == "no_schedules"
+        assert region["days"][0]["groups"]["1.1"] == []
+        assert region["before"][0]["groups"]["1.1"] == [{"from": "00:00", "to": "08:00", "type": "off"}]
+    publish(tmp_path, [failed()], NOW + timedelta(minutes=30))
+    assert read(tmp_path, "v1/regions/odesa.json")["before"]
+    publish(tmp_path, [ok(emergency())], NOW + timedelta(days=1))
+    assert read(tmp_path, "v1/regions/odesa.json")["before"] == []  # yesterday's hours are no guide
+    publish(tmp_path, [ok(schedule("09:00"))], NOW + timedelta(minutes=40))
+    assert read(tmp_path, "v1/regions/odesa.json")["before"] == []
+
+
+def test_emergency_takes_the_schedule_from_before_from_another_source(tmp_path):
+    publish(tmp_path, [ok(emergency(schedule().days))], NOW)
+    assert read(tmp_path, "v1/regions/odesa.json")["before"][0]["groups"]["1.1"]

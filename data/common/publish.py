@@ -22,7 +22,7 @@ from typing import Iterable
 
 from pydantic import ValidationError
 
-from .models import IndexFile, RegionFile, RegionIndexEntry, RegionSchedule
+from .models import DaySchedule, IndexFile, RegionFile, RegionIndexEntry, RegionSchedule
 from .regions import REGION_AREA, REGION_NAMES, REGION_ORDER
 from .timeutil import iso_kyiv
 
@@ -87,6 +87,22 @@ def _older_than(stamp: str, now: datetime, age: timedelta) -> bool:
     return now - datetime.fromisoformat(stamp) >= age
 
 
+def _before(schedule: RegionSchedule, previous: RegionFile | None, today: str) -> list[DaySchedule]:
+    """The schedule from before an emergency without hours: people still want something to go by.
+
+    Taken from what was published before the emergency, then kept while it lasts; days that were
+    never published here come from another source. Empty as soon as real hours are back.
+    """
+    if not (schedule.no_schedules and schedule.emergency.active):
+        return []
+    days = {d.date: d for d in schedule.before}
+    if previous is not None:
+        days |= {d.date: d for d in previous.before}
+        if previous.status != "no_schedules":
+            days |= {d.date: d for d in previous.days if any(d.groups.values())}
+    return [days[date] for date in sorted(days) if date >= today and any(days[date].groups.values())]
+
+
 def publish(site: Path, results: list[ProviderResult], now: datetime) -> PublishReport:
     v1 = site / "v1"
     regions_dir = v1 / "regions"
@@ -128,6 +144,7 @@ def publish(site: Path, results: list[ProviderResult], now: datetime) -> Publish
                         checks=schedule.checks,
                         notice=schedule.notice,
                         possible=schedule.possible,
+                        before=_before(schedule, previous, now_iso[:10]),
                     )
                 except ValidationError as error:
                     log.error("%s: schedule failed validation: %s", region_id, error)

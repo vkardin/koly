@@ -113,6 +113,11 @@ def test_convert_emergency_day_has_no_hours():
     assert s.emergency.active and s.no_schedules
 
 
+def test_convert_emergency_day_keeps_the_update_time():
+    schedules = {TODAY: LibraryDay(TODAY, NOW, unknown={g: EMERGENCY for g in GROUPS})}
+    assert convert(schedules, "dnipropetrovsk-cek", GROUPS, TODAY).updated_at == "2026-11-16T16:30:00+02:00"
+
+
 def test_convert_only_past_days_is_not_published():
     yesterday = TODAY - timedelta(days=1)
     with pytest.raises(NotPublished):

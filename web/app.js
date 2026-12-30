@@ -80,12 +80,16 @@
     if (!region) return;
     const group = groupSelect.value, now = kyivNow(), tomorrowDate = addDay(now.date);
     const today = region.days.find(d => d.date === now.date), tomorrow = region.days.find(d => d.date === tomorrowDate);
-    const a = intervals(today, group), b = intervals(tomorrow, group);
+    // Emergency outages without hours: the empty days are no promise of power. The strip shows the
+    // schedule from before them, hatched, as something to go by.
+    const emergency = region.status === 'no_schedules' && region.emergency?.active;
+    const beforeOn = date => { const list = intervals((region.before || []).find(d => d.date === date), group); return list && list.length ? list.map(i => ({...i, type: 'maybe'})) : null; };
+    const a = emergency ? beforeOn(now.date) : intervals(today, group), b = emergency ? beforeOn(tomorrowDate) : intervals(tomorrow, group);
     // One timeline over two days, with touching intervals of the same kind merged.
     const line = [...(a || []), ...((b || []).map(i => ({from: i.from + 1440, to: i.to + 1440, type: i.type})))]
       .sort((x, y) => x.from - y.from)
       .reduce((out, i) => { const last = out[out.length - 1]; if (last && last.type === i.type && last.to >= i.from) last.to = Math.max(last.to, i.to); else out.push({...i}); return out; }, []);
-    if (region.status === 'no_schedules' && region.emergency?.active) setState('unknown', T.w_emergency, '');
+    if (emergency) setState('unknown', T.w_emergency, '');
     else if (!a) setState('unknown', T.w_day_none, '');
     else {
       const current = line.find(i => i.from <= now.minute && now.minute < i.to);
@@ -99,7 +103,7 @@
       const row = el('div', 'day');
       row.append(el('div', 'day-label', label));
       const bar = el('div', 'bar'); bar.setAttribute('aria-hidden', 'true');
-      if (!list) bar.classList.add('empty');
+      if (!list || emergency) bar.classList.add('empty'); // not yellow: nobody promises power now
       (list || []).forEach(i => { const s = el('span', 'seg ' + i.type); s.style.left = (i.from / 14.4) + '%'; s.style.width = ((i.to - i.from) / 14.4) + '%'; bar.append(s); });
       if (isToday && list) { const n = el('span', 'nowmark'); n.style.left = (now.minute / 14.4) + '%'; bar.append(n); }
       row.append(bar);
@@ -123,8 +127,9 @@
     notes.replaceChildren();
     if (region.notice) notes.append(el('p', 'note-info', region.notice));
     if (region.emergency?.active) notes.append(el('p', 'note-warn', T.w_emergency));
+    if (emergency && a) notes.append(el('p', 'note-info', fill(T.w_before, {t: a.map(i => hm(i.from) + '–' + (i.to === 1440 ? '24:00' : hm(i.to))).join(', ')})));
     if (region.status === 'stale') notes.append(el('p', 'note-warn', T.w_stale));
-    if (region.status === 'no_schedules') notes.append(el('p', 'note-warn', T.w_noschedules));
+    if (region.status === 'no_schedules' && !emergency) notes.append(el('p', 'note-warn', T.w_noschedules));
     foot.replaceChildren();
     if (region.updatedAt) foot.append(fill(T.w_updated, {at: kyivTime(region.updatedAt)}) + ' ');
     if (region.sourceUrl && /^https:\/\//.test(region.sourceUrl)) { const s = el('a', '', T.w_source); s.href = region.sourceUrl; s.rel = 'noopener'; foot.append(s); }
@@ -154,7 +159,7 @@
       const m = dayModel(list, at);
       const parts = [fill(T.d_summary, {off: duration(m.off) || '0 ' + T.m, on: duration(m.on) || '0 ' + T.m})];
       if (m.longest && m.rows.length) parts.push(fill(T.d_longest, {len: duration(m.longest.to - m.longest.from)}));
-      sec.append(el('p', 'det-sum', parts.join(' · ')));
+      if (!(region.status === 'no_schedules' && region.emergency?.active)) sec.append(el('p', 'det-sum', parts.join(' · ')));
       if (!m.rows.length) sec.append(el('p', 'det-none', T.d_none));
       else {
         const ul = el('ul', 'det-rows');

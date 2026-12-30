@@ -34,6 +34,8 @@ MANUAL_TITLE = "Schedule needs a manual update"
 MANUAL_DIR = Path(__file__).resolve().parent / "manual"
 # DTEK usually publishes tomorrow in the evening; remind after this hour (Kyiv time).
 TOMORROW_REMINDER_HOUR = int(os.environ.get("KOLY_TOMORROW_REMINDER_HOUR", "20"))
+# Right after an attack nobody has hours to enter: ask only when the emergency mode lasts.
+MANUAL_AFTER = timedelta(hours=int(os.environ.get("KOLY_MANUAL_AFTER_HOURS", "3")))
 MARKER = "<!-- koly-monitor:{key} -->"
 
 
@@ -62,6 +64,7 @@ def manual_reminders(site: Path, now: datetime, manual_dir: Path = MANUAL_DIR) -
     The source gives emergency outages without hours (YASNO for Dnipro), so the apps
     show no hours until `manual/<region>.json` is updated from the DTEK site. No reminder
     when the operator's notice cancels the schedules: the apps show that notice instead.
+    The notice cannot always be read, so there is no reminder in the first hours either.
     """
     lines = []
     today = now.date()
@@ -77,6 +80,8 @@ def manual_reminders(site: Path, now: datetime, manual_dir: Path = MANUAL_DIR) -
         manual = manual_dir / f"{region.id}.json"
         if region.status == "no_schedules" or day is None or not any(day.groups.values()):
             if schedules_cancelled(region.notice, region.id):
+                continue
+            if now - datetime.fromisoformat(region.updatedAt) < MANUAL_AFTER:
                 continue
             lines.append(
                 f"- **{region.id}**: emergency mode and no hours for today. "

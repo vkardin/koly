@@ -1,5 +1,17 @@
 # Changelog
 
+## android 2.2.1 — 2026-12-30
+
+- Emergency outages no longer leave an empty screen: the schedule from before them stays in sight, marked as one to go by, because it may not be in effect.
+
+## desktop 2.1.1 — 2026-12-30
+
+- Emergency outages no longer leave an empty screen: the schedule from before them stays in sight, marked as one to go by, because it may not be in effect.
+
+## telegram 1.2.2 — 2026-12-30
+
+- Emergency outages no longer leave an empty screen: the schedule from before them stays in sight, marked as one to go by, because it may not be in effect.
+
 ## android 2.2.0 — 2026-12-25
 
 - Fixed: on some phones with Android 11 and older the app closed right after opening, because they do not know the new name of the Kyiv time zone.

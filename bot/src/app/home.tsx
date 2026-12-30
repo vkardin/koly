@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import { DAY_MINUTES, dialParts, filamentShare, formatHm, type Segment } from "../../../desktop/src/core/schedule";
+import { DAY_MINUTES, dialParts, filamentShare, formatHm, hoursBefore, type Segment } from "../../../desktop/src/core/schedule";
 import { plural } from "../shared/i18n";
 import { changeLine, duration, endHm, hours, offMinutes, stateLabel, untilCaption } from "../shared/text";
 import { MAX_PLACES } from "../shared/types";
@@ -72,6 +72,12 @@ function OperatorNotes({ v, date }: { v: PlaceView; date: string }) {
   </>;
 }
 
+/** Emergency outages without hours: the schedule from before them, so there is something to go by. */
+function HoursBefore({ v, date }: { v: PlaceView; date: string }) {
+  const list = hoursBefore(v.region as never, v.place.group, date);
+  return list ? <p class="small warn">{t("emergency_before", list)}</p> : null;
+}
+
 const problem = (v: PlaceView) => v.groupGone ? t("group_gone_short") : v.noSchedules && v.emergency ? t("emergency_title") : v.noSchedules ? t("no_schedules") : !v.region ? t("region_unavailable") : t("no_data_today");
 
 /** The status card is a lamp: lit while there is power, so the answer is seen before it is read. */
@@ -79,7 +85,7 @@ export function StatusCard({ v, s }: { v: PlaceView; s: State }) {
   const lang = s.prefs.lang, st = v.status, date = s.now.date;
   let body: ComponentChildren;
   if (v.groupGone) body = <><h2 class="big">{t("group_gone", v.place.group)}</h2><p class="muted">{t("group_gone_hint")}</p></>;
-  else if (v.noSchedules && v.emergency) body = <><h2 class="big">{t("emergency_title")}</h2><p class="muted">{t("emergency_body")}</p></>;
+  else if (v.noSchedules && v.emergency) body = <><h2 class="big">{t("emergency_title")}</h2><p class="muted">{t("emergency_body")}</p><HoursBefore v={v} date={date} /></>;
   else if (v.noSchedules) body = <><StatusLabel s="on" /><h2 class="big">{t("no_schedules")}</h2><p class="muted">{t("no_schedules_hint")}</p></>;
   else if (!v.region && !s.checkedAt && !s.offline) body = <h2 class="big">{t("loading")}</h2>;
   else if (!v.hasData) body = <h2 class="big">{problem(v)}</h2>;
@@ -131,6 +137,7 @@ function ListView({ views, s }: { views: PlaceView[]; s: State }) {
             <div class="grow"><b class="cut">{v.place.label}</b><p class="small muted">{v.regionName}, {t("group_value", v.place.group)}</p></div>
             <b class={v.hasData ? `state-${st.state} still` : "muted still"}>{text}</b></div>
           {v.hasData && <DayBar segments={st.today} now={s.now.minutes} plain />}
+          <HoursBefore v={v} date={s.now.date} />
         </Card>
       );
     })}
