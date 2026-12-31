@@ -1,0 +1,20 @@
+screen {X=0,Y=0,Width=1920,Height=1080}
+ok   the window opens 
+450,156 1020x720
+ok   moves by the title bar 430,146 1020x720
+ok   resizes by the corner 430,146 860x600
+ok   resizes by the left edge 400,146 890x600
+ok   maximize -8,-8 1936x1048
+ok   back from maximized 400,146 890x600
+ok   the size came back 
+ok   double click maximizes 
+ok   double click restores 
+ok   minimize 
+ok   the smallest size 400,146 580x440
+last 400,146 880x640
+ok   close 
+ok   the widget goes on 
+{"x":400,"y":146,"w":880,"h":640,"max":false}
+ok   opens where it was closed 400,146 880x640
+data-cache.json
+settings-window.json
