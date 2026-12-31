@@ -1,0 +1,21 @@
+name: check-window
+on: { push: { branches: [check-window] } }
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: lts/*, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: desktop/src-tauri }
+      - { run: npm ci, working-directory: desktop }
+      - { run: npx tauri build --no-bundle, working-directory: desktop }
+      - run: ./tools/check-window.ps1 -Exe "$pwd\desktop\src-tauri\target\release\koly-widget.exe" -Out "$pwd\shots"
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }
+      - { run: cargo test --lib, working-directory: desktop/src-tauri }

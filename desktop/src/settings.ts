@@ -20,15 +20,15 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "@web/powermap.css";
 
 type Section = "appearance" | "places" | "map" | "notifications" | "general" | "about" | "guide";
-const SECTIONS: Array<{ id: Section; key: StringKey; icon: string }> = [
-  { id: "appearance", key: "secAppearance", icon: "M4 5h16v10H4zM9 19h6M12 15v4" },
-  { id: "places", key: "secPlaces", icon: "M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" },
-  { id: "map", key: "secMap", icon: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14" },
-  { id: "notifications", key: "secNotifications", icon: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Zm4 4h4" },
-  { id: "general", key: "secGeneral", icon: "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4" },
-  { id: "about", key: "secAbout", icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-10v6m0-9.5v.5" },
+const SECTIONS: Array<{ id: Section; key: StringKey }> = [
+  { id: "appearance", key: "secAppearance" },
+  { id: "places", key: "secPlaces" },
+  { id: "map", key: "secMap" },
+  { id: "notifications", key: "secNotifications" },
+  { id: "general", key: "secGeneral" },
+  { id: "about", key: "secAbout" },
   // Help sits at the bottom of the list, apart from the settings.
-  { id: "guide", key: "secGuide", icon: "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 18v.5M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" },
+  { id: "guide", key: "secGuide" },
 ];
 
 const PROJECT_URL = "https://github.com/vkardin/koly";
@@ -373,9 +373,9 @@ let mapLoading = false;
 const MAP_REFRESH_MS = 5 * 60_000;
 
 function renderMap(): string {
-  return `<h1>${esc(t("secMap"))}</h1>
-  <div class="map-host" id="map-host"></div>
-  ${mapOffline ? `<p class="hint">${esc(t("mapOffline"))}</p>` : ""}`;
+  return `<h1 class="sr-only">${esc(t("secMap"))}</h1>
+  ${mapOffline ? `<p class="hint map-hint">${esc(t("mapOffline"))}</p>` : ""}
+  <div class="map-host" id="map-host"></div>`;
 }
 
 function mountMap() {
@@ -389,6 +389,7 @@ function mountMap() {
         maplibregl,
         theme: mapTheme(),
         lang: settings.lang,
+        layout: "full",
         housesBase: DATA_BASE_URL + "houses/",
         appName: "windows widget",
         locateOnStart: true,
@@ -486,20 +487,29 @@ function focusSelector(el: HTMLElement | null): string | null {
   return ".content h1";
 }
 
+/** The title bar is in the page itself (see frame.ts); only its words depend on the language. */
+function nameButtons() {
+  const names: Record<string, StringKey> = { min: "winMin", max: "winMax", close: "winClose" };
+  for (const b of document.querySelectorAll<HTMLElement>("[data-win]")) {
+    b.title = t(names[b.dataset.win!]);
+    b.setAttribute("aria-label", b.title);
+  }
+}
+
 function render() {
   // Focus inside the map survives a re-render: the map element is moved, not rebuilt.
   const mapFocus = powerMap?.root.contains(document.activeElement) ? (document.activeElement as HTMLElement | SVGElement) : null;
   const sel = mapFocus ? null : focusSelector(document.activeElement as HTMLElement | null);
   document.title = `${t("appName")} — ${t("traySettings")}`;
+  nameButtons();
   app.innerHTML = `<nav class="side">
-      <div class="side-brand">${logoMark(26)}<span>Коли <em>Є</em></span></div>
+      <div class="side-brand"><span>Коли <em>Є</em></span></div>
       ${SECTIONS.map(
         (s) => `<button class="nav-item ${s.id === section ? "active" : ""}" data-section="${s.id}" aria-current="${s.id === section ? "page" : "false"}">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${s.icon}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           ${esc(t(s.key))}</button>`,
       ).join("")}
     </nav>
-    <main class="content">${renderers[section]().replace("<h1>", '<h1 tabindex="-1">')}</main>`;
+    <main class="content at-${section}">${renderers[section]().replace("<h1", '<h1 tabindex="-1"')}</main>`;
   if (sel) {
     // A control that is gone (e.g. a removed place): keep focus in the page instead of dropping it to <body>.
     const order = [sel, '[data-action="undo"]', ".content h1", ".nav-item.active"];
