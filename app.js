@@ -71,6 +71,53 @@
     state.dataset.state = kind; word.textContent = title; next.textContent = line || '';
   }
 
+  // How long each stretch of a day lasts, with and without power; touching outages of the same kind count as one.
+  function stretches(list) {
+    const out = [];
+    let edge = 0;
+    const add = (from, to, type) => {
+      const last = out[out.length - 1];
+      if (last && last.type === type && last.to >= from) last.to = Math.max(last.to, to);
+      else out.push({from, to, type});
+    };
+    for (const i of [...list].sort((x, y) => x.from - y.from)) {
+      if (i.from > edge) add(edge, i.from, 'on');
+      add(i.from, i.to, i.type);
+      edge = Math.max(edge, i.to);
+    }
+    if (edge < 1440) add(edge, 1440, 'on');
+    return out;
+  }
+  // "7.5" for half hours, "1:20" for anything finer.
+  function hours(min) {
+    if (min % 30) return Math.floor(min / 60) + ':' + pad(min % 60);
+    return (min / 60).toLocaleString(lang);
+  }
+  // Each length goes in the middle of its stretch, or beside the "now" mark when that is in the way.
+  // The unit goes first when space is short, then the number.
+  function placeLengths() {
+    daysBox.querySelectorAll('.bar').forEach(bar => {
+      const px = bar.clientWidth / 1440, mark = bar.querySelector('.nowmark');
+      if (!px) return;
+      const at = mark ? Number(mark.dataset.at) * px : null;
+      bar.querySelectorAll('.len').forEach(len => {
+        const from = len.dataset.from * px, to = len.dataset.to * px, unit = len.querySelector('.len-unit');
+        let room = null;
+        for (const withUnit of [true, false]) {
+          unit.hidden = !withUnit;
+          const w = len.offsetWidth, middle = (from + to) / 2;
+          let free = [from, to];
+          if (at != null && at > from && at < to && Math.abs(at - middle) < w / 2 + 5) {
+            free = at - from > to - at ? [from, at - 2] : [at + 2, to];
+          }
+          if (free[1] - free[0] >= w + 4) { room = free; break; }
+        }
+        len.style.visibility = room ? '' : 'hidden';
+        if (room) len.style.left = (room[0] + room[1]) / 2 + 'px';
+      });
+    });
+  }
+
   function intervals(day, group) {
     if (!day) return null;
     return (day.groups[group] || []).map(i => ({from: toMin(i.from), to: toMin(i.to), type: i.type === 'maybe' ? 'maybe' : 'off'}));
@@ -108,7 +155,12 @@
       const bar = el('div', 'bar'); bar.setAttribute('aria-hidden', 'true');
       if (!list) bar.classList.add('empty');
       (list || []).forEach(i => { const s = el('span', 'seg ' + i.type); s.style.left = (i.from / 14.4) + '%'; s.style.width = ((i.to - i.from) / 14.4) + '%'; bar.append(s); });
-      if (isToday && list) { const n = el('span', 'nowmark'); n.style.left = (now.minute / 14.4) + '%'; bar.append(n); }
+      if (list) stretches(list).forEach(i => {
+        const len = el('span', 'len ' + i.type, hours(i.to - i.from));
+        len.dataset.from = i.from; len.dataset.to = i.to;
+        len.append(el('span', 'len-unit', '\u00a0' + T.h)); bar.append(len);
+      });
+      if (isToday && list) { const n = el('span', 'nowmark'); n.dataset.at = now.minute; n.style.left = (now.minute / 14.4) + '%'; bar.append(n); }
       row.append(bar);
       const desc = el('p', 'day-text');
       if (!list) desc.textContent = T.w_day_none;
@@ -127,6 +179,7 @@
     ['00', '06', '12', '18', '24'].forEach(t => ticks.append(el('span', '', t)));
     daysBox.append(ticks);
     renderDetails(region, a, b, now);
+    placeLengths();
     notes.replaceChildren();
     if (region.notice) notes.append(el('p', 'note-info', region.notice));
     if (region.emergency?.active) notes.append(el('p', 'note-warn', T.w_emergency));
@@ -245,5 +298,7 @@
   groupSelect.addEventListener('change', () => { remember(); render(); });
   setInterval(render, 60000);
   setInterval(() => { if (index && regionSelect.value) loadRegion(regionSelect.value).catch(() => {}); }, 600000);
+  if (window.ResizeObserver) new ResizeObserver(placeLengths).observe(daysBox);
+  document.fonts?.ready.then(placeLengths);
   start();
 })();
