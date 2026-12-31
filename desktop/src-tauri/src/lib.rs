@@ -10,6 +10,8 @@ use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Runtime
 const MAIN: &str = "main";
 const SETTINGS: &str = "settings";
 const TRAY_ID: &str = "koly-tray";
+/// The shadow may hang over the edge of the screen: a window pushed to its side stays there (10 px at 200%).
+const SHADOW: i32 = 20;
 const PLACE_FILE: &str = "settings-window.json";
 
 /// Where the settings window was, in the pixels of the screen, with the shadow it draws around itself.
@@ -36,8 +38,8 @@ fn on_screen(p: Place, screens: &[(i32, i32, u32, u32)]) -> Option<Place> {
         .iter()
         .find(|s| cx >= s.0 && cx < s.0 + s.2 as i32 && cy >= s.1 && cy < s.1 + s.3 as i32)?;
     let (w, h) = (p.w.min(sw), p.h.min(sh));
-    let x = p.x.min(sx + (sw - w) as i32).max(sx);
-    let y = p.y.min(sy + (sh - h) as i32).max(sy);
+    let x = p.x.min(sx + (sw - w) as i32 + SHADOW).max(sx - SHADOW);
+    let y = p.y.min(sy + (sh - h) as i32 + SHADOW).max(sy - SHADOW);
     Some(Place { x, y, w, h, max: p.max })
 }
 
@@ -342,8 +344,9 @@ mod tests {
     #[test]
     fn a_saved_window_comes_back_within_reach() {
         assert_eq!(on_screen(place(100, 80, 1000, 700), &ONE), Some(place(100, 80, 1000, 700)));
-        assert_eq!(on_screen(place(1300, 700, 1000, 700), &ONE), Some(place(920, 380, 1000, 700)));
-        assert_eq!(on_screen(place(-50, 0, 3000, 2000), &ONE), Some(place(0, 0, 1920, 1080)));
+        assert_eq!(on_screen(place(-10, -10, 1000, 700), &ONE), Some(place(-10, -10, 1000, 700)));
+        assert_eq!(on_screen(place(1300, 700, 1000, 700), &ONE), Some(place(940, 400, 1000, 700)));
+        assert_eq!(on_screen(place(-50, 0, 3000, 2000), &ONE), Some(place(-20, 0, 1920, 1080)));
     }
 
     #[test]

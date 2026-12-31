@@ -30,6 +30,7 @@ function Ok($n,$c,$x=''){Say ("{0} {1} {2}" -f $(if($c){'ok  '}else{'FAIL'}),$n,
 function Shot($n){$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;$g=[Drawing.Graphics]::FromImage($i);$g.CopyFromScreen(0,0,0,0,$i.Size);$i.Save("$Out/$n.png")}
 function Size($r){"$($r.L),$($r.T) $($r.Rt-$r.L)x$($r.B-$r.T)"}
 function Wait-Win($p){for($i=0;$i -lt 40;$i++){$h=[W]::Big($p.Id);if($h -ne [IntPtr]::Zero){Start-Sleep 5;return $h};Start-Sleep 1};[IntPtr]::Zero}
+try{Set-DisplayResolution -Width 1920 -Height 1080 -Force -EA Stop}catch{"$_"};Start-Sleep 3
 $data="$env:APPDATA\io.github.vkardin.koly.widget"
 Say "screen $([Windows.Forms.Screen]::PrimaryScreen.Bounds)"
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2

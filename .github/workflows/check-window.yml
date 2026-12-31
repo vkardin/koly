@@ -4,6 +4,7 @@ jobs:
   check:
     runs-on: windows-latest
     timeout-minutes: 40
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,7 +16,15 @@ jobs:
       - { run: npx tauri build --no-bundle, working-directory: desktop }
       - run: ./tools/check-window.ps1 -Exe "$pwd\desktop\src-tauri\target\release\koly-widget.exe" -Out "$pwd\shots"
         shell: pwsh
-      - uses: actions/upload-artifact@v4
+      - name: Keep the screenshots
         if: always()
-        with: { name: shots, path: shots }
+        shell: bash
+        run: |
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git clone -q --depth 1 -b smoke "$url" pub
+          rm -rf pub/shots && mkdir -p pub/shots && cp shots/* pub/shots/
+          cd pub
+          git config user.name "vKardin"
+          git config user.email "63503018+vkardin@users.noreply.github.com"
+          git add -A && git commit -qm "Screenshots ${GITHUB_SHA::7}" && git push -q origin smoke
       - { run: cargo test --lib, working-directory: desktop/src-tauri }
