@@ -1,0 +1,168 @@
+/* The window itself: rounded corners and the shadow are drawn on a transparent ground. */
+:root {
+  --win-gap: 10px;
+  --win-bar: 34px;
+  --win-line: rgba(255, 243, 214, 0.14);
+}
+
+:root[data-theme="light"] {
+  --win-line: rgba(18, 26, 51, 0.16);
+}
+
+html,
+body {
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+.win {
+  position: absolute;
+  inset: var(--win-gap);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--win-line), 0 2px 9px rgba(0, 0, 0, 0.38);
+}
+
+.win-bar {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  height: var(--win-bar);
+}
+
+.win-bar button {
+  width: 46px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--text-2);
+}
+
+.win-bar button:hover {
+  background: var(--card-2);
+  color: var(--text);
+}
+
+.win-bar button[data-win="close"]:hover {
+  background: #c4372d;
+  color: #fff;
+}
+
+.win-bar button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
+.win-bar svg {
+  width: 10px;
+  height: 10px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  pointer-events: none;
+}
+
+.i-back,
+.is-max .i-max {
+  display: none;
+}
+
+.is-max .i-back {
+  display: inline;
+}
+
+.is-max .win {
+  inset: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Edges and corners, over everything but the buttons' own middle */
+.grip-edge {
+  --t: calc(var(--win-gap) + 4px);
+  position: fixed;
+  z-index: 5;
+}
+
+.is-max .grip-edge {
+  display: none;
+}
+
+.north,
+.south {
+  left: 0;
+  right: 0;
+  height: var(--t);
+  cursor: ns-resize;
+}
+
+.east,
+.west {
+  top: 0;
+  bottom: 0;
+  width: var(--t);
+  cursor: ew-resize;
+}
+
+.north {
+  top: 0;
+}
+
+.south {
+  bottom: 0;
+}
+
+.west {
+  left: 0;
+}
+
+.east {
+  right: 0;
+}
+
+.north.east,
+.north.west,
+.south.east,
+.south.west {
+  width: calc(var(--win-gap) + 8px);
+  height: calc(var(--win-gap) + 8px);
+  z-index: 6;
+}
+
+.north.east,
+.north.west {
+  bottom: auto;
+}
+
+.south.east,
+.south.west {
+  top: auto;
+}
+
+.north.east,
+.south.east {
+  left: auto;
+}
+
+.north.west,
+.south.west {
+  right: auto;
+}
+
+.north.east,
+.south.west {
+  cursor: nesw-resize;
+}
+
+.north.west,
+.south.east {
+  cursor: nwse-resize;
+}

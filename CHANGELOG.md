@@ -1,6 +1,20 @@
 # Changelog
 
-## android 2.2.4, desktop 2.1.4, telegram 1.2.5 — 2026-12-31
+## desktop 2.2.0 — 2026-12-31
+
+- The settings window has rounded corners and a title bar of its own instead of the one Windows draws.
+- It remembers its size and place, and the pages rearrange themselves to fit it: two columns in a wide window, the menu on top in a narrow one.
+- The map fills the window and grows with it.
+
+## android 2.2.4 — 2026-12-31
+
+- After midnight, while suppliers have no hours for the new day yet, yesterday's stay in sight, paler, with a note that today's are not there yet.
+
+## desktop 2.1.4 — 2026-12-31
+
+- After midnight, while suppliers have no hours for the new day yet, yesterday's stay in sight, paler, with a note that today's are not there yet.
+
+## telegram 1.2.5 — 2026-12-31
 
 - After midnight, while suppliers have no hours for the new day yet, yesterday's stay in sight, paler, with a note that today's are not there yet.
 

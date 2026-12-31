@@ -1,12 +1,20 @@
 <!doctype html>
-<html lang="uk">
+<html lang="uk" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Коли Є</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div class="win">
+      <header class="win-bar" data-tauri-drag-region>
+        <button type="button" data-win="min" title="Згорнути" aria-label="Згорнути"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10" /></svg></button>
+        <button type="button" data-win="max" title="Розгорнути" aria-label="Розгорнути"><svg viewBox="0 0 10 10" aria-hidden="true"><path class="i-max" d="M.5.5h9v9h-9z" /><path class="i-back" d="M.5 2.5h7v7h-7zM2.5 2.5v-2h7v7h-2" /></svg></button>
+        <button type="button" data-win="close" title="Закрити" aria-label="Закрити"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.5.5l9 9M9.5.5l-9 9" /></svg></button>
+      </header>
+      <div id="app"></div>
+    </div>
+    <script type="module" src="/src/frame.ts"></script>
     <script type="module" src="/src/settings.ts"></script>
   </body>
 </html>
