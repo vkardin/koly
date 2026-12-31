@@ -86,6 +86,14 @@ def test_no_reminder_in_the_first_hours_of_an_emergency(tmp_path):
     assert len(manual_reminders(tmp_path, NOW + timedelta(hours=2), tmp_path)) == 1
 
 
+def test_no_reminder_right_after_midnight(tmp_path):
+    seed_emergency(tmp_path, {"1.1": []}, no_schedules=True)
+    midnight = datetime(2026, 11, 8, 0, 1, tzinfo=KYIV)
+    assert manual_reminders(tmp_path, midnight, tmp_path) == []
+    assert manual_reminders(tmp_path, midnight + timedelta(hours=1), tmp_path) == []
+    assert len(manual_reminders(tmp_path, midnight + timedelta(hours=3), tmp_path)) == 1
+
+
 def test_emergency_with_hours_reminds_about_tomorrow_in_the_evening(tmp_path):
     seed_emergency(tmp_path / "site", HOURS)
     manual = tmp_path / "dnipropetrovsk.json"

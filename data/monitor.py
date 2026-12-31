@@ -64,7 +64,8 @@ def manual_reminders(site: Path, now: datetime, manual_dir: Path = MANUAL_DIR) -
     The source gives emergency outages without hours (YASNO for Dnipro), so the apps
     show no hours until `manual/<region>.json` is updated from the DTEK site. No reminder
     when the operator's notice cancels the schedules: the apps show that notice instead.
-    The notice cannot always be read, so there is no reminder in the first hours either.
+    The notice cannot always be read, so there is no reminder in the first hours either,
+    nor right after midnight: sources publish the hours of a new day a little later.
     """
     lines = []
     today = now.date()
@@ -83,7 +84,8 @@ def manual_reminders(site: Path, now: datetime, manual_dir: Path = MANUAL_DIR) -
                 continue
             if any(d.date == today.isoformat() for d in region.before):
                 continue  # the apps show the last known hours
-            if now - datetime.fromisoformat(region.updatedAt) < MANUAL_AFTER:
+            midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+            if now - max(datetime.fromisoformat(region.updatedAt), midnight) < MANUAL_AFTER:
                 continue
             lines.append(
                 f"- **{region.id}**: emergency mode and no hours for today. "
