@@ -21,7 +21,7 @@ const TEXT = {
     groupsOn: 'Світло є у {on} з {total} черг', groupsMaybe: 'можливе відключення: {n}',
     noOutages: 'Відключень за графіком зараз немає', noData: 'Графік для цієї області ще не підключено',
     noToday: 'На сьогодні графік ще не опубліковано', occupied: 'Тимчасово окупована територія',
-    stale: 'Дані можуть бути застарілими', emergency: 'Діють аварійні відключення', before: 'Нижче останній відомий графік. Зараз він може не діяти.',
+    stale: 'Дані можуть бути застарілими', emergency: 'Діють аварійні відключення', before: 'Нижче останній відомий графік. Зараз він може не діяти.', yesterday: 'На сьогодні актуальних графіків ще немає. Нижче вчорашній.',
     until: 'до {t}', on: 'є', off: 'немає', maybe: 'можливе відключення', updated: 'Оновлено о {t}', asOf: 'Станом на {t} за Києвом',
     hint: 'Наблизьте до міста, щоб побачити будинки.',
     pick: 'Натисніть на область, щоб побачити її черги.', close: 'Закрити',
@@ -85,7 +85,7 @@ const TEXT = {
     groupsOn: 'Power on in {on} of {total} groups', groupsMaybe: 'possible outage: {n}',
     noOutages: 'No scheduled outages right now', noData: 'This region is not connected yet',
     noToday: "Today's schedule is not published yet", occupied: 'Temporarily occupied territory',
-    stale: 'Data may be out of date', emergency: 'Emergency outages are in effect', before: 'Below is the last known schedule. It may not apply now.',
+    stale: 'Data may be out of date', emergency: 'Emergency outages are in effect', before: 'Below is the last known schedule. It may not apply now.', yesterday: 'There is no current schedule for today yet. Below is yesterday’s.',
     until: 'until {t}', on: 'on', off: 'off', maybe: 'possible outage', updated: 'Updated at {t}', asOf: 'As of {t} Kyiv time',
     hint: 'Zoom in on a town to see buildings.',
     pick: 'Tap a region to see its groups.', close: 'Close',
@@ -149,7 +149,7 @@ const TEXT = {
     groupsOn: 'Свет есть в {on} из {total} очередей', groupsMaybe: 'возможно отключение: {n}',
     noOutages: 'Отключений по графику сейчас нет', noData: 'График для этой области ещё не подключён',
     noToday: 'На сегодня график ещё не опубликован', occupied: 'Временно оккупированная территория',
-    stale: 'Данные могут быть устаревшими', emergency: 'Действуют аварийные отключения', before: 'Ниже последний известный график. Сейчас он может не действовать.',
+    stale: 'Данные могут быть устаревшими', emergency: 'Действуют аварийные отключения', before: 'Ниже последний известный график. Сейчас он может не действовать.', yesterday: 'На сегодня актуальных графиков ещё нет. Ниже вчерашний.',
     until: 'до {t}', on: 'есть', off: 'нет', maybe: 'возможно отключение', updated: 'Обновлено в {t}', asOf: 'По состоянию на {t} по Киеву',
     hint: 'Приблизьте к городу, чтобы увидеть дома.',
     pick: 'Нажмите на область, чтобы увидеть её очереди.', close: 'Закрыть',
@@ -2463,7 +2463,7 @@ export function createPowerMap(opts) {
     if (st === 'emerg') {
       panel.append(h('p', 'pm-warn', T.emerg));
       const bars = barsWithAxis(house);
-      if (bars.children.length) panel.append(h('p', 'pm-sum', T.before), bars);
+      if (bars.children.length) panel.append(h('p', 'pm-sum', file && file.beforeFrom && addDays(file.beforeFrom, 1) === now.date ? T.yesterday : T.before), bars);
     }
     else if (file && file.status === 'no_schedules') panel.append(plainStatus('on', T.noOutages));
     else if (st === 'gone') {

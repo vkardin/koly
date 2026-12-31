@@ -137,7 +137,7 @@
       .sort((x, y) => x.from - y.from)
       .reduce((out, i) => { const last = out[out.length - 1]; if (last && last.type === i.type && last.to >= i.from) last.to = Math.max(last.to, i.to); else out.push({...i}); return out; }, []);
     if (emergency) {
-      setState('unknown', T.w_emergency_title, a ? T.w_before : '');
+      setState('unknown', T.w_emergency_title, !a ? '' : region.beforeFrom && addDay(region.beforeFrom) === now.date ? T.w_yesterday : T.w_before);
     }
     else if (!a) setState('unknown', T.w_day_none, '');
     else {
