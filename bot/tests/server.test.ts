@@ -112,6 +112,27 @@ test("a changed schedule and tomorrow's publication are told, everyone gets one 
   refuse = () => null;
 });
 
+test("the first real hours of a day after yesterday's stood in for them are not a change", async () => {
+  // An hour that is never within the warning time, so only a "changed" message could be sent.
+  const hour = (start + 600) % 1440 < 1380 ? (start + 600) % 1440 : 60;
+  const silent = (beforeFrom: string | null, from: number) => {
+    setFile(days(start + 1));
+    file = { ...file, status: "no_schedules", emergency: { active: true, note: null, since: null }, days: [{ date: today, groups: { "1.1": [] } }], before: days(from, false), beforeFrom };
+  };
+  const changed = async (beforeFrom: string | null, from: number) => {
+    silent(beforeFrom, from);
+    await readAgain();
+    await new Promise((r) => setTimeout(r, 1500));
+    sent = [];
+    setFile(days(hour, false));
+    await readAgain();
+    await new Promise((r) => setTimeout(r, 2500));
+    return sent.filter((m) => /графік змінився/.test(m.text)).length;
+  };
+  assert.equal(await changed(addDays(today, -1), hour + 1), 0);
+  assert.ok(await changed(null, hour + 2) > 0, "hours that were really today's still count");
+});
+
 test("a group chat: only admins set it up, it gets warnings, removal deletes it", async () => {
   type Answer = { method: string; text: string; show_alert?: boolean; reply_markup: { inline_keyboard: Array<Array<{ text: string; callback_data?: string; url?: string }>> } };
   const update = async (u: object) => { const t = await (await post("/webhook", u, { "X-Telegram-Bot-Api-Secret-Token": hook })).text(); return (t === "ok" ? null : JSON.parse(t)) as Answer | null; };

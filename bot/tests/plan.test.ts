@@ -43,10 +43,10 @@ test("messages", () => {
   assert.match(text, /Світло є/); assert.match(text, /2 год 14 хв/); assert.match(text, /18:00–22:00/);
   assert.match(tomorrowText("uk", "Дім", r, "a", new Date("2026-12-22T15:46:00+02:00")), /ще не опубліковано/);
   assert.match(nowText("uk", "Дім", region([], { status: "no_schedules", emergency: { active: true, note: null, since: null } }), "a"), /Екстрені/);
-  const at = new Date("2026-11-08T00:10:00+02:00");
+  const night = new Date("2026-11-08T00:10:00+02:00");
   const silent = (beforeFrom: string | null) => region([], { status: "no_schedules", emergency: { active: true, note: null, since: null }, beforeFrom, before: [{ date: "2026-11-08", groups: { a: [{ from: "08:00", to: "12:00", type: "off" }] } }] });
-  assert.match(nowText("uk", "Дім", silent("2026-11-07"), "a", at), /Вчорашній графік: 08:00–12:00/);
-  assert.match(nowText("uk", "Дім", silent(null), "a", at), /Останній відомий графік: 08:00/);
+  assert.match(nowText("uk", "Дім", silent("2026-11-07"), "a", night), /Вчорашній графік: 08:00–12:00/);
+  assert.match(nowText("uk", "Дім", silent(null), "a", night), /Останній відомий графік: 08:00/);
 });
 
 test("quiet hours follow Kyiv", () => {
