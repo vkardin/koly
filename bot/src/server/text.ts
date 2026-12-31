@@ -1,5 +1,5 @@
 // What the bot answers to /now and /tomorrow.
-import { hoursBefore, isStale, kyivNow, placeStatus } from "../../../desktop/src/core/schedule";
+import { beforeIsYesterdays, hoursBefore, isStale, kyivNow, placeStatus } from "../../../desktop/src/core/schedule";
 import { tr } from "../shared/i18n";
 import { changeLine, duration, spans, stateLabel, tomorrowDetail, untilCaption } from "../shared/text";
 import type { Lang, Region } from "../shared/types";
@@ -11,8 +11,9 @@ export function nowText(lang: Lang, label: string, region: Region | null, group:
   const name = `<b>${escapeHtml(label)}</b>`;
   if (!region) return `${name}: ${tr(lang, "bot_loading")}`;
   if (region.status === "no_schedules") {
-    const before = hoursBefore(region as never, group, kyivNow(at).date);
-    return region.emergency.active ? `⚠️ ${name}: ${tr(lang, "emergency_title")}\n${tr(lang, "emergency_body")}${before ? `\n${tr(lang, "emergency_before", before)}` : ""}` : `🟡 ${name}: ${tr(lang, "no_schedules")}`;
+    const today = kyivNow(at).date;
+    const before = hoursBefore(region as never, group, today);
+    return region.emergency.active ? `⚠️ ${name}: ${tr(lang, "emergency_title")}\n${tr(lang, "emergency_body")}${before ? `\n${tr(lang, beforeIsYesterdays(region as never, today) ? "yesterday_hours" : "emergency_before", before)}` : ""}` : `🟡 ${name}: ${tr(lang, "no_schedules")}`;
   }
   const now = kyivNow(at);
   const st = placeStatus(region as never, group, now);

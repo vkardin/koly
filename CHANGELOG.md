@@ -1,5 +1,9 @@
 # Changelog
 
+## android 2.2.4, desktop 2.1.4, telegram 1.2.5 — 2026-12-31
+
+- After midnight, while suppliers have no hours for the new day yet, yesterday's stay in sight, paler, with a note that today's are not there yet.
+
 ## schedules — 2026-12-30
 
 - Hours that operators change during emergency outages are collected again.

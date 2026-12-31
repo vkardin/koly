@@ -91,7 +91,7 @@ Map data © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licen
 
 Operators go on changing the hours on their pages during an emergency. Hours another source updated after the emergency began are published as `days`, with the emergency mark kept: "the schedule may not apply" does not cancel them.
 
-Only when there are no such hours, or the operator says that schedules do not apply, `days` stays empty. The last known hours are then published apart, as `before` (updated at `beforeAt`): from what was published here, or a later version from another source. Apps show it only as something to go by, never as the current state.
+Only when there are no such hours, or the operator says that schedules do not apply, `days` stays empty. The last known hours are then published apart, as `before` (updated at `beforeAt`): from what was published here, or a later version from another source. Apps show it only as something to go by, never as the current state. After midnight, until some source has hours for the new day, yesterday's stand in for them; `beforeFrom` then holds yesterday's date and the apps say whose hours these are.
 
 ## What is never published
 

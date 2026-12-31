@@ -90,20 +90,32 @@ def _older_than(stamp: str, now: datetime, age: timedelta) -> bool:
     return now - datetime.fromisoformat(stamp) >= age
 
 
-def _before(schedule: RegionSchedule, previous: RegionFile | None, today: str) -> tuple[list[DaySchedule], str | None]:
-    """The last known hours for an emergency without hours, and when they were updated.
+def _shift(date: str, days: int) -> str:
+    return (datetime.fromisoformat(date) + timedelta(days=days)).date().isoformat()
+
+
+def _before(
+    schedule: RegionSchedule, previous: RegionFile | None, today: str
+) -> tuple[list[DaySchedule], str | None, str | None]:
+    """The last known hours for an emergency without hours, when they were updated and whose they are.
 
     First what was published before the emergency. Operators go on changing the hours on their pages
     while it lasts, so a later version from another source replaces it. Empty once real hours are back.
+    After midnight, until somebody has hours for the new day, yesterday's stand in for them: the third
+    value is then yesterday's date, and the apps say so. They are never carried further than one day.
     """
     if not (schedule.no_schedules and schedule.emergency.active):
-        return [], None
+        return [], None, None
     kept: list[DaySchedule] = []
     kept_at = None
     if previous is not None:
         kept, kept_at = previous.before, previous.beforeAt
         if previous.status != "no_schedules" and any(any(d.groups.values()) for d in previous.days):
             kept, kept_at = previous.days, previous.updatedAt
+    yesterday = _shift(today, -1)
+    copied = _shift(previous.beforeFrom, 1) if previous is not None and previous.beforeFrom else None
+    copy = next((d for d in kept if d.date == today == copied), None)
+    kept = [d for d in kept if d.date != copied]
     days = {d.date: d for d in schedule.before}
     later = bool(days) and (kept_at is None or (
         schedule.before_at is not None
@@ -111,7 +123,13 @@ def _before(schedule: RegionSchedule, previous: RegionFile | None, today: str) -
     old = {d.date: d for d in kept}
     merged = old | days if later else days | old
     found = [merged[date] for date in sorted(merged) if date >= today and any(merged[date].groups.values())]
-    return found, (schedule.before_at if later else kept_at) if found else None
+    copied_from = None
+    if not any(d.date == today for d in found):
+        last = next((d for d in kept if d.date == yesterday and any(d.groups.values())), None)
+        copy = copy or (DaySchedule(date=today, groups=last.groups) if last else None)
+        if copy is not None:
+            found, copied_from = [copy, *found], yesterday
+    return found, (schedule.before_at if later else kept_at) if found else None, copied_from
 
 
 def publish(site: Path, results: list[ProviderResult], now: datetime) -> PublishReport:
@@ -142,7 +160,7 @@ def publish(site: Path, results: list[ProviderResult], now: datetime) -> Publish
                         _dump(d) for d in schedule.days
                     ]
                     updated_at = previous.updatedAt if same_days else now_iso
-                before, before_at = _before(schedule, previous, now_iso[:10])
+                before, before_at, before_from = _before(schedule, previous, now_iso[:10])
                 try:
                     candidate = RegionFile(
                         id=region_id,
@@ -158,6 +176,7 @@ def publish(site: Path, results: list[ProviderResult], now: datetime) -> Publish
                         possible=schedule.possible,
                         before=before,
                         beforeAt=before_at,
+                        beforeFrom=before_from,
                     )
                 except ValidationError as error:
                     log.error("%s: schedule failed validation: %s", region_id, error)

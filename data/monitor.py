@@ -82,7 +82,7 @@ def manual_reminders(site: Path, now: datetime, manual_dir: Path = MANUAL_DIR) -
         if region.status == "no_schedules" or day is None or not any(day.groups.values()):
             if schedules_cancelled(region.notice, region.id):
                 continue
-            if any(d.date == today.isoformat() for d in region.before):
+            if region.beforeFrom is None and any(d.date == today.isoformat() for d in region.before):
                 continue  # the apps show the last known hours
             midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
             if now - max(datetime.fromisoformat(region.updatedAt), midnight) < MANUAL_AFTER:

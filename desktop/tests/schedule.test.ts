@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { beforeEmergency, buildSegments, dialParts, filamentShare, formatCountdown, hoursBefore, kyivNow, placeStatus, type KyivNow } from "../src/core/schedule";
+import { beforeEmergency, beforeIsYesterdays, buildSegments, dialParts, filamentShare, formatCountdown, hoursBefore, kyivNow, placeStatus, type KyivNow } from "../src/core/schedule";
 import type { RegionFile } from "../src/core/types";
 
 function region(days: RegionFile["days"]): RegionFile {
@@ -202,4 +202,7 @@ test("the schedule from before an emergency is only drawn while there are no hou
   assert.equal(beforeEmergency(r, "2026-11-29"), undefined);
   assert.equal(beforeEmergency({ ...r, status: "ok" }, "2026-11-28"), undefined);
   assert.equal(beforeEmergency({ ...r, before: undefined }, "2026-11-28"), undefined);
+  assert.equal(beforeIsYesterdays(r, "2026-11-28"), false);
+  assert.equal(beforeIsYesterdays({ ...r, beforeFrom: "2026-11-27" }, "2026-11-28"), true);
+  assert.equal(beforeIsYesterdays({ ...r, beforeFrom: "2026-11-27" }, "2026-11-29"), false);
 });

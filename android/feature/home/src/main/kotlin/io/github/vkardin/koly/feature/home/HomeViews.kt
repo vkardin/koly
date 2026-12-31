@@ -102,7 +102,7 @@ private fun StatusCardContent(view: PlaceView, state: HomeState) {
             view.noSchedules && view.emergency -> {
                 Text(stringResource(R.string.emergency_title), style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    stringResource(if (view.dimmed) R.string.emergency_below else R.string.emergency_body),
+                    stringResource(if (view.dimmed) belowText(view) else R.string.emergency_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.textSecondary,
                 )
@@ -197,7 +197,7 @@ internal fun ClockView(
                 style = MaterialTheme.typography.headlineSmall,
             )
             if (selected.dimmed) {
-                Text(stringResource(R.string.emergency_below), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                Text(stringResource(belowText(selected)), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
             }
         }
         if (selected.dimmed) Spacer(Modifier.height(12.dp))
@@ -368,6 +368,9 @@ internal fun OtherSources(view: PlaceView, date: String, onlyDisagreement: Boole
         Text(text, style = MaterialTheme.typography.bodySmall, color = c.maybeText)
     }
 }
+
+/** Whose hours are drawn below in an emergency: yesterday's until there are some for today. */
+private fun belowText(v: PlaceView): Int = if (v.beforeIsYesterdays) R.string.yesterday_below else R.string.emergency_below
 
 /** The schedule from before an emergency stays where it always is, only paler. */
 internal fun Modifier.dimmedIf(dimmed: Boolean): Modifier = if (dimmed) alpha(0.7f) else this

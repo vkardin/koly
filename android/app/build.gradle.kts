@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.vkardin.koly"
         minSdk = 26
         targetSdk = 37
-        versionCode = 30
-        versionName = "2.2.3"
+        versionCode = 31
+        versionName = "2.2.4"
     }
 
     androidResources {

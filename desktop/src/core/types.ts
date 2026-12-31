@@ -40,6 +40,8 @@ export interface RegionFile {
   days: DaySchedule[];
   /** Emergency mode without hours: the last schedule before it, only to go by. */
   before?: DaySchedule[];
+  /** Yesterday's date while nobody has today's hours: today in `before` then repeats yesterday's. */
+  beforeFrom?: string | null;
   /** The operator's own notice, word for word. */
   notice?: string | null;
   /** The same region read from other sources (see data/providers/_checks.py). */

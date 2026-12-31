@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { addDays, kyivNow } from "../../../desktop/src/core/schedule";
+import { addDays, beforeIsYesterdays, kyivNow } from "../../../desktop/src/core/schedule";
 import { cleanPrefs, LEADS, type Lang, type Prefs, type Region } from "../shared/types";
 import { tr } from "../shared/i18n";
 import type { Env } from "./env";
@@ -244,16 +244,17 @@ export class Hub extends DurableObject<Env> {
     const prev = old ? (JSON.parse(String(old.body)) as Region) : null;
     const slim: Region = {
       id, provider: next.provider, sourceUrl: "", fetchedAt: next.fetchedAt, updatedAt: next.updatedAt, status: next.status,
-      emergency: next.emergency, days: next.days, before: next.before,
+      emergency: next.emergency, days: next.days, before: next.before, beforeFrom: next.beforeFrom,
     };
     this.sql.exec("INSERT INTO regions VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET etag=excluded.etag, body=excluded.body", id, etag, JSON.stringify(slim));
 
     const tomorrow = addDays(today, 1);
     // The day to compare. In an emergency without hours that is the last known one; an empty tomorrow without
     // schedules is not "no outages tomorrow".
+    // Yesterday's hours standing in for today's are nobody's schedule for today: the real ones are not a change.
     const silent = (r: Region | null) => !!r && r.status === "no_schedules" && r.emergency.active;
     const day = (r: Region | null, date: string) =>
-      r?.status === "no_schedules" && date !== today ? undefined : (silent(r) ? r!.before ?? [] : r?.days ?? []).find((d) => d.date === date);
+      r?.status === "no_schedules" && date !== today ? undefined : silent(r) && beforeIsYesterdays(r, date) ? undefined : (silent(r) ? r!.before ?? [] : r?.days ?? []).find((d) => d.date === date);
     const groups = new Set([...next.days.flatMap((d) => Object.keys(d.groups)), ...(prev?.days ?? []).flatMap((d) => Object.keys(d.groups))]);
     // Tomorrow's list may name only the groups with outages, so everyone's group counts as published.
     for (const r of this.sql.exec("SELECT DISTINCT grp FROM places WHERE region=?", id).toArray()) groups.add(String(r.grp));

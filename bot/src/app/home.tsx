@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import { DAY_MINUTES, dialParts, filamentShare, formatHm, type Segment } from "../../../desktop/src/core/schedule";
+import { beforeIsYesterdays, DAY_MINUTES, dialParts, filamentShare, formatHm, type Segment } from "../../../desktop/src/core/schedule";
 import { plural } from "../shared/i18n";
 import { changeLine, duration, endHm, hours, offMinutes, stateLabel, untilCaption } from "../shared/text";
 import { MAX_PLACES } from "../shared/types";
@@ -81,7 +81,7 @@ export function StatusCard({ v, s }: { v: PlaceView; s: State }) {
   const lang = s.prefs.lang, st = v.status, date = s.now.date;
   let body: ComponentChildren;
   if (v.groupGone) body = <><h2 class="big">{t("group_gone", v.place.group)}</h2><p class="muted">{t("group_gone_hint")}</p></>;
-  else if (v.noSchedules && v.emergency) body = <><h2 class="big">{t("emergency_title")}</h2><p class="muted">{t(v.dimmed ? "emergency_below" : "emergency_body")}</p></>;
+  else if (v.noSchedules && v.emergency) body = <><h2 class="big">{t("emergency_title")}</h2><p class="muted">{t(!v.dimmed ? "emergency_body" : beforeIsYesterdays(v.region as never, date) ? "yesterday_below" : "emergency_below")}</p></>;
   else if (v.noSchedules) body = <><StatusLabel s="on" /><h2 class="big">{t("no_schedules")}</h2><p class="muted">{t("no_schedules_hint")}</p></>;
   else if (!v.region && !s.checkedAt && !s.offline) body = <h2 class="big">{t("loading")}</h2>;
   else if (!v.hasData) body = <h2 class="big">{problem(v)}</h2>;

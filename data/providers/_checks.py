@@ -151,6 +151,8 @@ def _with_today(schedule: RegionSchedule, previous: RegionFile | None, today: st
     if schedule.no_schedules or previous is None or _day(schedule.days, today) or not any(d.date > today for d in schedule.days):
         return schedule
     emergency = previous.status == "no_schedules" and previous.emergency.active
+    if emergency and previous.beforeFrom:
+        return schedule  # today's hours there are yesterday's
     kept = _day(previous.before if emergency else previous.days, today)
     if kept is None or set(kept.groups) != set(schedule.days[0].groups):
         return schedule

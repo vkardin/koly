@@ -67,6 +67,9 @@
     <string name="emergency_short">Emergency</string>
     <string name="schedule_before">Last known schedule</string>
     <string name="emergency_below">Below is the last known schedule. It may not apply now.</string>
+    <string name="yesterday_below">There is no current schedule for today yet. Below is yesterday’s.</string>
+    <string name="yesterday_hours">Yesterday’s schedule: %1$s</string>
+    <string name="yesterday_schedule">Yesterday’s schedule</string>
     <string name="emergency_body">Schedules may not apply. Follow your supplier’s announcements.</string>
 
     <string name="off_window">No power %1$s–%2$s</string>

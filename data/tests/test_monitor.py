@@ -94,6 +94,17 @@ def test_no_reminder_right_after_midnight(tmp_path):
     assert len(manual_reminders(tmp_path, midnight + timedelta(hours=3), tmp_path)) == 1
 
 
+def test_yesterdays_hours_do_not_hide_that_today_has_none(tmp_path):
+    seed_emergency(tmp_path, {"1.1": []}, no_schedules=True)
+    path = tmp_path / "v1/regions/dnipropetrovsk.json"
+    region = json.loads(path.read_text(encoding="utf-8"))
+    region["before"] = [{"date": "2026-11-07", "groups": HOURS}]
+    path.write_text(json.dumps(region), encoding="utf-8")
+    assert manual_reminders(tmp_path, NOW, tmp_path) == []
+    path.write_text(json.dumps(region | {"beforeFrom": "2026-11-06"}), encoding="utf-8")
+    assert len(manual_reminders(tmp_path, NOW, tmp_path)) == 1
+
+
 def test_emergency_with_hours_reminds_about_tomorrow_in_the_evening(tmp_path):
     seed_emergency(tmp_path / "site", HOURS)
     manual = tmp_path / "dnipropetrovsk.json"

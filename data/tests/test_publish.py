@@ -163,9 +163,43 @@ def test_emergency_keeps_the_schedule_from_before_apart(tmp_path):
     publish(tmp_path, [failed()], NOW + timedelta(minutes=30))
     assert read(tmp_path, "v1/regions/odesa.json")["before"]
     publish(tmp_path, [ok(emergency())], NOW + timedelta(days=1))
-    assert read(tmp_path, "v1/regions/odesa.json")["before"] == []  # yesterday's hours are no guide
+    region = read(tmp_path, "v1/regions/odesa.json")
+    assert region["before"][0]["date"] == "2026-11-08" and region["beforeFrom"] == "2026-11-07"
     publish(tmp_path, [ok(schedule("09:00"))], NOW + timedelta(minutes=40))
     assert read(tmp_path, "v1/regions/odesa.json")["before"] == []
+
+
+def test_after_midnight_yesterdays_hours_stand_in_until_there_are_new_ones(tmp_path):
+    def at(days, **time):
+        return datetime(2026, 11, 7 + days, tzinfo=KYIV, **time)
+
+    def silent(day, before=()):
+        return emergency(before).model_copy(update={"days": [DaySchedule(date=day, groups={"1.1": [], "1.2": []})]})
+
+    def region():
+        return read(tmp_path, "v1/regions/odesa.json")
+
+    publish(tmp_path, [ok(schedule())], NOW)
+    publish(tmp_path, [ok(emergency())], NOW + timedelta(minutes=10))
+    assert region()["beforeFrom"] is None
+    for minute in (10, 20):
+        publish(tmp_path, [ok(silent("2026-11-08"))], at(1, hour=0, minute=minute))
+        assert region()["beforeFrom"] == "2026-11-07" and region()["status"] == "no_schedules"
+        assert [d["date"] for d in region()["before"]] == ["2026-11-08"]
+        assert region()["before"][0]["groups"]["1.1"][0]["to"] == "08:00"
+    # Hours for the new day arrive, still not in effect: the mark goes.
+    new = [DaySchedule(date="2026-11-08", groups=schedule("09:00").days[0].groups)]
+    publish(tmp_path, [ok(silent("2026-11-08", new))], at(1, hour=0, minute=30))
+    assert region()["beforeFrom"] is None and region()["before"][0]["groups"]["1.1"][0]["to"] == "09:00"
+
+
+def test_yesterdays_hours_are_not_carried_over_two_days(tmp_path):
+    publish(tmp_path, [ok(schedule())], NOW)
+    for days in (1, 2):
+        day = DaySchedule(date=f"2026-11-0{7 + days}", groups={"1.1": [], "1.2": []})
+        publish(tmp_path, [ok(emergency().model_copy(update={"days": [day]}))], NOW + timedelta(days=days))
+        region = read(tmp_path, "v1/regions/odesa.json")
+        assert (region["beforeFrom"], len(region["before"])) == (("2026-11-07", 1) if days == 1 else (None, 0))
 
 
 def test_emergency_takes_the_schedule_from_before_from_another_source(tmp_path):

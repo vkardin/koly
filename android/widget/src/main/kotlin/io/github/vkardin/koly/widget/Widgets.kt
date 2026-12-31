@@ -177,9 +177,11 @@ private fun minutesLeft(v: PlaceView): Int? {
     return ((d.seconds.coerceAtLeast(0) + 59) / 60).toInt()
 }
 
+private fun beforeTitle(v: PlaceView): Int = if (v.beforeIsYesterdays) UiR.string.yesterday_schedule else UiR.string.schedule_before
+
 /** "до відключення · о 18:00": what the countdown counts to, and when. */
 private fun countdownCaption(context: Context, v: PlaceView): String? {
-    if (v.dimmed) return context.getString(UiR.string.schedule_before)
+    if (v.dimmed) return context.getString(beforeTitle(v))
     if (!v.hasData) return null
     val at = v.status.changeAtMinutes ?: return context.getString(UiR.string.no_changes_today)
     val what = context.getString(
@@ -260,7 +262,7 @@ private fun untilText(context: Context, v: PlaceView): String? =
 private fun hoursBefore(context: Context, v: PlaceView, nowMinutes: Double): String? {
     val ahead = v.before?.today.orEmpty().filter { it.state != PowerState.ON && it.end > nowMinutes }
     if (!v.dimmed || ahead.isEmpty()) return null
-    return context.getString(UiR.string.emergency_before, ahead.joinToString(", ") { formatHm(it.start) + "–" + formatHm(it.end, allowMidnightEnd = true) })
+    return context.getString(if (v.beforeIsYesterdays) UiR.string.yesterday_hours else UiR.string.emergency_before, ahead.joinToString(", ") { formatHm(it.start) + "–" + formatHm(it.end, allowMidnightEnd = true) })
 }
 
 private fun tomorrowText(context: Context, v: PlaceView): String = when {
@@ -741,7 +743,7 @@ class TextWidget : KolyWidget() {
                     maxLines = 1,
                 )
                 staleNote(ctx, model, v)?.let { Text(it, style = style(Color(0xFFFFB199), sc.sp(11f), true), maxLines = 1) }
-                if (v.dimmed && rows > 0) Text(ctx.getString(UiR.string.schedule_before), style = style(soft, sc.sp(12f)), maxLines = 1)
+                if (v.dimmed && rows > 0) Text(ctx.getString(beforeTitle(v)), style = style(soft, sc.sp(12f)), maxLines = 1)
                 if (v.shown != null && rows > 0) {
                     for (o in outages.take(rows)) {
                         Text(

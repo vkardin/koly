@@ -123,6 +123,10 @@ export function beforeEmergency<T extends RegionFile>(region: T | undefined, dat
   return { ...region, status: "ok", days: region.before };
 }
 
+/** The hours of `beforeEmergency` for this date are those of the day before it. */
+export const beforeIsYesterdays = (region: RegionFile | undefined | null, date: string): boolean =>
+  !!region?.beforeFrom && region.beforeFrom === addDays(date, -1);
+
 /** The source has not answered for a while: marked so in the file, or the file itself is old. */
 export function isStale(region: RegionFile | undefined, now = Date.now()): boolean {
   if (!region) return false;

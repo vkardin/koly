@@ -24,6 +24,8 @@ data class PlaceView(
     val groupGone: Boolean = false,
     /** Emergency outages without hours: the schedule from before them. Shown dimmed, never as the current state. */
     val before: PlaceStatus? = null,
+    /** Nobody has today's hours yet: [before] repeats yesterday's. */
+    val beforeIsYesterdays: Boolean = false,
 ) {
     val noSchedules: Boolean get() = regionStatus == RegionStatus.NO_SCHEDULES
     val hasData: Boolean get() = region != null && status.hasToday && !noSchedules && !groupGone
@@ -57,6 +59,7 @@ fun buildPlaceView(place: Place, snapshot: DataSnapshot, now: KyivNow, lang: Str
         stale = stale,
         groupGone = groupGone,
         before = region?.takeUnless { groupGone }?.beforeEmergency(now.date.toString())?.let { placeStatus(it, place.group, now) },
+        beforeIsYesterdays = region?.beforeIsYesterdays(now.date) == true,
     )
 }
 

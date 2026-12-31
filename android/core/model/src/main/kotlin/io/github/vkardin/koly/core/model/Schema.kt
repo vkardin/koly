@@ -1,5 +1,6 @@
 package io.github.vkardin.koly.core.model
 
+import java.time.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -115,11 +116,16 @@ data class RegionFile(
     val possible: List<DaySchedule> = emptyList(),
     /** Emergency mode without hours: the last schedule before it, only to go by. */
     val before: List<DaySchedule> = emptyList(),
+    /** Yesterday's date while nobody has today's hours: today in [before] then repeats yesterday's. */
+    val beforeFrom: String? = null,
 ) {
     /** This region with the schedule from before an emergency without hours; null when there is none for [date]. */
     fun beforeEmergency(date: String): RegionFile? =
         if (status == RegionStatus.NO_SCHEDULES && emergency.active && before.any { it.date == date }) copy(status = RegionStatus.OK, days = before)
         else null
+
+    /** The hours of [beforeEmergency] for [date] are those of the day before it. */
+    fun beforeIsYesterdays(date: LocalDate): Boolean = beforeFrom == date.minusDays(1).toString()
 
     fun isValidFor(expectedId: String): Boolean = id == expectedId
 

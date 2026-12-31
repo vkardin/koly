@@ -127,6 +127,8 @@ class RegionFile(_Model):
     # Emergency mode without hours: the last schedule before it, for orientation only. Not in effect.
     before: list[DaySchedule] = Field(default_factory=list)
     beforeAt: str | None = None  # when the hours of `before` were updated
+    # Set when nobody has today's hours yet: today in `before` repeats the hours of this day (yesterday).
+    beforeFrom: str | None = None
     # The operator's own notice (e.g. "emergency outages in the city, schedules do not apply").
     notice: str | None = None
     # The operator's weekly "possible outages" schedule for the same dates: what may happen if

@@ -67,6 +67,9 @@
     <string name="emergency_short">Экстренные</string>
     <string name="schedule_before">Последний известный график</string>
     <string name="emergency_below">Ниже последний известный график. Сейчас он может не действовать.</string>
+    <string name="yesterday_below">На сегодня актуальных графиков ещё нет. Ниже вчерашний.</string>
+    <string name="yesterday_hours">Вчерашний график: %1$s</string>
+    <string name="yesterday_schedule">Вчерашний график</string>
     <string name="emergency_body">Графики могут не действовать. Следите за сообщениями поставщика.</string>
 
     <string name="off_window">Без света %1$s–%2$s</string>
